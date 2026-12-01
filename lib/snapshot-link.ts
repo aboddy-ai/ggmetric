@@ -1,0 +1,23 @@
+/** Date keys for snapshot permalinks. The second snapshot on a day is `YYYY-MM-DD-2`. */
+export function snapshotKeyById(rows: { id: string; createdAt: string }[]): Map<string, string> {
+  const ordered = [...rows].sort(
+    (a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id),
+  );
+  const keys = snapshotDateKeys(ordered.map((row) => row.createdAt));
+  return new Map(ordered.map((row, index) => [row.id, keys[index]]));
+}
+
+export function snapshotDateKeys(createdAts: string[]): string[] {
+  const seen = new Map<string, number>();
+  return createdAts.map((createdAt) => {
+    const day = createdAt.slice(0, 10);
+    const index = (seen.get(day) ?? 0) + 1;
+    seen.set(day, index);
+    return index === 1 ? day : `${day}-${index}`;
+  });
+}
+
+/** Old game slugs that an apostrophe turned into a hyphen. */
+export const LEGACY_GAME_SLUGS: Record<string, string> = {
+  "marvel-s-blade": "marvels-blade",
+};
