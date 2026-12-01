@@ -1,0 +1,69 @@
+import type { Metadata } from "next";
+import Script from "next/script";
+import { IBM_Plex_Mono, Outfit } from "next/font/google";
+import { SiteFooter } from "@/components/site-footer";
+import { SiteHeader } from "@/components/site-header";
+import { siteOrigin } from "@/lib/search";
+import "./globals.css";
+
+const outfit = Outfit({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-outfit",
+});
+
+const mono = IBM_Plex_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-plex-mono",
+});
+
+export const metadata: Metadata = {
+  metadataBase: new URL(siteOrigin()),
+  title: "GGMetric",
+  description: "Studio health scores from announcement to lock. Lower Flop Risk is safer.",
+  openGraph: { siteName: "GGMetric", type: "website" },
+  twitter: { card: "summary" },
+};
+
+export const dynamic = "force-dynamic";
+
+// Google Tag Manager. GA4 and any other tags are configured inside the GTM container.
+const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID;
+// GA4 is loaded directly. Do not also add a GA4 tag inside GTM, or every visit counts twice.
+const GA_ID = process.env.NEXT_PUBLIC_GA_ID;
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  return (
+    <html lang="en" className={`dark ${outfit.variable} ${mono.variable} overflow-x-clip`}>
+      <body suppressHydrationWarning className="flex min-h-screen flex-col overflow-x-clip antialiased">
+        {GA_ID ? (
+          <>
+            <Script src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`} strategy="afterInteractive" />
+            <Script id="ga4" strategy="afterInteractive">
+              {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${GA_ID}');`}
+            </Script>
+          </>
+        ) : null}
+        {GTM_ID ? (
+          <>
+            <Script id="gtm" strategy="afterInteractive">
+              {`(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${GTM_ID}');`}
+            </Script>
+            <noscript>
+              <iframe
+                src={`https://www.googletagmanager.com/ns.html?id=${GTM_ID}`}
+                height="0"
+                width="0"
+                style={{ display: "none", visibility: "hidden" }}
+              />
+            </noscript>
+          </>
+        ) : null}
+        <SiteHeader />
+        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6">{children}</main>
+        <SiteFooter />
+      </body>
+    </html>
+  );
+}

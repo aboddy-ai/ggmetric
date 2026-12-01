@@ -1,0 +1,295 @@
+import { readFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
+import pg from "pg";
+import { proposeJudgment, skippedSources } from "./credentials";
+import { TRACKED_STUDIOS } from "./extract";
+import { collectSteamReviews, factSourceNotes, steamAppsFromArt, writeMeasuredFacts } from "./facts";
+import { CADENCE_DAYS } from "./schedule";
+import { collectFeeds } from "./feeds";
+import { buildClusters } from "./extract";
+import {
+  assertSweepIntegrity,
+  loadCatalog,
+  loadOfficialPredictions,
+  markConfirmedClosures,
+  writeClusters,
+  writeSweepSnapshots,
+  type SweepSnapshot,
+} from "./store";
+import { ensureIngestRuns, saveIngestRun, summarizeRun } from "./record";
+import { shiftDays } from "./text";
+import type { Cluster } from "./types";
+
+export type IngestOptions = {
+  studios?: string[];
+  since?: string;
+  until?: string;
+  dryRun?: boolean;
+  now?: Date;
+};
+
+export type GuardrailBlock = {
+  headline: string;
+  studio: string;
+  game: string | null;
+  rule: string;
+};
+
+export type IngestResult = {
+  window: { since: string; until: string };
+  dryRun: boolean;
+  feeds: { outlet: string; url: string; ok: boolean; items: number; error?: string }[];
+  fetchedItems: number;
+  events: {
+    studio: string;
+    game: string | null;
+    type: string;
+    status: string;
+    headline: string;
+    sources: number;
+    confidence: number;
+    matched: true;
+    scoreMoved: boolean;
+  }[];
+  counts: Record<string, number>;
+  inserted: number;
+  unsourced: number;
+  snapshots: SweepSnapshot[];
+  guardrails: GuardrailBlock[];
+  officialPredictionsUnchanged: true;
+  skippedSources: string[];
+  factNotes: string[];
+  factsRead: number;
+};
+
+/**
+ * One cadence, then the day after the previous pass so the same story is not
+ * rated twice. An explicit since/until still wins.
+ */
+export function resolveWindow(options: IngestOptions = {}, lastUntil?: string | null): { since: string; until: string } {
+  const now = options.now ?? new Date();
+  const until = options.until ?? now.toISOString().slice(0, 10);
+  if (options.since) return { since: options.since, until };
+  if (lastUntil && lastUntil < until) return { since: shiftDays(lastUntil, 1), until };
+  if (lastUntil && lastUntil >= until) return { since: until, until };
+  return { since: shiftDays(until, -CADENCE_DAYS), until };
+}
+
+function loadEnv() {
+  if (process.env.DATABASE_URL) return;
+  try {
+    const text = readFileSync(new URL("../.env.local", import.meta.url), "utf8");
+    for (const line of text.split("\n")) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith("#")) continue;
+      const match = trimmed.match(/^([A-Z0-9_]+)=(.*)$/);
+      if (match && !process.env[match[1]]) process.env[match[1]] = match[2].replace(/\r$/, "");
+    }
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+  }
+}
+
+function countsFor(clusters: Cluster[], studios: string[]): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const studio of studios) counts[studio] = 0;
+  for (const cluster of clusters) {
+    if (counts[cluster.studio] === undefined) counts[cluster.studio] = 0;
+    counts[cluster.studio] += 1;
+  }
+  return counts;
+}
+
+export function guardrailBlocks(clusters: Cluster[]): GuardrailBlock[] {
+  const blocks: GuardrailBlock[] = [];
+  for (const cluster of clusters) {
+    if (cluster.namesPeople && cluster.status !== "confirmed") {
+      blocks.push({
+        headline: cluster.headline,
+        studio: cluster.studio,
+        game: cluster.game,
+        rule: "Named-person claim needs an official statement or two outlets. Left Unconfirmed. No score move.",
+      });
+      continue;
+    }
+    if (cluster.leak || cluster.status !== "confirmed") {
+      blocks.push({
+        headline: cluster.headline,
+        studio: cluster.studio,
+        game: cluster.game,
+        rule: cluster.leak
+          ? "Leak stays Unconfirmed. No score move."
+          : "Unconfirmed report. No score move.",
+      });
+    }
+  }
+  return blocks;
+}
+
+function logSkips(lines: string[]) {
+  for (const line of lines) console.log(line);
+}
+
+export async function runIngest(options: IngestOptions = {}): Promise<IngestResult> {
+  loadEnv();
+  const studios = options.studios ?? [...TRACKED_STUDIOS];
+  const factNotes = factSourceNotes();
+  logSkips(factNotes);
+  const skipped = skippedSources();
+  logSkips(skipped);
+  const connectionString =
+    process.env.DATABASE_URL ?? "postgresql://ggmetric:ggmetric@127.0.0.1:5432/ggmetric";
+  const client = new pg.Client({ connectionString });
+  await client.connect();
+  try {
+    await ensureIngestRuns(client);
+    let lastUntil: string | null = null;
+    if (!options.since) {
+      const last = await client.query<{ until: string | null }>(
+        `SELECT max(window_until)::text AS until FROM ingest_runs`,
+      );
+      lastUntil = last.rows[0]?.until?.slice(0, 10) ?? null;
+    }
+    const window = resolveWindow(options, lastUntil);
+    const catalog = await loadCatalog(client);
+    const studioRows = catalog.studios.filter((studio) => studios.includes(studio.slug));
+    const openTitles = catalog.games
+      .filter((game) => studios.includes(game.studio) && game.phase !== "locked")
+      .map((game) => game.title);
+    const collected = await collectFeeds({
+      studios: studioRows,
+      openGameTitles: openTitles,
+      since: window.since,
+      until: window.until,
+    });
+    const clusters = buildClusters(collected.items, catalog, studios);
+    const blocks = guardrailBlocks(clusters);
+    const openSlugs = catalog.games
+      .filter((game) => studios.includes(game.studio) && game.phase !== "locked")
+      .map((game) => game.slug);
+    let facts: Awaited<ReturnType<typeof collectSteamReviews>> = [];
+    try {
+      const { GAME_ART } = await import("@/lib/artwork");
+      facts = await collectSteamReviews({
+        slugs: openSlugs,
+        apps: steamAppsFromArt(GAME_ART),
+        asOf: window.until,
+      });
+    } catch (error) {
+      factNotes.push(error instanceof Error ? error.message : "Steam review gather failed");
+    }
+    const base = {
+      window,
+      dryRun: Boolean(options.dryRun),
+      feeds: collected.feeds,
+      fetchedItems: collected.items.length,
+      counts: countsFor(clusters, studios),
+      guardrails: blocks,
+      skippedSources: skipped,
+      factNotes,
+      factsRead: facts.length,
+    };
+    if (options.dryRun) {
+      return {
+        ...base,
+        events: clusters.map((cluster) => ({
+          studio: cluster.studio,
+          game: cluster.game,
+          type: cluster.type,
+          status: cluster.status,
+          headline: cluster.headline,
+          sources: cluster.sources.length,
+          confidence: cluster.confidence,
+          matched: true as const,
+          scoreMoved: false,
+        })),
+        inserted: 0,
+        unsourced: 0,
+        snapshots: [],
+        officialPredictionsUnchanged: true,
+      };
+    }
+
+    const officialBefore = await loadOfficialPredictions(client);
+    await ensureIngestRuns(client);
+    await client.query("BEGIN");
+    try {
+      const written = await writeClusters(client, clusters, catalog);
+      await writeMeasuredFacts(client, facts);
+      await markConfirmedClosures(client, clusters);
+      const claim = clusters.find((cluster) => cluster.status === "confirmed");
+      const proposal = claim ? await proposeJudgment(claim.headline) : null;
+      const snapshots = await writeSweepSnapshots({
+        client,
+        clusters,
+        studios,
+        since: window.since,
+        until: window.until,
+        proposal,
+        proposalStudio: claim?.studio ?? null,
+        proposalGame: claim?.game ?? null,
+      });
+      const movedGames = new Set(snapshots.filter((row) => row.written).map((row) => row.game));
+      const integrity = await assertSweepIntegrity(
+        client,
+        written.map((row) => row.id),
+        officialBefore,
+      );
+      const result: IngestResult = {
+        ...base,
+        events: clusters.map((cluster) => ({
+          studio: cluster.studio,
+          game: cluster.game,
+          type: cluster.type,
+          status: cluster.status,
+          headline: cluster.headline,
+          sources: cluster.sources.length,
+          confidence: cluster.confidence,
+          matched: true as const,
+          scoreMoved: cluster.game !== null && movedGames.has(cluster.game) && cluster.status === "confirmed",
+        })),
+        inserted: written.filter((row) => row.inserted).length,
+        unsourced: integrity.unsourced,
+        snapshots,
+        officialPredictionsUnchanged: true,
+      };
+      await saveIngestRun(client, summarizeRun(result));
+      await client.query("COMMIT");
+      return result;
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    }
+  } finally {
+    await client.end();
+  }
+}
+
+function parseArgs(argv: string[]): IngestOptions {
+  const options: IngestOptions = {};
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === "--dry-run") options.dryRun = true;
+    if (arg === "--since") options.since = argv[++i];
+    if (arg === "--until") options.until = argv[++i];
+    if (arg === "--studio") options.studios = [...(options.studios ?? []), argv[++i]];
+  }
+  return options;
+}
+
+function invokedDirectly(): boolean {
+  const entry = process.argv[1];
+  if (!entry) return false;
+  return import.meta.url === pathToFileURL(entry).href;
+}
+
+if (invokedDirectly()) {
+  runIngest(parseArgs(process.argv.slice(2)))
+    .then((result) => {
+      console.log(JSON.stringify(result, null, 2));
+    })
+    .catch((error: unknown) => {
+      console.error(error instanceof Error ? error.message : error);
+      process.exitCode = 1;
+    });
+}

@@ -1,0 +1,427 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Lock } from "lucide-react";
+import type { ReactNode } from "react";
+import { GameArt } from "@/components/game-art";
+import { ScoreRing } from "@/components/score-ring";
+import { HeroSlider, type HeroSlideView } from "@/components/hero-slider";
+import { StudioMark } from "@/components/studio-mark";
+import { ArrowSlider } from "@/components/studio-slider";
+import { gameArt } from "@/lib/artwork";
+import { coverPalette, type CoverPalette } from "@/lib/cover-palette";
+import { isCancelledPhase } from "@/lib/cancelled";
+import { bandsOff, bandsOffLabel, formatPrecision, scoreChangeLine } from "@/lib/format";
+import { buildHeroSlides, heroStartIndex } from "@/lib/hero-slides";
+import { selectHighlights } from "@/lib/highlights";
+import { countdownLabel, livePredictionCalls } from "@/lib/predictions";
+import { listGames, listStudios, loadHeroFacts } from "@/lib/queries";
+import { bandMatchRate, splitRankings } from "@/lib/rankings";
+import { crumbGraph, pageMeta, siteOrigin } from "@/lib/search";
+import { JsonLd } from "@/components/json-ld";
+
+const HOME_DESCRIPTION = "Flop Risk for the case-file studios. Lower is safer.";
+
+export const metadata: Metadata = pageMeta({
+  title: "Scoreboard · GGMetric",
+  description: HOME_DESCRIPTION,
+  path: "/",
+});
+
+const CLOSED = new Set(["Hit", "Solid", "Mixed", "Flop"]);
+const BAND_COLOR: Record<string, string> = {
+  Hit: "var(--hit)",
+  Solid: "var(--solid)",
+  Mixed: "var(--mixed)",
+  Flop: "var(--flop)",
+};
+
+type GameRow = Awaited<ReturnType<typeof listGames>>[number];
+
+function heroWash(palette: CoverPalette | null): string {
+  if (!palette) return "linear-gradient(100deg, rgba(6,6,6,0.92), rgba(6,6,6,0.45))";
+  return [
+    "linear-gradient(100deg, rgba(6,6,6,0.92) 0%, rgba(6,6,6,0.72) 38%, rgba(6,6,6,0.45) 100%)",
+    `linear-gradient(120deg, ${palette.deep}cc, transparent 52%)`,
+    `radial-gradient(60% 120% at 72% 42%, ${palette.bright}88, transparent 62%)`,
+  ].join(", ");
+}
+
+export default async function HomePage() {
+  const today = new Date().toISOString().slice(0, 10);
+  const [studios, games, facts] = await Promise.all([listStudios(), listGames(), loadHeroFacts()]);
+  const scored = games.filter((game) => game.flop_risk != null);
+  const open = scored.filter((game) => !game.outcome_band || !CLOSED.has(game.outcome_band));
+  const unscored = games.filter((game) => game.flop_risk == null);
+  const calls = livePredictionCalls(
+    games.flatMap((game) => {
+      if (!game.release_date || game.flop_risk == null) return [];
+      if (game.phase === "locked" || (game.outcome_band != null && CLOSED.has(game.outcome_band))) return [];
+      return [{
+        slug: game.slug,
+        title: game.title,
+        releaseDate: game.release_date,
+        releaseWindow: game.release_window,
+        flopRisk: game.flop_risk,
+        band: game.predicted_band,
+        studioName: game.studio_name,
+        phase: game.phase,
+      }];
+    }),
+    today,
+  );
+  const record = splitRankings(games);
+  const matchRate = bandMatchRate(record.calledIt.length, record.graded.length);
+  const slides = buildHeroSlides(facts, today);
+  const highlights = selectHighlights(facts.events, today);
+  const heroSlides: HeroSlideView[] = await Promise.all(
+    slides.map(async (slide) => {
+      const cover = slide.artSlug ? (gameArt(slide.artSlug)?.cover ?? null) : null;
+      const palette = cover ? await coverPalette(cover) : null;
+      return { ...slide, cover, wash: heroWash(palette) };
+    }),
+  );
+  const [rankedWash, openWash] = await Promise.all([
+    sectionWash(scored[0]?.slug),
+    sectionWash(open[0]?.slug),
+  ]);
+
+  if (studios.length === 0 && games.length === 0 && heroSlides.length === 0) {
+    return (
+      <p className="rounded-md border border-dashed border-white/15 px-4 py-16 text-center text-muted-foreground">
+        No games are in the database yet.
+      </p>
+    );
+  }
+
+  return (
+    <>
+      <JsonLd
+        data={crumbGraph(siteOrigin(), [{ name: "Scoreboard", path: "/" }], {
+          "@type": "WebSite",
+          name: "GGMetric",
+          description: HOME_DESCRIPTION,
+          url: siteOrigin(),
+        })}
+      />
+    <div className="flex flex-col gap-10">
+      {heroSlides.length ? <HeroSlider slides={heroSlides} startIndex={heroStartIndex(heroSlides)} /> : null}
+
+      <section data-home-band="prelaunch" className="relative left-1/2 w-[100vw] max-w-[100vw] -translate-x-1/2 bg-[#141414] py-8">
+        <div className="mx-auto w-full max-w-7xl px-4">
+        <h2 className="text-2xl font-extrabold tracking-tight">Pre-launch calls</h2>
+        <p className="mt-1 mb-3 text-sm text-muted-foreground">Countdown to the stored release date.</p>
+        {calls.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No open game has a release date still ahead.</p>
+        ) : (
+          <div className="grid gap-3 lg:grid-cols-3">
+            {calls.map((game) => (
+              <Link
+                key={game.slug}
+                href={`/games/${game.slug}`}
+                className="flex items-center gap-4 rounded-md bg-[#1a1a1a] p-4 ring-1 ring-white/10 transition hover:ring-white/40"
+              >
+                <GameArt
+                  slug={game.slug}
+                  title={game.title}
+                  window={game.releaseWindow}
+                  band={game.band}
+                  sizes="80px"
+                  className="w-20 shrink-0 shadow-none"
+                  cancelled={isCancelledPhase(game.phase)}
+                />
+                <ScoreRing value={game.flopRisk} caption="FLOP RISK" band={game.band} />
+                <div className="min-w-0">
+                  <p className="text-lg font-extrabold leading-6">{game.title}</p>
+                  <p className="truncate text-sm text-white/55">{game.studioName}</p>
+                  {game.band ? (
+                    <p className="mt-2 text-sm font-extrabold tracking-tight uppercase" style={{ color: BAND_COLOR[game.band] ?? "white" }}>
+                      {game.band}
+                    </p>
+                  ) : null}
+                  <p className="mt-1 text-2xl font-extrabold tabular-nums">{countdownLabel(game.releaseDate, today)}</p>
+                  <p className="text-xs text-white/55">{game.releaseWindow ?? formatPrecision(game.releaseDate, "day")}</p>
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
+        </div>
+      </section>
+
+      <section>
+        <div className="flex flex-wrap items-baseline gap-3">
+          <h2 className="text-2xl font-extrabold tracking-tight">Track record</h2>
+          <span className="text-xs font-semibold tracking-[0.14em] text-white/50 uppercase">Hindsight</span>
+        </div>
+        <p className="mt-2 max-w-3xl text-sm leading-6 text-white/80">
+          {record.graded.length === 0
+            ? "No locked game has both a call and an outcome."
+            : `${record.calledIt.length} of ${record.graded.length} graded games landed on the call band${matchRate ? `, a band-match rate of ${matchRate}` : ""}. ${record.misses.length} landed worse. ${record.better.length} landed better.`}
+        </p>
+        <p className="mt-2 max-w-3xl text-sm leading-6 text-white/60">
+          Locked results are hindsight, scored from case files after the fact. They are not pre-launch calls.
+        </p>
+        <p className="mt-3">
+          <Link href="/track-record" className="text-sm font-semibold text-[#5ee08a] hover:underline">
+            Full track record
+          </Link>
+        </p>
+      </section>
+
+      <Shelf id="studios" title="Studios" note="The case-file studios on this scoreboard.">
+        {studios.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No studios are in the database yet.</p>
+        ) : (
+          <ArrowSlider label="studios">
+            {studios.map((studio) => {
+              const recent = games
+                .filter((game) => game.studio_slug === studio.slug)
+                .slice()
+                .sort((a, b) => (b.release_date ?? "").localeCompare(a.release_date ?? ""))
+                .slice(0, 3);
+              return (
+                <Link
+                  key={studio.slug}
+                  href={`/studios/${studio.slug}`}
+                  className="flex w-72 shrink-0 flex-col overflow-hidden rounded-md bg-[#1a1a1a] p-4 ring-1 ring-white/10 transition duration-200 hover:-translate-y-1 hover:bg-[#2a2a2a] hover:shadow-[0_16px_32px_rgba(0,0,0,0.45)] hover:ring-white/40"
+                >
+                  <div className="h-12 w-full min-w-0">
+                    <StudioMark slug={studio.slug} name={studio.name} presentation="card" className="h-12 w-full" />
+                  </div>
+                  <p className="mt-2 text-xs leading-5 text-white/55">
+                    {[studio.location, studio.owner_name].filter(Boolean).join(" · ") || "Location not in the case file"}
+                  </p>
+                  <p className="mt-1 truncate text-xs font-semibold tracking-wide text-white/70 uppercase">
+                    {studio.game_count} games
+                    {studio.low_sample ? " · Low sample" : ""}
+                  </p>
+                  <div className="mt-4 flex h-24 flex-nowrap items-end gap-2 pr-3">
+                    {recent.map((game) => (
+                      <GameArt
+                        key={game.slug}
+                        slug={game.slug}
+                        title={game.title}
+                        window={game.release_window}
+                        band={game.outcome_band ?? game.predicted_band}
+                        sizes="76px"
+                        className="h-full w-[4.75rem] shrink-0 shadow-none"
+                        cancelled={isCancelledPhase(game.phase)}
+                      />
+                    ))}
+                  </div>
+                </Link>
+              );
+            })}
+          </ArrowSlider>
+        )}
+      </Shelf>
+
+      <CoverBand
+        id="ranked"
+        title="Ranked by Flop Risk"
+        note="Highest risk first. Open games show the latest read. Lower is safer."
+        cover={rankedWash.cover}
+        wash={rankedWash.wash}
+      >
+        {scored.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No scored games are in the database yet.</p>
+        ) : (
+          <GameRow games={scored} ranked />
+        )}
+      </CoverBand>
+
+      <Shelf
+        title="Major highlights"
+        note="Layoffs, leads leaving, delays, restarts, live-service pivots, acquisitions, sales, closures, and launches. Newest first."
+      >
+        {highlights.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No major highlights are on file yet.</p>
+        ) : (
+          <ArrowSlider label="highlights">
+            {highlights.map((item) => {
+              const scoredGame = item.gameSlug ? games.find((game) => game.slug === item.gameSlug) : null;
+              return (
+              <Link
+                key={item.id}
+                href={item.href}
+                className="flex w-72 shrink-0 flex-col self-start overflow-hidden rounded-md bg-[#1a1a1a] p-4 ring-1 ring-white/10 transition duration-200 hover:-translate-y-1 hover:bg-[#2a2a2a] hover:shadow-[0_16px_32px_rgba(0,0,0,0.45)] hover:ring-white/40"
+              >
+                <p className="font-mono text-[11px] tracking-[0.16em] text-[#5ee08a] uppercase">{item.label}</p>
+                {item.gameSlug ? (
+                  <div className="mt-3 flex min-w-0 items-center gap-3">
+                    <GameArt
+                      slug={item.gameSlug}
+                      title={item.name}
+                      mark
+                      sizes="56px"
+                      className="w-14 shrink-0 shadow-none"
+                      cancelled={isCancelledPhase(games.find((game) => game.slug === item.gameSlug)?.phase)}
+                    />
+                    <div className="line-clamp-3 min-w-0 flex-1 text-lg leading-6 font-extrabold">{item.name}</div>
+                    {scoredGame?.flop_risk != null ? (
+                      <ScoreRing
+                        size="compact"
+                        value={scoredGame.flop_risk}
+                        caption="FLOP RISK"
+                        band={scoredGame.outcome_band ?? scoredGame.predicted_band}
+                      />
+                    ) : null}
+                  </div>
+                ) : (
+                  <div className="mt-3 h-12 min-w-0">
+                    <StudioMark slug={item.studioSlug} name={item.name} presentation="card" />
+                  </div>
+                )}
+                <p className="mt-3 line-clamp-6 text-sm leading-5 text-white/75">{item.summary}</p>
+                <p className="mt-3 text-xs font-semibold tracking-wide text-white/55">{item.dateLabel}</p>
+              </Link>
+              );
+            })}
+          </ArrowSlider>
+        )}
+      </Shelf>
+
+      <CoverBand
+        id="open"
+        title="Still open"
+        note="Latest Flop Risk. The outcome is not locked."
+        cover={openWash.cover}
+        wash={openWash.wash}
+      >
+        <p className="mb-3 text-sm leading-6 text-white/85">
+          Release dates are on the{" "}
+          <Link href="/calendar" className="font-semibold text-[#5ee08a] hover:underline">
+            calendar
+          </Link>
+          .
+        </p>
+        {open.length ? <GameRow games={open} /> : <p className="text-sm text-muted-foreground">No scored game is still open.</p>}
+      </CoverBand>
+
+      {unscored.length ? (
+        <Shelf title="Not scored" note="In the case file as context. No Flop Risk was entered.">
+          <GameRow games={unscored} />
+        </Shelf>
+      ) : null}
+    </div>
+    </>
+  );
+}
+
+async function sectionWash(slug: string | undefined): Promise<{ cover: string | null; wash: string }> {
+  const cover = slug ? (gameArt(slug)?.cover ?? null) : null;
+  const palette = cover ? await coverPalette(cover) : null;
+  return { cover, wash: heroWash(palette) };
+}
+
+function CoverBand({
+  id,
+  title,
+  note,
+  cover,
+  wash,
+  children,
+}: {
+  id: string;
+  title: string;
+  note: string;
+  cover: string | null;
+  wash: string;
+  children: ReactNode;
+}) {
+  return (
+    <section data-home-band={id} className="relative left-1/2 w-[100vw] max-w-[100vw] -translate-x-1/2 overflow-hidden py-8">
+      {cover ? (
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -inset-24 scale-150 bg-cover bg-center blur-[18px] saturate-150"
+          style={{ backgroundImage: `url("${cover}")` }}
+        />
+      ) : null}
+      <div className="pointer-events-none absolute inset-0" style={{ background: wash }} />
+      <div className="relative mx-auto w-full max-w-7xl px-4">
+        <h2 className="text-2xl font-extrabold tracking-tight">{title}</h2>
+        <p className="mt-1 mb-3 text-sm text-muted-foreground">{note}</p>
+        {children}
+      </div>
+    </section>
+  );
+}
+
+function Shelf({ id, title, note, children }: { id?: string; title: string; note: string; children: ReactNode }) {
+  return (
+    <section id={id} className={id ? "scroll-mt-24" : undefined}>
+      <h2 className="text-2xl font-extrabold tracking-tight">{title}</h2>
+      <p className="mt-1 mb-3 text-sm text-muted-foreground">{note}</p>
+      {children}
+    </section>
+  );
+}
+
+function GameRow({ games, ranked = false }: { games: GameRow[]; ranked?: boolean }) {
+  return (
+    <ArrowSlider label="games">
+      {games.map((game, index) => {
+        const closed = game.outcome_band != null && CLOSED.has(game.outcome_band);
+        const label = closed ? game.outcome_band : game.flop_risk == null ? "Unscored" : "Open";
+        const change = !closed && game.stored_risk != null && game.previous_risk != null && game.moved_at
+          ? scoreChangeLine({
+              pointDelta: game.stored_risk - game.previous_risk,
+              moved: game.moved_at,
+              changeNote: game.latest_note,
+            })
+          : null;
+        return (
+          <Link
+            key={game.slug}
+            href={`/games/${game.slug}`}
+            className="group flex w-44 shrink-0 flex-col transition duration-200 hover:-translate-y-1"
+          >
+            <div className="relative overflow-hidden rounded-sm ring-1 ring-white/10 transition duration-200 group-hover:brightness-110 group-hover:ring-white/40">
+              <GameArt
+                slug={game.slug}
+                title={game.title}
+                window={game.release_window}
+                band={game.outcome_band ?? game.predicted_band}
+                sizes="176px"
+                className="w-full shadow-none"
+                cancelled={isCancelledPhase(game.phase)}
+              />
+              {ranked ? (
+                <span className="absolute top-2 left-2 rounded-sm bg-black/75 px-1.5 py-0.5 text-xs font-bold tabular-nums text-white">
+                  {index + 1}
+                </span>
+              ) : null}
+            </div>
+            <div className="mt-2 line-clamp-2 h-10 text-sm leading-5 font-semibold group-hover:text-[#5ee08a]">{game.title}</div>
+            <div className="h-4 truncate text-xs text-white/50">{game.studio_name}</div>
+            <div className="mt-2 flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <div
+                  className="flex items-center gap-1 text-sm font-extrabold tracking-tight uppercase"
+                  style={{ color: closed ? BAND_COLOR[game.outcome_band ?? ""] : "white" }}
+                >
+                  {closed ? <Lock className="size-3" aria-hidden /> : null}
+                  {closed ? <span className="sr-only">Locked</span> : null}
+                  {label}
+                </div>
+                <div className="h-4 truncate text-[10px] font-semibold tracking-[0.12em] text-white/45">
+                  {closed ? bandsOffLabel(bandsOff(game.predicted_band, game.outcome_band) ?? 0) : ""}
+                </div>
+              </div>
+              {game.flop_risk != null ? (
+                <ScoreRing
+                  size="compact"
+                  value={game.flop_risk}
+                  caption="FLOP RISK"
+                  band={game.outcome_band ?? game.predicted_band}
+                />
+              ) : null}
+            </div>
+            {change ? <p className="mt-1 line-clamp-3 text-[11px] leading-4 text-white/60">{change}</p> : null}
+          </Link>
+        );
+      })}
+    </ArrowSlider>
+  );
+}

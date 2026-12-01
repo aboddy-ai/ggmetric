@@ -1,0 +1,31 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ggmetric",
+  // Custom entry: wraps the OpenNext worker and adds the scheduled ingest pass.
+  "main": "worker.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "hyperdrive": [
+    // Create this in Cloudflare (Storage & databases > Hyperdrive) pointing at the Neon database,
+    // then paste its ID here. localConnectionString is only used by `wrangler dev` / `npm run preview`.
+    {
+      "binding": "HYPERDRIVE",
+      "id": "REPLACE_WITH_HYPERDRIVE_ID",
+      "localConnectionString": "postgresql://ggmetric:ggmetric@127.0.0.1:54329/ggmetric"
+    }
+  ],
+  // Gather-and-rate pass every 3 days at 09:00 UTC (replaces the in-process timer).
+  "triggers": { "crons": ["0 9 */3 * *"] },
+  "vars": {
+    "INGEST_TIMER": "0",
+    "NEXT_PUBLIC_SITE_URL": "https://ggmetric.com",
+    "NEXT_PUBLIC_GTM_ID": "GTM-WTH8VJRM",
+    "NEXT_PUBLIC_GA_ID": "G-XVJHBG1D41"
+  },
+  "routes": [
+    { "pattern": "ggmetric.com", "custom_domain": true },
+    { "pattern": "www.ggmetric.com", "custom_domain": true }
+  ],
+  "observability": { "enabled": true }
+}

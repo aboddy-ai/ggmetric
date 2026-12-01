@@ -1,0 +1,58 @@
+import { TRACKED_STUDIOS } from "@/ingest/extract";
+import { skippedSources } from "@/ingest/credentials";
+import { runIngest } from "@/ingest/run";
+
+export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+
+const contract = {
+  method: "POST",
+  path: "/api/ingest",
+  body: {
+    studios: [...TRACKED_STUDIOS],
+    since: "YYYY-MM-DD",
+    until: "YYYY-MM-DD",
+    dryRun: false,
+  },
+  notes:
+    "The app runs this gather-and-rate pass every 3 days. `npm run ingest` or POST /api/ingest runs it once. The pass reads public RSS, reads public Steam owner reviews when a game has a Steam app id, then rates open games with the current scoring rules. Keyed sources stay on a local mock that writes no numbers. It does not call n8n or Supabase.",
+};
+
+export function GET() {
+  return Response.json({ ...contract, skippedSources: skippedSources() });
+}
+
+/**
+ * POST runs a real ingest pass, so it needs the shared secret. Cloudflare's
+ * scheduled trigger (worker.ts) sends it; nobody else should have it.
+ * Locally, with no INGEST_SECRET set, the check is skipped so `npm run dev` still works.
+ */
+function authorized(request: Request): boolean {
+  const secret = process.env.INGEST_SECRET;
+  if (!secret) return process.env.NODE_ENV !== "production";
+  return request.headers.get("authorization") === `Bearer ${secret}`;
+}
+
+export async function POST(request: Request) {
+  if (!authorized(request)) {
+    return Response.json({ error: "unauthorized" }, { status: 401 });
+  }
+  const body = (await request.json().catch(() => ({}))) as {
+    studios?: string[];
+    since?: string;
+    until?: string;
+    dryRun?: boolean;
+  };
+  try {
+    const result = await runIngest({
+      studios: body.studios,
+      since: body.since,
+      until: body.until,
+      dryRun: body.dryRun === true,
+    });
+    return Response.json(result);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "ingest failed";
+    return Response.json({ error: message }, { status: 500 });
+  }
+}

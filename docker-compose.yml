@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ggmetric
+      POSTGRES_PASSWORD: ggmetric
+      POSTGRES_DB: ggmetric
+    ports:
+      - "54329:5432"
+    volumes:
+      - ggmetric-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ggmetric -d ggmetric"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  ggmetric-data:

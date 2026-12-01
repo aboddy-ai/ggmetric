@@ -1,0 +1,628 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { CASE_GAMES, PEOPLE, STUDIOS } from "../db/case-data";
+import { EXPECTED_CASE_FILE_FLOP_RISK } from "../lib/expected-flop-risk";
+import { CASE_FILE_WEIGHTS, flopRisk, VERSION_1_WEIGHTS } from "../lib/scoring";
+import type { SignalValues } from "../lib/scoring";
+import { buildClusters, classifyItem, matchSubject, showcaseMatchesArticleDate, TRACKED_STUDIOS } from "./extract";
+import { applySignals, planScore } from "./objective";
+import { parseFeed } from "./rss";
+import { summarizeRun } from "./record";
+import { factSourceNotes, reviewPercent, steamAppIdFromUrl } from "./facts";
+import { CADENCE_MS, DAY_MS, cadenceMs, followingRun, resolveNextRun } from "./schedule";
+import { resolveWindow } from "./run";
+import { requireSources } from "./store";
+import type { Catalog, Cluster, FeedItem } from "./types";
+
+const TARGETS = ["bioware", "the-coalition"];
+
+function catalog(): Catalog {
+  return {
+    studios: STUDIOS.map((studio) => ({ slug: studio.slug, name: studio.name })),
+    games: CASE_GAMES.map((game) => ({
+      slug: game.slug,
+      title: game.title,
+      studio: game.studio,
+      phase: game.phase,
+    })),
+    people: PEOPLE.map((person) => ({ slug: person.slug, name: person.name })),
+  };
+}
+
+function item(partial: Partial<FeedItem> & Pick<FeedItem, "title" | "url" | "outlet">): FeedItem {
+  return {
+    publishedAt: "2026-10-21T18:00:00.000Z",
+    host: "example.com",
+    ...partial,
+  };
+}
+
+const EDAY = CASE_GAMES.find((game) => game.slug === "gears-of-war-e-day");
+const EDAY_SIGNALS = EDAY?.signals;
+if (!EDAY_SIGNALS) throw new Error("E-Day signals missing");
+
+function week(): FeedItem[] {
+  return [
+    item({
+      title: "BioWare Update - BioWare Blog",
+      url: "https://news.google.com/rss/articles/bioware-blog",
+      outlet: "BioWare Blog",
+      host: "blog.bioware.com",
+      publishedAt: "2026-10-21T17:07:13.000Z",
+    }),
+    item({
+      title: "EA is shutting down BioWare - The Verge",
+      url: "https://news.google.com/rss/articles/verge-shutdown",
+      outlet: "The Verge",
+      host: "theverge.com",
+    }),
+    item({
+      title: "Video game developer BioWare shuts down, next 'Mass Effect' canceled amid broader layoffs at EA - AP News",
+      url: "https://news.google.com/rss/articles/ap-shutdown",
+      outlet: "AP News",
+      host: "apnews.com",
+    }),
+    item({
+      title: "EA to shutter BioWare studio, cut jobs as it narrows game slate - Reuters",
+      url: "https://news.google.com/rss/articles/reuters-shutdown",
+      outlet: "Reuters",
+      host: "reuters.com",
+    }),
+    item({
+      title: "BioWare is closing down and Mass Effect 5 is cancelled - Eurogamer.net",
+      url: "https://www.eurogamer.net/bioware-closing",
+      outlet: "Eurogamer",
+      host: "eurogamer.net",
+    }),
+    item({
+      title: "Mass Effect 5 trailer leaks following BioWare shutdown - The Verge",
+      url: "https://news.google.com/rss/articles/verge-leak",
+      outlet: "The Verge",
+      host: "theverge.com",
+      publishedAt: "2026-10-22T18:14:24.000Z",
+    }),
+    item({
+      title: "A Mass Effect 5 Trailer Featuring Liara Appears To Have Leaked - Game Informer",
+      url: "https://news.google.com/rss/articles/gi-leak",
+      outlet: "Game Informer",
+      host: "gameinformer.com",
+      publishedAt: "2026-10-22T19:00:00.000Z",
+    }),
+    item({
+      title: "Why BioWare’s Neverwinter Nights still has thousands of active players - Ars Technica",
+      url: "https://news.google.com/rss/articles/nwn",
+      outlet: "Ars Technica",
+      host: "arstechnica.com",
+      publishedAt: "2026-10-17T11:00:00.000Z",
+    }),
+    item({
+      title: "Ex-BioWare boss and Mass Effect director Casey Hudson says he'll forever be grateful - PC Gamer",
+      url: "https://news.google.com/rss/articles/casey",
+      outlet: "PC Gamer",
+      host: "pcgamer.com",
+    }),
+    item({
+      title: "Financial Stability is Survivor Safety: Why the Coalition Opposes I-645",
+      url: "https://example.com/politics",
+      outlet: "WSCADV",
+      host: "wscadv.org",
+    }),
+    item({
+      title: "Gears of War: E-Day Reportedly Cost Over $500 Million, as Xbox Layoff Fears Loom - Wccftech",
+      url: "https://news.google.com/rss/articles/budget",
+      outlet: "Wccftech",
+      host: "wccftech.com",
+      publishedAt: "2026-10-22T12:00:00.000Z",
+    }),
+    item({
+      title: "Xbox NIGHTMARE: Massive Layoffs Coming After Gears of War E-Day FLOPS HARD! - YouTube",
+      url: "https://www.youtube.com/watch?v=abc",
+      outlet: "YouTube",
+      host: "youtube.com",
+    }),
+    item({
+      title: "Gears of War: E-Day review - GamesBeat",
+      url: "https://gamesbeat.com/e-day-review",
+      outlet: "GamesBeat",
+      host: "gamesbeat.com",
+      publishedAt: "2026-10-20T12:00:00.000Z",
+    }),
+    item({
+      title: "Gears Of War: E-Day Gets Its Third Update On Xbox & PC, Full Patch Notes Revealed - Pure Xbox",
+      url: "https://www.purexbox.com/e-day-patch",
+      outlet: "Pure Xbox",
+      host: "purexbox.com",
+      publishedAt: "2026-10-22T15:00:00.000Z",
+    }),
+    item({
+      title: "Gears of War: E-Day October 22 Hotfix Patch Notes - TwistedVoxel",
+      url: "https://twistedvoxel.com/e-day-hotfix",
+      outlet: "TwistedVoxel",
+      host: "twistedvoxel.com",
+      publishedAt: "2026-10-22T16:00:00.000Z",
+    }),
+    item({
+      title: "Interview: The Coalition’s Design Director Raul Figueroa on Gears of War: E-Day",
+      url: "https://example.com/interview",
+      outlet: "The AU Review",
+      host: "theaureview.com",
+    }),
+    item({
+      title: "Video Game Industry Responds to BioWare Shutting Down - Polygon",
+      url: "https://www.polygon.com/bioware-reacts",
+      outlet: "Polygon",
+      host: "polygon.com",
+    }),
+  ];
+}
+
+describe("rss parse", () => {
+  it("keeps the headline and link and drops the article body", () => {
+    const xml = `<?xml version="1.0"?>
+      <rss><channel><item>
+        <title>BioWare is closing down</title>
+        <link>https://www.example.com/story</link>
+        <pubDate>Wed, 21 Oct 2026 17:00:00 GMT</pubDate>
+        <description>FULL ARTICLE TEXT SHOULD NOT SURVIVE and neither should this paragraph.</description>
+        <content:encoded>EVEN LONGER BODY of the copyrighted article.</content:encoded>
+        <source url="https://www.example.com">Example News</source>
+      </item></channel></rss>`;
+    const parsed = parseFeed(xml, "Example News");
+    assert.equal(parsed.length, 1);
+    assert.deepEqual(Object.keys(parsed[0]).sort(), ["host", "outlet", "publishedAt", "title", "url"]);
+    const packed = JSON.stringify(parsed[0]);
+    assert.equal(packed.includes("FULL ARTICLE"), false);
+    assert.equal(packed.includes("EVEN LONGER"), false);
+    assert.equal(parsed[0].url, "https://www.example.com/story");
+    assert.equal(parsed[0].outlet, "Example News");
+  });
+});
+
+describe("showcase dates", () => {
+  it("does not keep a Summer Game Fest story on an October article date", () => {
+    assert.equal(
+      showcaseMatchesArticleDate("Fable gets new release date at Summer Game Fest 2026, trailer, more", "2026-10-20T20:15:22.000Z"),
+      false,
+    );
+    assert.equal(
+      showcaseMatchesArticleDate("Fable gets new release date at Summer Game Fest 2026", "2026-06-06T16:00:00.000Z"),
+      true,
+    );
+    const filed = classifyItem(
+      item({
+        title: "Fable gets new release date at Summer Game Fest 2026, trailer, more",
+        url: "https://www.dexerto.com/fable-summer-game-fest",
+        outlet: "Dexerto",
+        host: "www.dexerto.com",
+        publishedAt: "2026-10-20T20:15:22.000Z",
+      }),
+      catalog(),
+      new Set(["playground"]),
+    );
+    assert.equal(filed, null);
+  });
+
+  it("drops an aggregator outlet", () => {
+    const filed = classifyItem(
+      item({
+        title: "Mass Effect Trailer Surfaces After Reported BioWare Shutdown",
+        url: "https://findarticles.com/mass-effect-trailer",
+        outlet: "FindArticles",
+        host: "findarticles.com",
+      }),
+      catalog(),
+      new Set(["bioware"]),
+    );
+    assert.equal(filed, null);
+  });
+});
+
+describe("matching", () => {
+  const games = catalog();
+
+  it("does not attach Mass Effect 5 or a political coalition to an existing game", () => {
+    assert.equal(
+      matchSubject("EA cancels Mass Effect 5 and shuts down BioWare", games, new Set(TARGETS))?.game,
+      null,
+    );
+    assert.equal(
+      matchSubject("the next Mass Effect is canceled as BioWare shuts down", games, new Set(TARGETS))?.studio,
+      "bioware",
+    );
+    assert.equal(
+      matchSubject("the next Mass Effect is canceled as BioWare shuts down", games, new Set(TARGETS))?.game,
+      null,
+    );
+    assert.equal(matchSubject("Why the Coalition Opposes I-645", games, new Set(TARGETS)), null);
+    assert.equal(
+      matchSubject("Gears of War: E-Day review", games, new Set(TARGETS))?.game,
+      "gears-of-war-e-day",
+    );
+    assert.notEqual(
+      matchSubject("Gears of War: E-Day review", games, new Set(TARGETS))?.game,
+      "gears-of-war",
+    );
+  });
+
+  it("merges the BioWare closure, keeps the leak unconfirmed, and files E-Day reviews and patches", () => {
+    const clusters = buildClusters(week(), games, TARGETS);
+    const shutdown = clusters.find((cluster) => cluster.type === "shutdown");
+    assert.ok(shutdown);
+    assert.equal(shutdown.studio, "bioware");
+    assert.equal(shutdown.game, null);
+    assert.equal(shutdown.status, "confirmed");
+    assert.equal(shutdown.sources.length >= 4, true);
+    assert.equal(shutdown.headline.includes("reports"), true);
+    assert.equal(shutdown.headline.includes("GGMetric"), false);
+    assert.equal(shutdown.headline.includes("official update"), true);
+    assert.equal(
+      clusters.filter((cluster) => cluster.type === "shutdown").length,
+      1,
+    );
+    const leak = clusters.find((cluster) => cluster.leak);
+    assert.ok(leak);
+    assert.equal(leak.type, "reveal");
+    assert.equal(leak.status, "unconfirmed");
+    assert.equal(leak.game, null);
+    assert.notEqual(leak.headline, shutdown.headline);
+    const review = clusters.find((cluster) => cluster.type === "review");
+    assert.equal(review?.game, "gears-of-war-e-day");
+    assert.equal(review?.status, "confirmed");
+    const patch = clusters.find((cluster) => cluster.type === "patch");
+    assert.equal(patch?.game, "gears-of-war-e-day");
+    assert.equal(patch?.sources.length, 1);
+    assert.equal(
+      clusters.some((cluster) => cluster.type === "layoffs"),
+      false,
+    );
+    assert.equal(
+      clusters.some((cluster) => /neverwinter|casey hudson|i-645|youtube|500 million|responds to/i.test(cluster.headline)),
+      false,
+    );
+    assert.equal(
+      shutdown.sources.some((source) => /responds to/i.test(source.title)),
+      false,
+    );
+    for (const cluster of clusters) requireSources(cluster);
+  });
+});
+
+describe("scoring the sweep", () => {
+  it("leaves E-Day on the case-file Flop Risk when nothing objective is confirmed", () => {
+    const clusters = buildClusters(week(), catalog(), TARGETS);
+    const plan = planScore({
+      previous: EDAY_SIGNALS,
+      previousRisk: EXPECTED_CASE_FILE_FLOP_RISK["gears-of-war-e-day"],
+      events: clusters,
+      gameSlug: "gears-of-war-e-day",
+      phase: "post_launch",
+      roster: 1,
+      proposal: null,
+      since: "2026-10-17",
+      until: "2026-10-24",
+    });
+    assert.ok(plan);
+    assert.equal(plan.flopRisk, 43);
+    assert.equal(plan.moved, false);
+    assert.equal(plan.kind, "scheduled");
+    assert.equal(plan.bigMove, false);
+    assert.equal(plan.values.public_sentiment, undefined);
+    assert.equal(flopRisk(plan.values, VERSION_1_WEIGHTS), null);
+    assert.equal(plan.changeNote.includes("Public Sentiment stays unscored"), true);
+    assert.equal(plan.changeNote.includes("Not a Big Move"), true);
+  });
+
+  it("does not rescore a locked game", () => {
+    assert.equal(
+      planScore({
+        previous: EDAY_SIGNALS,
+        previousRisk: 82,
+        events: [],
+        gameSlug: "dragon-age-the-veilguard",
+        phase: "locked",
+        roster: 2,
+        proposal: null,
+        since: "2026-10-17",
+        until: "2026-10-24",
+      }),
+      null,
+    );
+  });
+
+  it("keeps a one-outlet named departure unconfirmed and off the score", () => {
+    const clusters = buildClusters(
+      [
+        item({
+          title: "Creative director Jane Doe leaves BioWare",
+          url: "https://www.eurogamer.net/jane",
+          outlet: "Eurogamer",
+          host: "eurogamer.net",
+        }),
+      ],
+      catalog(),
+      TARGETS,
+    );
+    assert.equal(clusters.length, 1);
+    assert.equal(clusters[0].status, "unconfirmed");
+    assert.equal(clusters[0].namesPeople, true);
+    const next = applySignals({
+      previous: EDAY_SIGNALS,
+      events: clusters.map((cluster) => ({ ...cluster, game: "gears-of-war-e-day" })),
+      gameSlug: "gears-of-war-e-day",
+      phase: "post_launch",
+      roster: 4,
+      proposal: null,
+    });
+    assert.equal(next.values.veteran_exodus, EDAY_SIGNALS.veteran_exodus);
+    assert.equal(next.values.public_sentiment, undefined);
+  });
+
+  it("confirms a lead departure from two outlets and caps a judgment proposal", () => {
+    const clusters = buildClusters(
+      [
+        item({
+          title: "Creative director Jane Doe leaves The Coalition's Gears of War: E-Day",
+          url: "https://www.eurogamer.net/jane",
+          outlet: "Eurogamer",
+          host: "eurogamer.net",
+        }),
+        item({
+          title: "Jane Doe, creative director, departs Gears of War: E-Day",
+          url: "https://www.ign.com/jane",
+          outlet: "IGN",
+          host: "ign.com",
+        }),
+      ],
+      catalog(),
+      TARGETS,
+    );
+    assert.equal(clusters.length, 1);
+    assert.equal(clusters[0].status, "confirmed");
+    assert.equal(clusters[0].game, "gears-of-war-e-day");
+    assert.equal(clusters[0].leadDeparture, true);
+    const next = applySignals({
+      previous: EDAY_SIGNALS,
+      events: clusters,
+      gameSlug: "gears-of-war-e-day",
+      phase: "post_launch",
+      roster: 4,
+      proposal: { franchise_drift: 9, messaging_over_story: 2, audience_stance: 1 },
+    });
+    assert.equal(next.values.veteran_exodus, 9.5);
+    assert.equal(next.values.franchise_drift, 4);
+    assert.equal(next.values.messaging_over_story, 2);
+    assert.equal(next.values.audience_stance, 1);
+    assert.equal(next.values.publisher_interference, EDAY_SIGNALS.publisher_interference);
+    assert.equal(next.values.public_sentiment, undefined);
+    const risk = flopRisk(next.values, CASE_FILE_WEIGHTS);
+    assert.equal(risk, flopRisk({ ...EDAY_SIGNALS, veteran_exodus: 9.5, franchise_drift: 4 }, CASE_FILE_WEIGHTS));
+    assert.notEqual(risk, flopRisk({ ...next.values, public_sentiment: 0 }, VERSION_1_WEIGHTS));
+  });
+
+  it("matches the other tracked studios and does not treat a bare fable as the game", () => {
+    assert.equal(TRACKED_STUDIOS.length, 14);
+    assert.equal(TRACKED_STUDIOS.includes("epic-games" as never), false);
+    const games: Catalog = {
+      studios: [
+        { slug: "bethesda", name: "Bethesda Game Studios" },
+        { slug: "playground", name: "Playground Games" },
+        { slug: "naughty-dog", name: "Naughty Dog" },
+        { slug: "cd-projekt-red", name: "CD Projekt Red" },
+      ],
+      games: [
+        { slug: "the-elder-scrolls-vi", title: "The Elder Scrolls VI", studio: "bethesda", phase: "announced" },
+        { slug: "fable", title: "Fable", studio: "playground", phase: "post_launch" },
+        { slug: "intergalactic-the-heretic-prophet", title: "Intergalactic: The Heretic Prophet", studio: "naughty-dog", phase: "announced" },
+        { slug: "the-witcher-4", title: "The Witcher 4", studio: "cd-projekt-red", phase: "announced" },
+      ],
+      people: [],
+    };
+    const targets = new Set(["bethesda", "playground", "naughty-dog", "cd-projekt-red"]);
+    assert.equal(matchSubject("Bethesda delays The Elder Scrolls VI", games, targets)?.game, "the-elder-scrolls-vi");
+    assert.equal(matchSubject("Naughty Dog unveils Intergalactic: The Heretic Prophet", games, targets)?.studio, "naughty-dog");
+    assert.equal(matchSubject("CD Projekt Red announces The Witcher 4", games, targets)?.game, "the-witcher-4");
+    assert.equal(matchSubject("A cautionary fable about storytelling", games, targets), null);
+    assert.equal(matchSubject("Playground Games delays Fable", games, targets)?.game, "fable");
+    assert.equal(matchSubject("Fable delayed to February 2027", games, targets)?.game, "fable");
+    assert.equal(matchSubject("Wicker Review: A Bawdy, Endearing Fable for Adults", games, targets), null);
+    const falseRestart = buildClusters(
+      [
+        item({
+          title: "Is Call of Duty: Modern Warfare 4 Really the End of the Rebooted Modern Warfare Story?",
+          url: "https://www.ign.com/rebooted-story",
+          outlet: "IGN",
+          host: "ign.com",
+        }),
+        item({
+          title: "Call of Duty: Modern Warfare 4 review — Infinity Ward closes out the subseries",
+          url: "https://www.windowscentral.com/closes-out",
+          outlet: "Windows Central",
+          host: "windowscentral.com",
+        }),
+        item({
+          title: "Best Buy launches new gaming hub ahead of Grand Theft Auto VI",
+          url: "https://www.cnbc.com/best-buy",
+          outlet: "CNBC",
+          host: "cnbc.com",
+        }),
+      ],
+      {
+        studios: [
+          { slug: "infinity-ward", name: "Infinity Ward" },
+          { slug: "rockstar", name: "Rockstar Games" },
+        ],
+        games: [
+          { slug: "call-of-duty-modern-warfare-4", title: "Call of Duty: Modern Warfare 4", studio: "infinity-ward", phase: "post_launch" },
+          { slug: "grand-theft-auto-vi", title: "Grand Theft Auto VI", studio: "rockstar", phase: "post_launch" },
+        ],
+        people: [],
+      },
+      ["infinity-ward", "rockstar"],
+    );
+    assert.equal(falseRestart.some((cluster) => cluster.type === "restart"), false);
+    assert.equal(falseRestart.some((cluster) => cluster.type === "shutdown"), false);
+    assert.equal(falseRestart.some((cluster) => cluster.type === "launch"), false);
+  });
+
+  it("carries a measured Public Sentiment value and still caps judgment", () => {
+    const previous: SignalValues = { ...EDAY_SIGNALS, public_sentiment: 4 };
+    const previousRisk = flopRisk(previous, VERSION_1_WEIGHTS);
+    assert.equal(typeof previousRisk, "number");
+    const plan = planScore({
+      previous,
+      previousRisk: previousRisk ?? 0,
+      events: [
+        {
+          type: "delay",
+          studio: "the-coalition",
+          game: "gears-of-war-e-day",
+          people: [],
+          date: "2026-10-22",
+          headline: "IGN reports E-Day is delayed.",
+          status: "confirmed",
+          confidence: 0.8,
+          sources: [
+            {
+              url: "https://www.ign.com/e-day-delay",
+              outlet: "IGN",
+              outletKey: "ign",
+              title: "E-Day is delayed",
+              publishedAt: "2026-10-22T12:00:00.000Z",
+              host: "ign.com",
+              official: false,
+              genericOfficial: false,
+              hedged: false,
+            },
+          ],
+          namesPeople: false,
+          leadDeparture: false,
+          leak: false,
+        },
+      ],
+      gameSlug: "gears-of-war-e-day",
+      phase: "post_launch",
+      roster: 4,
+      proposal: { franchise_drift: 9 },
+      since: "2026-10-18",
+      until: "2026-10-25",
+    });
+    assert.ok(plan);
+    assert.equal(plan.versionId, "v1");
+    assert.equal(plan.values.public_sentiment, 4);
+    assert.equal(plan.values.dev_turmoil, (EDAY_SIGNALS.dev_turmoil ?? 0) + 1);
+    assert.equal(plan.values.franchise_drift, (EDAY_SIGNALS.franchise_drift ?? 0) + 2);
+    assert.equal(plan.moved, true);
+    assert.equal(plan.changeNote.includes("Not a Big Move"), true);
+  });
+
+  it("rejects an event with no source URL", () => {
+    const empty = {
+      type: "review",
+      studio: "the-coalition",
+      game: "gears-of-war-e-day",
+      people: [],
+      date: "2026-10-22",
+      headline: "Nowhere reports a review.",
+      status: "confirmed",
+      confidence: 0.5,
+      sources: [],
+      namesPeople: false,
+      leadDeparture: false,
+      leak: false,
+    } satisfies Cluster;
+    assert.throws(() => requireSources(empty), /no source URL/);
+  });
+});
+
+describe("three-day gather and rate schedule", () => {
+  const finished = new Date("2026-10-25T03:05:58.931Z");
+  const now = new Date("2026-10-25T04:06:00.000Z");
+
+  it("uses three days", () => {
+    assert.equal(DAY_MS, 24 * 60 * 60 * 1000);
+    assert.equal(CADENCE_MS, 3 * DAY_MS);
+    assert.equal(cadenceMs(undefined), CADENCE_MS);
+  });
+
+  it("schedules the next pass three days after the last finish", () => {
+    const next = resolveNextRun({ stored: null, lastFinished: finished, now, intervalMs: CADENCE_MS });
+    assert.equal(next.toISOString(), "2026-10-28T03:05:58.931Z");
+  });
+
+  it("keeps a stored time across a restart", () => {
+    const stored = new Date("2026-10-28T03:05:58.931Z");
+    const next = resolveNextRun({ stored, lastFinished: finished, now: new Date("2026-10-25T12:00:00.000Z"), intervalMs: CADENCE_MS });
+    assert.equal(next.toISOString(), stored.toISOString());
+  });
+
+  it("does not move the beat when a run finishes a few minutes late", () => {
+    const scheduled = new Date("2026-10-28T03:05:58.931Z");
+    const late = new Date("2026-10-28T03:09:00.000Z");
+    assert.equal(followingRun(scheduled, late, CADENCE_MS).toISOString(), "2026-10-31T03:05:58.931Z");
+  });
+
+  it("starts the next window the day after the previous pass", () => {
+    assert.deepEqual(resolveWindow({ until: "2026-11-09", now: new Date("2026-11-09T15:00:00Z") }, "2026-11-06"), {
+      since: "2026-11-07",
+      until: "2026-11-09",
+    });
+  });
+
+  it("uses three days when no pass is on file", () => {
+    assert.deepEqual(resolveWindow({ until: "2026-11-09", now: new Date("2026-11-09T15:00:00Z") }), {
+      since: "2026-11-06",
+      until: "2026-11-09",
+    });
+  });
+});
+
+describe("measured facts", () => {
+  it("reads a Steam app id from official store art", () => {
+    assert.equal(steamAppIdFromUrl("https://cdn.akamai.steamstatic.com/steam/apps/578080/library_600x900.jpg"), 578080);
+    assert.equal(steamAppIdFromUrl("/covers/dokev.jpg"), null);
+  });
+
+  it("turns a public review summary into a percent and drops an empty page", () => {
+    assert.equal(reviewPercent({ query_summary: { total_positive: 80, total_reviews: 100 } }), 80);
+    assert.equal(reviewPercent({ query_summary: { total_positive: 0, total_reviews: 0 } }), null);
+  });
+
+  it("keeps keyed sources on an empty local mock", () => {
+    const notes = factSourceNotes({} as NodeJS.ProcessEnv);
+    assert.equal(notes.some((note) => note.includes("OPENCRITIC_API_KEY")), true);
+    assert.equal(notes.some((note) => note.includes("STEAM_WEB_API_KEY")), true);
+    assert.equal(notes.some((note) => /\d/.test(note)), false);
+  });
+});
+
+describe("ingest run record", () => {
+  it("keeps public counts and leaves addresses out", () => {
+    const summary = summarizeRun(
+      {
+        window: { since: "2026-10-18", until: "2026-10-25" },
+        feeds: [
+          { ok: true },
+          { ok: false },
+          { ok: true },
+        ],
+        fetchedItems: 11,
+        events: [{ status: "confirmed" }, { status: "unconfirmed" }, { status: "unconfirmed" }],
+        inserted: 3,
+        snapshots: [{ written: true }, { written: false }, { written: true }],
+      },
+      1,
+    );
+    assert.deepEqual(summary, {
+      windowSince: "2026-10-18",
+      windowUntil: "2026-10-25",
+      feedsReturned: 2,
+      headlinesRead: 11,
+      eventsKept: 3,
+      eventsUnconfirmed: 2,
+      scoresMoved: 2,
+      corrections: 1,
+    });
+    assert.equal(JSON.stringify(summary).includes("http"), false);
+    assert.equal("error" in summary, false);
+  });
+});

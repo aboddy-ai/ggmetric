@@ -1,0 +1,73 @@
+import type { NextConfig } from "next";
+import { Pool } from "pg";
+import { snapshotDateKeys } from "./lib/snapshot-link";
+
+async function legacyRedirects(): Promise<{ source: string; destination: string; permanent: boolean }[]> {
+  const blade = [
+    { source: "/games/marvel-s-blade", destination: "/games/marvels-blade", permanent: true },
+    { source: "/games/marvel-s-blade/:path*", destination: "/games/marvels-blade/:path*", permanent: true },
+  ];
+  const pool = new Pool({
+    connectionString: process.env.DATABASE_URL ?? "postgresql://ggmetric:ggmetric@127.0.0.1:5432/ggmetric",
+  });
+  try {
+    const result = await pool.query<{ slug: string; id: string; created_at: string }>(
+      `SELECT g.slug, s.id::text, s.created_at::text AS created_at
+       FROM score_snapshots s
+       JOIN games g ON g.id = s.game_id
+       ORDER BY g.slug, s.created_at, s.id`,
+    );
+    const bySlug = new Map<string, { id: string; created_at: string }[]>();
+    for (const row of result.rows) {
+      const list = bySlug.get(row.slug) ?? [];
+      list.push(row);
+      bySlug.set(row.slug, list);
+    }
+    const dated = [...bySlug.entries()].flatMap(([slug, rows]) => {
+      const keys = snapshotDateKeys(rows.map((row) => row.created_at));
+      return rows.map((row, index) => ({
+        source: `/games/${slug}/snapshots/${row.id}`,
+        destination: `/games/${slug}/snapshots/${keys[index]}`,
+        permanent: true,
+      }));
+    });
+    return [...blade, ...dated];
+  } catch {
+    return blade;
+  } finally {
+    await pool.end();
+  }
+}
+
+const nextConfig: NextConfig = {
+  async redirects() {
+    return legacyRedirects();
+  },
+  serverExternalPackages: ["pg", "sharp"],
+  images: {
+    // Cloudflare Workers has no built-in Next image optimizer; serve images as-is.
+    unoptimized: true,
+    remotePatterns: [
+      { protocol: "https", hostname: "cdn.akamai.steamstatic.com" },
+      { protocol: "https", hostname: "shared.akamai.steamstatic.com" },
+      { protocol: "https", hostname: "store-images.s-microsoft.com" },
+      { protocol: "https", hostname: "vulcan.dl.playstation.net" },
+      { protocol: "https", hostname: "apollo2.dl.playstation.net" },
+      { protocol: "https", hostname: "image.api.playstation.com" },
+      { protocol: "https", hostname: "gmedia.playstation.com" },
+      { protocol: "https", hostname: "public.cdn.cdpr.app" },
+      { protocol: "https", hostname: "staticctf.ubisoft.com" },
+      { protocol: "https", hostname: "www.rockstargames.com" },
+      { protocol: "https", hostname: "assets.nintendo.com" },
+      { protocol: "https", hostname: "blz-contentstack-images.akamaized.net" },
+      { protocol: "https", hostname: "gear.blizzard.com" },
+      { protocol: "https", hostname: "images.gog-statics.com" },
+    ],
+  },
+};
+
+export default nextConfig;
+
+// Lets `next dev` read Cloudflare bindings (Hyperdrive etc.) from wrangler.jsonc.
+import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
+initOpenNextCloudflareForDev();
