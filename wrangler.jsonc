@@ -11,7 +11,7 @@
     // then paste its ID here. localConnectionString is only used by `wrangler dev` / `npm run preview`.
     {
       "binding": "HYPERDRIVE",
-      "id": "REPLACE_WITH_HYPERDRIVE_ID",
+      "id": "3ddc45f3316c43f1abe7212eba1ad1d6",
       "localConnectionString": "postgresql://ggmetric:ggmetric@127.0.0.1:54329/ggmetric"
     }
   ],
