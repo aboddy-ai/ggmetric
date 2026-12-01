@@ -1,0 +1,180 @@
+import Image from "next/image";
+import Link from "next/link";
+import { Lock } from "lucide-react";
+import { GameArt } from "@/components/game-art";
+import { ScoreRing } from "@/components/score-ring";
+import { StudioMark } from "@/components/studio-mark";
+import { gameArt } from "@/lib/artwork";
+import { coverPalette } from "@/lib/cover-palette";
+
+const BAND_COLOR: Record<string, string> = {
+  Hit: "var(--hit)",
+  Solid: "var(--solid)",
+  Mixed: "var(--mixed)",
+  Flop: "var(--flop)",
+};
+
+export async function GameHero({
+  slug,
+  title,
+  studioSlug,
+  studioName,
+  publisher,
+  publisherSlug,
+  platforms,
+  genre,
+  releaseWindow,
+  closed,
+  outcome,
+  predictedBand,
+  flopRisk,
+  rangeLabel,
+  gapLabel,
+  cancelled = false,
+}: {
+  slug: string;
+  title: string;
+  studioSlug: string;
+  studioName: string;
+  publisher: string | null;
+  publisherSlug: string | null;
+  platforms: string[];
+  genre: string | null;
+  releaseWindow: string | null;
+  closed: boolean;
+  outcome: string | null;
+  predictedBand: string | null;
+  flopRisk: number | null;
+  rangeLabel: string | null;
+  gapLabel: string | null;
+  cancelled?: boolean;
+}) {
+  const art = gameArt(slug);
+  const result = closed ? outcome : predictedBand;
+  const palette = await coverPalette(art?.cover ?? null);
+  const wash = palette
+    ? [
+        "linear-gradient(102deg, rgba(6,6,6,0.92) 0%, rgba(6,6,6,0.78) 30%, rgba(6,6,6,0.42) 58%, rgba(6,6,6,0.55) 100%)",
+        `linear-gradient(125deg, ${palette.deep}cc 0%, transparent 46%)`,
+        `radial-gradient(80% 120% at 96% 8%, ${palette.bright}99, transparent 58%)`,
+        `radial-gradient(55% 80% at 70% 100%, ${palette.mid}66, transparent 62%)`,
+      ].join(", ")
+    : "linear-gradient(102deg, rgba(6,6,6,0.92) 0%, rgba(6,6,6,0.55) 100%)";
+
+  return (
+    <section className="overflow-hidden rounded-md bg-black">
+      <div className="relative overflow-hidden">
+        {art?.cover ? (
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -inset-24 scale-150 bg-cover bg-center blur-[20px] saturate-150"
+            style={{ backgroundImage: `url("${art.cover}")` }}
+          />
+        ) : null}
+        <div className="pointer-events-none absolute inset-0" style={{ background: wash }} />
+        <div className="relative grid items-end gap-6 p-4 sm:p-8 md:grid-cols-[240px_1fr]">
+          <GameArt
+            slug={slug}
+            title={title}
+            window={releaseWindow}
+            band={result}
+            alt={`${title} cover`}
+            className="w-40 sm:w-56"
+            cancelled={cancelled}
+          />
+          <div className="min-w-0 pb-1">
+            <p className="flex max-w-full flex-wrap items-center gap-2 text-sm text-white/80">
+              <Link href={`/studios/${studioSlug}`} className="inline-flex min-w-0 items-center hover:text-white">
+                <StudioMark slug={studioSlug} name={studioName} className="h-5 w-44 max-w-full" />
+              </Link>
+              {publisher ? (
+                <span className="text-white/50">
+                  ·{" "}
+                  {publisherSlug ? (
+                    <Link href={`/publishers/${publisherSlug}`} className="hover:text-white">{publisher}</Link>
+                  ) : (
+                    publisher
+                  )}
+                </span>
+              ) : null}
+            </p>
+            <h1 className="mt-2 text-4xl font-extrabold tracking-tight text-white drop-shadow-[0_2px_16px_rgba(0,0,0,0.85)] sm:text-6xl">
+              {title}
+            </h1>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {platforms.map((platform) => (
+                <span key={platform} className="rounded-sm bg-white/10 px-2 py-1 text-xs text-white/80">
+                  {platform}
+                </span>
+              ))}
+              {genre ? <span className="rounded-sm bg-white/10 px-2 py-1 text-xs text-white/80">{genre}</span> : null}
+              {releaseWindow ? (
+                <span className="rounded-sm bg-white/10 px-2 py-1 text-xs text-white/80">{releaseWindow}</span>
+              ) : null}
+              <span className="rounded-sm bg-primary px-2 py-1 text-xs font-semibold text-primary-foreground">
+                {closed ? "Closed" : "Open"}
+              </span>
+            </div>
+
+            {closed && outcome ? (
+              <div className="mt-6 flex flex-wrap items-end gap-6">
+                <div>
+                  <div className="flex items-center gap-3">
+                    <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white text-black">
+                      <Lock className="size-4" aria-hidden />
+                      <span className="sr-only">Closed</span>
+                    </span>
+                    <div
+                      className="text-6xl font-extrabold tracking-tight uppercase"
+                      style={{ color: BAND_COLOR[outcome] ?? "white" }}
+                    >
+                      {outcome}
+                    </div>
+                  </div>
+                  <p className="mt-2 text-sm text-white/80">
+                    {predictedBand ? `Called ${predictedBand}` : "No call on file"}
+                    {gapLabel ? ` · ${gapLabel}` : ""}
+                  </p>
+                </div>
+                <div className="border-l border-white/25 pl-6">
+                  <ScoreRing value={flopRisk} caption="FLOP RISK" band={predictedBand ?? outcome} />
+                  {rangeLabel ? (
+                    <p className="mt-1 text-sm font-semibold tabular-nums text-white">{rangeLabel}</p>
+                  ) : null}
+                </div>
+              </div>
+            ) : (
+              <div className="mt-6 flex items-center gap-4">
+                <ScoreRing value={flopRisk} caption="FLOP RISK" band={predictedBand} />
+                <div>
+                  {rangeLabel ? (
+                    <p className="text-lg font-semibold tabular-nums text-white">{rangeLabel}</p>
+                  ) : null}
+                  <p className="max-w-xs text-sm text-white/75">
+                    {predictedBand
+                      ? `Still open. ${predictedBand}.`
+                      : "Still open. This game was not given a Flop Risk."}
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+      {art && art.shots.length > 0 ? (
+        <div className="relative z-10 flex max-w-full min-w-0 gap-2 overflow-x-auto bg-black px-4 py-3 sm:px-8">
+          {art.shots.map((src, index) => (
+            <Image
+              key={src}
+              src={src}
+              alt={`${title} screenshot ${index + 1}`}
+              width={600}
+              height={338}
+              className="h-28 w-auto shrink-0 rounded-sm object-cover sm:h-36"
+            />
+          ))}
+        </div>
+      ) : null}
+    </section>
+  );
+}
