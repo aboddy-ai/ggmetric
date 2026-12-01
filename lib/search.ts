@@ -1,0 +1,231 @@
+import type { Metadata } from "next";
+
+export const SITE_NAME = "GGMetric";
+
+/** Canonical host. Set NEXT_PUBLIC_SITE_URL when the site has a public origin. */
+export function siteOrigin(): string {
+  return (process.env.NEXT_PUBLIC_SITE_URL ?? "http://127.0.0.1:47281").replace(/\/$/, "");
+}
+
+export function pageMeta(input: {
+  title: string;
+  description: string;
+  path: string;
+  index?: boolean;
+  image?: string | null;
+}): Metadata {
+  const index = input.index !== false;
+  const image = input.image ? [{ url: input.image, alt: input.title }] : undefined;
+  return {
+    title: input.title,
+    description: input.description,
+    alternates: { canonical: input.path },
+    robots: { index, follow: true },
+    openGraph: {
+      title: input.title,
+      description: input.description,
+      url: input.path,
+      siteName: SITE_NAME,
+      type: "website",
+      images: image,
+    },
+    twitter: {
+      card: image ? "summary_large_image" : "summary",
+      title: input.title,
+      description: input.description,
+      images: image?.map((item) => item.url),
+    },
+  };
+}
+
+export function gameTitle(input: { title: string; scored: boolean; closed: boolean; outcome: string | null }): string {
+  if (!input.scored) return `${input.title} · ${SITE_NAME}`;
+  if (input.closed && input.outcome) return `${input.title} closed as ${input.outcome} · ${SITE_NAME}`;
+  return `Is ${input.title} Going to Be Good? ${SITE_NAME} Flop Risk and Prediction`;
+}
+
+export function studioTitle(name: string): string {
+  return `${name} Track Record and Studio Health`;
+}
+
+/** A game is indexable only with 3 scored signals, 3 highlights, and 5 sources. */
+export function gameIsIndexable(input: { signals: number; highlights: number; sources: number }): boolean {
+  return input.signals >= 3 && input.highlights >= 3 && input.sources >= 5;
+}
+
+export function confirmedGameHighlights(
+  events: { status: string; gameSlug: string | null }[],
+  slug: string,
+): number {
+  return events.filter((event) => event.status === "confirmed" && event.gameSlug === slug).length;
+}
+
+export function uniqueSourceCount(groups: { sources: { id: string }[] }[]): number {
+  const ids = new Set<string>();
+  for (const group of groups) {
+    for (const source of group.sources) ids.add(source.id);
+  }
+  return ids.size;
+}
+
+type Json = Record<string, unknown>;
+
+export function breadcrumbList(origin: string, items: { name: string; path: string }[]): Json {
+  return {
+    "@type": "BreadcrumbList",
+    itemListElement: items.map((item, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: item.name,
+      item: `${origin}${item.path}`,
+    })),
+  };
+}
+
+export function jsonGraph(nodes: Json[]): Json {
+  return { "@context": "https://schema.org", "@graph": nodes };
+}
+
+const FLOP_RISK_TEXT = "GGMetric Flop Risk. 0 is safest and 100 is the highest risk. This is not a review rating.";
+
+export function gameStructuredData(input: {
+  origin: string;
+  title: string;
+  description: string;
+  path: string;
+  platforms: string[];
+  genre: string | null;
+  studioName: string;
+  studioPath: string;
+  publisherName: string | null;
+  publisherPath: string | null;
+  releaseDate: string | null;
+  today: string;
+  flopRisk: number | null;
+  successScore: number | null;
+}): Json {
+  const released = input.releaseDate != null && input.releaseDate.slice(0, 10) <= input.today;
+  const url = `${input.origin}${input.path}`;
+  const game: Json = {
+    "@type": "VideoGame",
+    name: input.title,
+    description: input.description,
+    url,
+    author: { "@type": "Organization", name: input.studioName, url: `${input.origin}${input.studioPath}` },
+  };
+  if (input.platforms.length > 0) game.gamePlatform = input.platforms;
+  if (input.genre) game.genre = input.genre;
+  if (input.publisherName) {
+    game.publisher = {
+      "@type": "Organization",
+      name: input.publisherName,
+      ...(input.publisherPath ? { url: `${input.origin}${input.publisherPath}` } : {}),
+    };
+  }
+  if (released && input.releaseDate) game.datePublished = input.releaseDate.slice(0, 10);
+  if (input.flopRisk != null) {
+    game.additionalProperty = {
+      "@type": "PropertyValue",
+      name: "GGMetric Flop Risk",
+      value: input.flopRisk,
+      unitText: "out of 100, lower is safer",
+      description: FLOP_RISK_TEXT,
+    };
+  }
+  const nodes: Json[] = [
+    breadcrumbList(input.origin, [
+      { name: "Scoreboard", path: "/" },
+      { name: input.studioName, path: input.studioPath },
+      { name: input.title, path: input.path },
+    ]),
+    game,
+  ];
+  if (released && input.successScore != null) {
+    nodes.push({
+      "@type": "Review",
+      name: `GGMetric Success Score for ${input.title}`,
+      url,
+      author: { "@type": "Organization", name: SITE_NAME, url: input.origin },
+      itemReviewed: { "@type": "VideoGame", name: input.title, url },
+      reviewRating: {
+        "@type": "Rating",
+        ratingValue: input.successScore,
+        bestRating: 100,
+        worstRating: 0,
+      },
+    });
+  }
+  return jsonGraph(nodes);
+}
+
+export function studioStructuredData(input: {
+  origin: string;
+  name: string;
+  description: string;
+  path: string;
+  location: string | null;
+  founded: string | null;
+  ownerName: string | null;
+  ownerPath: string | null;
+  successScore: number | null;
+}): Json {
+  const url = `${input.origin}${input.path}`;
+  const studio: Json = {
+    "@type": "Organization",
+    name: input.name,
+    description: input.description,
+    url,
+  };
+  if (input.location) studio.location = { "@type": "Place", name: input.location };
+  if (input.founded) studio.foundingDate = input.founded.slice(0, 10);
+  if (input.ownerName) {
+    studio.parentOrganization = {
+      "@type": "Organization",
+      name: input.ownerName,
+      ...(input.ownerPath ? { url: `${input.origin}${input.ownerPath}` } : {}),
+    };
+  }
+  if (input.successScore != null) {
+    studio.additionalProperty = {
+      "@type": "PropertyValue",
+      name: "Studio Success Score",
+      value: input.successScore,
+      unitText: "out of 100",
+      description: "GGMetric Studio Success Score from locked games. Higher is better.",
+    };
+  }
+  return jsonGraph([
+    breadcrumbList(input.origin, [
+      { name: "Scoreboard", path: "/" },
+      { name: input.name, path: input.path },
+    ]),
+    studio,
+  ]);
+}
+
+export function datasetStructuredData(input: {
+  origin: string;
+  name: string;
+  description: string;
+  path: string;
+  variables: string[];
+}): Json {
+  return jsonGraph([
+    breadcrumbList(input.origin, [
+      { name: "Scoreboard", path: "/" },
+      { name: input.name, path: input.path },
+    ]),
+    {
+      "@type": "Dataset",
+      name: input.name,
+      description: input.description,
+      url: `${input.origin}${input.path}`,
+      creator: { "@type": "Organization", name: SITE_NAME, url: input.origin },
+      variableMeasured: input.variables,
+    },
+  ]);
+}
+
+export function crumbGraph(origin: string, items: { name: string; path: string }[], extra?: Json): Json {
+  return jsonGraph([breadcrumbList(origin, items), ...(extra ? [extra] : [])]);
+}
