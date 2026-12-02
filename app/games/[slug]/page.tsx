@@ -1,3 +1,4 @@
+import { loadDbCovers } from "@/lib/db-covers";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -49,6 +50,7 @@ export async function generateMetadata({
 }: {
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
+  await loadDbCovers();
   const { slug } = await params;
   const data = await getGamePage(LEGACY_GAME_SLUGS[slug] ?? slug);
   if (!data) return { title: "Game not found · GGMetric", robots: { index: false, follow: true } };
@@ -84,6 +86,7 @@ export async function generateMetadata({
 }
 
 export default async function GamePage({ params }: { params: Promise<{ slug: string }> }) {
+  await loadDbCovers();
   const { slug } = await params;
   const nextSlug = LEGACY_GAME_SLUGS[slug];
   if (nextSlug) redirect(`/games/${nextSlug}`);
