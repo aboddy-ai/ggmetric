@@ -10,7 +10,7 @@ import { EVENT_TYPES, type Cluster, type EventType } from "./types";
  */
 
 /** Events that can move a Flop Risk and need the most care. */
-export const HIGH_IMPACT: ReadonlySet<EventType> = new Set(["shutdown", "layoffs", "departure", "delay", "acquisition"]);
+export const HIGH_IMPACT: ReadonlySet<EventType> = new Set(["shutdown", "cancellation", "layoffs", "departure", "delay", "acquisition"]);
 
 export type VerifyDrop = { headline: string; type: string; studio: string; reason: string };
 export type VerifySummary = {
@@ -62,7 +62,9 @@ async function askClaude(candidates: { cluster: Cluster; studioName: string; gam
     `factual news of an event that happened to that studio or game. Reject: denials ("isn't delayed", "on track"), ` +
     `rumors or speculation presented as fact, retrospectives or interviews about the past, opinion, features, ` +
     `previews, deals, and headlines where the studio or game is only mentioned in passing. If it is a real event ` +
-    `but the type is wrong, give the right type. Allowed types: ${EVENT_TYPES.join(", ")}.\n\n` +
+    `but the type is wrong, give the right type. Use "cancellation" only when a specific game itself was cancelled ` +
+    `(not an event, a pre-order, or a rumor); use "shutdown" when a whole studio closes. ` +
+    `Allowed types: ${EVENT_TYPES.join(", ")}.\n\n` +
     `Return only a JSON array, one object per item: {"i": number, "keep": boolean, "type": string or null, ` +
     `"reason": short string}. No other text.\n\n${list}`;
   const response = await fetch("https://api.anthropic.com/v1/messages", {
@@ -130,6 +132,15 @@ export async function verifyClusters(
       return;
     }
     const type = (EVENT_TYPES as readonly string[]).includes(verdict.type ?? "") ? (verdict.type as EventType) : cluster.type;
+    if (type === "cancellation" && !cluster.game) {
+      summary.dropped.push({
+        headline: cluster.headline,
+        type,
+        studio: cluster.studio,
+        reason: "cancellation that names no tracked game",
+      });
+      return;
+    }
     if (type !== cluster.type) summary.retyped.push(`${cluster.headline.slice(0, 60)}: ${cluster.type} → ${type}`);
     kept.push({ ...cluster, type, game: type === "shutdown" ? null : cluster.game });
   });
