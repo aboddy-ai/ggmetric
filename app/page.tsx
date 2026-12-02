@@ -1,3 +1,4 @@
+import { loadDbCovers } from "@/lib/db-covers";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Lock } from "lucide-react";
@@ -47,6 +48,7 @@ function heroWash(palette: CoverPalette | null): string {
 }
 
 export default async function HomePage() {
+  await loadDbCovers();
   const today = new Date().toISOString().slice(0, 10);
   const [studios, games, facts] = await Promise.all([listStudios(), listGames(), loadHeroFacts()]);
   const scored = games.filter((game) => game.flop_risk != null);
