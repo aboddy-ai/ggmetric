@@ -78,7 +78,7 @@ export function resolveWindow(options: IngestOptions = {}, lastUntil?: string | 
 function loadEnv() {
   if (process.env.DATABASE_URL) return;
   try {
-    const text = readFileSync(new URL("../.env.local", import.meta.url), "utf8");
+    const text = readFileSync(`${process.cwd()}/.env.local`, "utf8");
     for (const line of text.split("\n")) {
       const trimmed = line.trim();
       if (!trimmed || trimmed.startsWith("#")) continue;
