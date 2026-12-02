@@ -2964,6 +2964,21 @@ export function dbCovers(): CoverMap {
   return coverStore.__GG_COVERS ?? {};
 }
 
+const logoStore = globalThis as unknown as { __GG_LOGOS?: CoverMap };
+
+/** Studio logos the ingest saved from IGDB (studios.logo_url). The hand-kept logo list wins. */
+export function registerLogos(map: CoverMap): void {
+  logoStore.__GG_LOGOS = { ...(logoStore.__GG_LOGOS ?? {}), ...map };
+}
+
+export function dbLogos(): CoverMap {
+  return logoStore.__GG_LOGOS ?? {};
+}
+
+export function dbLogo(slug: string): string | null {
+  return logoStore.__GG_LOGOS?.[slug] ?? null;
+}
+
 export function hasCuratedArt(slug: string): boolean {
   return slug in GAME_ART;
 }
