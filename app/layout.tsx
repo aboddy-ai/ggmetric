@@ -3,6 +3,7 @@ import Script from "next/script";
 import { IBM_Plex_Mono, Outfit } from "next/font/google";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { loadDbCovers } from "@/lib/db-covers";
 import { siteOrigin } from "@/lib/search";
 import "./globals.css";
 
@@ -33,10 +34,13 @@ const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID;
 // GA4 is loaded directly. Do not also add a GA4 tag inside GTM, or every visit counts twice.
 const GA_ID = process.env.NEXT_PUBLIC_GA_ID;
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const covers = await loadDbCovers();
+  const coverScript = `window.__GG_COVERS=${JSON.stringify(covers).replace(/</g, "\\u003c")};`;
   return (
     <html lang="en" className={`dark ${outfit.variable} ${mono.variable} overflow-x-clip`}>
       <body suppressHydrationWarning className="flex min-h-screen flex-col overflow-x-clip antialiased">
+        <script dangerouslySetInnerHTML={{ __html: coverScript }} />
         {GA_ID ? (
           <>
             <Script src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`} strategy="afterInteractive" />
