@@ -1,3 +1,4 @@
+import { loadDbCovers } from "@/lib/db-covers";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { GameArt } from "@/components/game-art";
@@ -40,6 +41,7 @@ export async function generateMetadata({
 }
 
 export default async function StudioPage({ params }: { params: Promise<{ slug: string }> }) {
+  await loadDbCovers();
   const { slug } = await params;
   const data = await getStudioPage(slug);
   if (!data) return <MissingSlug kind="studio" slug={slug} />;
