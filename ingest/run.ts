@@ -3,6 +3,7 @@ import { pathToFileURL } from "node:url";
 import pg from "pg";
 import { hyperdriveUrl } from "@/lib/db";
 import { runIgdbPass, type IgdbSummary } from "./igdb";
+import { runOpenCriticPass, type OpenCriticSummary } from "./opencritic";
 import { proposeJudgment, skippedSources } from "./credentials";
 import { TRACKED_STUDIOS } from "./extract";
 import { collectSteamReviews, factSourceNotes, steamAppsFromArt, writeMeasuredFacts } from "./facts";
@@ -61,6 +62,7 @@ export type IngestResult = {
   officialPredictionsUnchanged: true;
   skippedSources: string[];
   igdb?: IgdbSummary;
+  opencritic?: OpenCriticSummary;
   factNotes: string[];
   factsRead: number;
 };
@@ -277,6 +279,19 @@ export async function runIngest(options: IngestOptions = {}): Promise<IngestResu
           coversFilled: 0,
           delays: [],
           skippedLowBuzz: 0,
+        };
+      }
+      try {
+        result.opencritic = await runOpenCriticPass(client, { today: window.until });
+      } catch (error) {
+        result.opencritic = {
+          ok: false,
+          error: error instanceof Error ? error.message : "OpenCritic pass failed",
+          linked: 0,
+          scored: [],
+          unmatched: [],
+          searches: 0,
+          fetches: 0,
         };
       }
       return result;
