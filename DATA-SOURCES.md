@@ -65,11 +65,17 @@ From Cloudflare, Google News returns 503 and Push Square / Pure Xbox return 403.
 
 - **Steam app ids** come from a Steam store name search (exact match). Console-only games have no Steam data, so their owner reviews and retention are judged from news. Games that launched before the Steam relay existed have no launch peak, so retention is judged for them.
 - **Hourly GitHub job**: if the site is down, each failed hourly run sends a GitHub failure email. Steam errors alone don't fail the job.
-- **Public sentiment** (YouTube, Twitch streams, comments) is not built yet. Needs a YouTube Data API key.
+- **Public sentiment** (YouTube, Twitch streams, comments) is not built yet. Needs a YouTube Data API key (Aaron to get it). Plan: trailer engagement, Twitch viewers at launch, top-comment sentiment, weighted low, with culture-war arguments not about the game discounted.
+- **Duplicate games**: IGDB can add a second page for a game already tracked under a slightly different title. No duplicate check yet.
+- **Headline storage**: only relay headlines are kept (`relay_items`). GNews and RSS headlines are used in the run and dropped, so lock grading six months later has less news to judge sales and studio aftermath from.
+- **Thin new-studio history**: studios added on buzz (Remedy, S-GAME, …) are scored from public knowledge only; their pages lack the eras, people and timeline the hand-built case files have.
+- **Steam relay health**: `/api/health` doesn't check that the hourly Steam job is delivering. If it stops, grades quietly fall back to news-judged owner reviews and retention.
+- **CoD MW4 on Steam** reports 0 players (it runs through the Call of Duty app), so its retention is judged from news.
+- **Launch-day calls saved early**: the case-file import filed Fable's prediction (Oct 22) as a launch call four months before its Feb 23, 2027 release. Snapshots are append-only, so it stays; launch calls saved more than 45 days before release are ignored by the lifecycle step, awards and hero.
 - **GitHub schedules pause** if the repo has no activity for 60 days. Any commit re-enables them.
 - **Free tiers are non-commercial** (GNews, OpenCritic). Paid plans are needed if the site carries ads or affiliate links.
 
 ## Run History Notes
 
 - Dec 2, 2026: a baseline marker (Oct 22 – Oct 25) was inserted so runs catch up from Oct 26. Earlier test runs were deleted while building GNews, IGDB, OpenCritic and the relay.
-- Dec 2, 2026: test runs added the event check, starting scores for 6 games, the BioWare closure cascade (Mass Effect cancelled), the lifecycle step and the health check. The first lifecycle run moved Fable back to final_year (its release is Feb 23, 2027) and added PUBG Corp, Remedy Entertainment, S-GAME and Digital Extremes as studios with buzz. Steam calls from Cloudflare failed silently, which is why Steam moved to the GitHub relay.
+- Dec 2, 2026: test runs added the event check, starting scores for 6 games, the BioWare closure cascade (Mass Effect cancelled), the lifecycle step and the health check. The first lifecycle run moved Fable back to final_year (its release is Feb 23, 2027) and added PUBG Corp, Remedy Entertainment, S-GAME and Digital Extremes as studios with buzz. Steam calls from Cloudflare failed silently, which is why Steam moved to the GitHub relay. Steam's appreviews JSON endpoint now redirects, so owner review % is read from the store page summary. Forza Horizon 6 was the first automatic lock: Success Score 78.1 (Solid) against a call of Flop Risk 16 (Hit).
