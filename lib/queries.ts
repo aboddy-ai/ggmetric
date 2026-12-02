@@ -1424,3 +1424,28 @@ export async function loadAwards(): Promise<AwardBoard> {
     cancelledSlugs: rows.filter((row) => row.phase === "cancelled").map((row) => row.slug),
   };
 }
+
+export type CancellationReason = { headline: string; date: string | null; href: string };
+
+/** The highlight that explains a cancellation: the game's own cancellation news, else its studio's closure. */
+export async function getCancellationReason(gameSlug: string): Promise<CancellationReason | null> {
+  const rows = await query<{ id: string; headline: string; date: string | null; on_game: boolean; studio_slug: string }>(
+    `SELECT e.id, e.headline, e.date::text, (e.game_id IS NOT NULL) AS on_game, s.slug AS studio_slug
+     FROM games g
+     JOIN studios s ON s.id = g.studio_id
+     JOIN events e ON (
+       (e.game_id = g.id AND (e.type = 'shutdown' OR e.headline ~* 'cancel'))
+       OR (e.game_id IS NULL AND e.studio_id = s.id AND e.type = 'shutdown')
+     )
+     WHERE g.slug = $1
+     ORDER BY (e.game_id IS NOT NULL) DESC, (e.status = 'confirmed') DESC, e.date DESC NULLS LAST
+     LIMIT 1`,
+    [gameSlug],
+  );
+  const row = rows[0];
+  if (!row) return null;
+  const href = row.on_game
+    ? `/games/${gameSlug}#e-${row.id}`
+    : `/highlights?studio=${encodeURIComponent(row.studio_slug)}&type=shutdown#e-${row.id}`;
+  return { headline: row.headline, date: row.date, href };
+}
