@@ -5,7 +5,7 @@ type Db = {
 };
 
 /** Phases of a game that has not shipped yet. */
-const UNRELEASED = ["announced", "in_development", "final_year", "launch_window"];
+export const UNRELEASED = ["announced", "in_development", "final_year", "launch_window"];
 
 /**
  * A closed studio can't ship its unreleased games, so they are marked cancelled.
