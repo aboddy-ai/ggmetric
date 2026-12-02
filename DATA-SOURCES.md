@@ -1,63 +1,75 @@
 # Data Sources and Open Connections
 
-What the automatic pipeline reads, as of December 2, 2026. Update this file when a source is added, fixed or dropped.
+What the automatic pipeline reads and does, as of December 2, 2026. Update this file when a source or step is added, fixed or dropped.
 
 ## How a Run Works
 
 1. **08:30 UTC, every 3 days**: the GitHub Actions job `.github/workflows/news-relay.yml` runs `scripts/news-relay.mjs`. It fetches the sources that block Cloudflare and POSTs headlines to `/api/ingest/relay` (stored in `relay_items`).
-2. **09:00 UTC, same days (3am Central)**: the Cloudflare cron (`wrangler.jsonc`, `0 9 */3 * *`) calls `POST /api/ingest`. The ingest:
-   - reads its own feeds and GNews, then merges the relay headlines for the run window
-   - clusters headlines into events (2+ sources = confirmed, 1 = unconfirmed) and re-scores open games
-   - runs **IGDB discovery** (`ingest/igdb.ts`)
-   - runs **OpenCritic** (`ingest/opencritic.ts`)
-3. Both calls use `Authorization: Bearer INGEST_SECRET`. The same value lives in Cloudflare (Worker secret) and GitHub (Actions secret).
+2. **09:00 UTC, same days (3am Central)**: the Cloudflare cron (`wrangler.jsonc`, `0 9 */3 * *`) calls `POST /api/ingest`. In order:
+   1. Reads its own feeds and GNews, merges the relay headlines for the run window.
+   2. Clusters headlines into candidate events. Rules drop denials, look-backs and features; one batched **Claude (Haiku) check** keeps, retypes or drops each one (`ingest/verify.ts`). Without Claude, high-impact events are saved as unconfirmed.
+   3. Saves events (2+ independent outlets or an official source = confirmed) and re-scores open games. A confirmed studio **closure** marks the studio closed; a confirmed game **cancellation** marks that game cancelled.
+   4. **IGDB** (`ingest/igdb.ts`): adds studios with buzz, links studios and games, adds new main games with buzz, fills covers, logos and exact release dates, records release-date moves.
+   5. **Closed studios**: their unreleased games are marked cancelled (`ingest/cancellations.ts`).
+   6. **Starting scores** for open games with none, then **re-checks** of AI starting scores (`ingest/baseline.ts`).
+   7. **OpenCritic** critic averages (`ingest/opencritic.ts`).
+   8. **Lifecycle** (`ingest/lifecycle.ts`): phases, launch-day calls, Steam data, and 180-day locks.
+   9. The run's problems and what each step did are saved to `ingest_results` for the health check.
+3. **Every hour at :17**: the GitHub Actions job `.github/workflows/steam-relay.yml` runs `scripts/steam-relay.mjs`. Steam blocks Cloudflare, so this job asks `GET /api/ingest/steam` what to look up, reads Steam's public endpoints, and posts back: Steam app ids (exact name match), concurrent players for games around launch (`steam_peak`, highest sample per day) and owner review % for released games.
+4. **14:40 UTC daily**: `.github/workflows/health-check.yml` calls `/api/health`. If it reports a problem, the workflow fails and **GitHub emails the repo owner**.
 
-Manual runs: GitHub → Actions → News relay → Run workflow. For the ingest, add a one-time cron line in `wrangler.jsonc`, then remove it.
+All ingest calls use `Authorization: Bearer INGEST_SECRET`. The same value lives in Cloudflare (Worker secret) and GitHub (Actions secret).
+
+Manual runs: GitHub → Actions → News relay (or GGMetric health check) → Run workflow. For the ingest, add a one-time cron line in `wrangler.jsonc`, then remove it.
 
 ## Secrets
 
 | Where | Name | Used for |
 |---|---|---|
-| Cloudflare | `INGEST_SECRET` | Auth for `/api/ingest` and `/api/ingest/relay` |
+| Cloudflare | `INGEST_SECRET` | Auth for `/api/ingest`, `/api/ingest/relay`, `/api/ingest/steam` |
 | Cloudflare | `GNEWS_API_KEY` | GNews search (free: 100 req/day, ~30 days back, non-commercial) |
 | Cloudflare | `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET` | IGDB (Twitch app "GGMetric", Confidential) |
 | Cloudflare | `OPENCRITIC_API_KEY` | OpenCritic via RapidAPI (free Basic: 25 searches, 200 req/day, non-commercial) |
-| Cloudflare | `ANTHROPIC_API_KEY` | Claude judgment proposals (spend limit set in the Anthropic console) |
-| GitHub Actions | `INGEST_SECRET` | Relay → site |
+| Cloudflare | `ANTHROPIC_API_KEY` | Event check (Haiku), starting scores, re-checks and lock grading (Sonnet). Spend limit set in the Anthropic console |
+| GitHub Actions | `INGEST_SECRET` | News relay and Steam relay → site |
 
-Optional Cloudflare variable: `IGDB_MIN_HYPES` (default 25), the buzz threshold for auto-adding games.
+Optional Cloudflare variables: `IGDB_MIN_HYPES` (default 25, buzz to add a game), `IGDB_STUDIO_MIN_HYPES` (default 100, buzz to add a new studio), `ANTHROPIC_EXTRACTION_MODEL`, `ANTHROPIC_BASELINE_MODEL`.
 
-## News Sources (Test Run Dec 2, 2026: 1,061 headlines)
+## News Sources
 
 | Source | Fetched by | Status |
 |---|---|---|
 | IGN, Kotaku, Eurogamer, GamesIndustry.biz, PC Gamer, VGC (RSS) | Cloudflare | OK |
-| GNews search, one per tracked studio and open game | Cloudflare | OK (25 searches) |
-| Google News search, same queries | GitHub relay | OK (25 searches) |
+| GNews search, one per tracked studio and open game | Cloudflare | OK |
+| Google News search, same queries | GitHub relay | OK |
 | Push Square, Pure Xbox (RSS) | GitHub relay | OK |
-| GDELT | GitHub relay | Mostly rate-limited (429). Now one combined query per run; treat as a bonus. |
+| GDELT | GitHub relay | Mostly rate-limited (429). One combined query per run; treat as a bonus. |
 
 From Cloudflare, Google News returns 503 and Push Square / Pure Xbox return 403. That's why they go through the relay.
 
-## Discovery and Metrics
+## Discovery, Scores and Outcomes
 
-| Source | What it does | Status |
-|---|---|---|
-| IGDB | Links studios and games, adds new upcoming main games with buzz (hypes ≥ threshold, or 3+ headlines in a run), fills covers and logos, records release-date moves ≥ 14 days as unconfirmed delay events | **Working.** First runs added 5 studios and 6 games. |
-| OpenCritic | Critic average (`critic_avg`) for released games; searches each game once, then stores `games.opencritic_id` | **Working** (first run scored GTA VI, CoD MW4, Gears E-Day, Wolverine) |
-| Steam owner reviews | `owner_review_pct` from the public appreviews endpoint | Working (no key) |
-| Claude | Judgment proposal for the first confirmed claim in a run | Key added; runs when a confirmed claim exists |
-
-Not built yet (key names exist in code but nothing calls them): Steam player counts, YouTube views, Twitch viewers/followers, Bluesky. Supabase is unused.
+| Step | What it does |
+|---|---|
+| Tracked studios | The hand-picked list in `ingest/extract.ts` plus studios with `studios.tracked = true`. Closed studios drop off. |
+| New studios (IGDB) | The single developer of a main game with `IGDB_STUDIO_MIN_HYPES`+ follows, upcoming or released in the last 90 days, is added (max 2 per run) with `added_at`, so the hero's New Studio slide can show it. |
+| New games (IGDB) | Main games with `IGDB_MIN_HYPES`+ follows or 3+ headlines in a run. |
+| Starting score | Claude scores the 8 v1 signals from the methodology definitions, the studio's stored track record and confirmed news; each signal gets a reason. Stored as the official pre-launch prediction. Games already released when found get no prediction. |
+| Re-check | AI starting scores are re-drafted every 90 days, or every 30 days once release is within 120 days. New non-official snapshot; the official prediction stays. Max 3 per run. |
+| Phases | From the release date: `final_year` within 12 months, `launch_window` within 30 days, `post_launch` once released. |
+| Launch-day call | On release, the current score is copied as the official `launch` snapshot. |
+| Lock | 180 days after release. Success Score uses the methodology weights. Measured where possible: OpenCritic (critic reception), Steam owner reviews, Steam retention (players at ~30 and ~90 days vs the launch peak; keeping half the peak scores 100). Commercial performance, studio aftermath and anything not measured are judged by Claude from stored news, each with a reason. A missing component is re-weighted out if critic or owner reception and 3+ components exist. Without enough data it retries for 60 more days, then locks ungraded. Components are stored in `success_components` (`measured` or `judged`). Max 3 per run. |
+| Cancellation | Closed studio → unreleased games cancelled. Confirmed "cancellation" news → that game cancelled. Data stays; the page shows a Cancelled stamp linked to the reason. |
 
 ## Known Gaps
 
-- **Headline classification is keyword-based** and mislabels some stories (e.g. "Bethesda insists TES6 isn't delayed" tagged as a delay). Next step: have Claude check each candidate event's type before it's saved.
-- **New games have no starting Flop Risk.** Pending decision: provisional score from the studio's track record.
-- **Data-health "next pass"** still uses the old timer logic, not the cron. It should show the next 09:00 UTC slot on days 1, 4, 7 …
-- **GitHub schedule pauses** if the repo has no activity for 60 days. Any commit re-enables it.
+- **Steam app ids** come from a Steam store name search (exact match). Console-only games have no Steam data, so their owner reviews and retention are judged from news. Games that launched before the Steam relay existed have no launch peak, so retention is judged for them.
+- **Hourly GitHub job**: if the site is down, each failed hourly run sends a GitHub failure email. Steam errors alone don't fail the job.
+- **Public sentiment** (YouTube, Twitch streams, comments) is not built yet. Needs a YouTube Data API key.
+- **GitHub schedules pause** if the repo has no activity for 60 days. Any commit re-enables them.
 - **Free tiers are non-commercial** (GNews, OpenCritic). Paid plans are needed if the site carries ads or affiliate links.
 
 ## Run History Notes
 
-- Dec 2, 2026: a baseline marker (Oct 22 – Oct 25) was inserted so runs catch up from Oct 26. Earlier test runs were deleted while building GNews, IGDB, OpenCritic and the relay. The 17:30 UTC run (Oct 26 – Dec 2) is the current record, and the next scheduled run picks up from Dec 3.
+- Dec 2, 2026: a baseline marker (Oct 22 – Oct 25) was inserted so runs catch up from Oct 26. Earlier test runs were deleted while building GNews, IGDB, OpenCritic and the relay.
+- Dec 2, 2026: test runs added the event check, starting scores for 6 games, the BioWare closure cascade (Mass Effect cancelled), the lifecycle step and the health check. The first lifecycle run moved Fable back to final_year (its release is Feb 23, 2027) and added PUBG Corp, Remedy Entertainment, S-GAME and Digital Extremes as studios with buzz. Steam calls from Cloudflare failed silently, which is why Steam moved to the GitHub relay.
