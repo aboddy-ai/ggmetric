@@ -5,6 +5,7 @@ import { hyperdriveUrl } from "@/lib/db";
 import { runIgdbPass, type IgdbSummary } from "./igdb";
 import { runOpenCriticPass, type OpenCriticSummary } from "./opencritic";
 import { loadRelay } from "./relay";
+import { verifyClusters, type VerifySummary } from "./verify";
 import { proposeJudgment, skippedSources } from "./credentials";
 import { TRACKED_STUDIOS } from "./extract";
 import { collectSteamReviews, factSourceNotes, steamAppsFromArt, writeMeasuredFacts } from "./facts";
@@ -64,6 +65,7 @@ export type IngestResult = {
   skippedSources: string[];
   igdb?: IgdbSummary;
   opencritic?: OpenCriticSummary;
+  verification?: VerifySummary;
   factNotes: string[];
   factsRead: number;
 };
@@ -188,7 +190,12 @@ export async function runIngest(options: IngestOptions = {}): Promise<IngestResu
         error: error instanceof Error ? error.message : "relay read failed",
       });
     }
-    const clusters = buildClusters(collected.items, catalog, studios);
+    // Keyword matching proposes events; guardrails and a Claude logic check decide what is kept.
+    const verified = await verifyClusters(buildClusters(collected.items, catalog, studios), {
+      studios: new Map(catalog.studios.map((studio) => [studio.slug, studio.name])),
+      games: new Map(catalog.games.map((game) => [game.slug, game.title])),
+    });
+    const clusters = verified.clusters;
     const blocks = guardrailBlocks(clusters);
     const openSlugs = catalog.games
       .filter((game) => studios.includes(game.studio) && game.phase !== "locked")
@@ -214,6 +221,7 @@ export async function runIngest(options: IngestOptions = {}): Promise<IngestResu
       skippedSources: skipped,
       factNotes,
       factsRead: facts.length,
+      verification: verified.summary,
     };
     if (options.dryRun) {
       return {
