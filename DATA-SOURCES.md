@@ -1,62 +1,63 @@
 # Data Sources and Open Connections
 
-Status of every source the ingest reads or is meant to read, as of December 2, 2026. Update this file when a source is added, fixed or dropped.
+What the automatic pipeline reads, as of December 2, 2026. Update this file when a source is added, fixed or dropped.
 
-## How the Ingest Runs
+## How a Run Works
 
-- A Cloudflare cron in `wrangler.jsonc` runs it: `0 9 */3 * *`, 09:00 UTC (3am Central) on days 1, 4, 7 … of each month.
-- `worker.ts` calls `POST /api/ingest` with `Authorization: Bearer INGEST_SECRET`. The secret is a Cloudflare Worker secret.
-- The ingest reaches Neon through the `HYPERDRIVE` binding, the same way the pages do.
-- The in-app timer is off on Cloudflare (`INGEST_TIMER=0`). `npm run ingest` still works on a machine with a local `.env.local`.
-- Keys go in Cloudflare as Worker secrets: Workers & Pages > ggmetric > Settings > Variables and Secrets, type Secret. Adding one redeploys the Worker, so no restart is needed. `.env.local` only matters for local runs.
+1. **08:30 UTC, every 3 days**: the GitHub Actions job `.github/workflows/news-relay.yml` runs `scripts/news-relay.mjs`. It fetches the sources that block Cloudflare and POSTs headlines to `/api/ingest/relay` (stored in `relay_items`).
+2. **09:00 UTC, same days (3am Central)**: the Cloudflare cron (`wrangler.jsonc`, `0 9 */3 * *`) calls `POST /api/ingest`. The ingest:
+   - reads its own feeds and GNews, then merges the relay headlines for the run window
+   - clusters headlines into events (2+ sources = confirmed, 1 = unconfirmed) and re-scores open games
+   - runs **IGDB discovery** (`ingest/igdb.ts`)
+   - runs **OpenCritic** (`ingest/opencritic.ts`)
+3. Both calls use `Authorization: Bearer INGEST_SECRET`. The same value lives in Cloudflare (Worker secret) and GitHub (Actions secret).
 
-## Feeds: Last Run Results (Dec 2, 2026)
+Manual runs: GitHub → Actions → News relay → Run workflow. For the ingest, add a one-time cron line in `wrangler.jsonc`, then remove it.
 
-| Source | URL | Result |
+## Secrets
+
+| Where | Name | Used for |
 |---|---|---|
-| IGN | feeds.ign.com/ign/games-all | OK, 20 items |
-| Kotaku | kotaku.com/rss | OK, 20 items |
-| Eurogamer | eurogamer.net/feed | OK |
-| GamesIndustry.biz | gamesindustry.biz/feed | OK |
-| PC Gamer | pcgamer.com/rss/ | OK |
-| VGC | videogameschronicle.com/feed/ | OK |
-| **Push Square** | pushsquare.com/feeds/latest | **Rejected: 403 Forbidden** |
-| **Pure Xbox** | purexbox.com/feeds/latest | **Rejected: 403 Forbidden** |
-| **Google News** (15 searches, one per tracked studio and open game) | news.google.com/rss/search | **Rejected: 503 Service Unavailable, all 15** |
+| Cloudflare | `INGEST_SECRET` | Auth for `/api/ingest` and `/api/ingest/relay` |
+| Cloudflare | `GNEWS_API_KEY` | GNews search (free: 100 req/day, ~30 days back, non-commercial) |
+| Cloudflare | `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET` | IGDB (Twitch app "GGMetric", Confidential) |
+| Cloudflare | `OPENCRITIC_API_KEY` | OpenCritic via RapidAPI (free Basic: 25 searches, 200 req/day, non-commercial) |
+| Cloudflare | `ANTHROPIC_API_KEY` | Claude judgment proposals (spend limit set in the Anthropic console) |
+| GitHub Actions | `INGEST_SECRET` | Relay → site |
 
-Why it matters: the outlet feeds only carry their latest ~20 stories, so they can't look back. The Google News searches are the per-studio and per-game queries with an `after:` date, and they're what finds older or studio-specific news. With all 15 failing, a run only sees what's on the outlet front pages that day. That's why the Nov 29 – Dec 2 run read 140 headlines and kept 0 events.
+Optional Cloudflare variable: `IGDB_MIN_HYPES` (default 25), the buzz threshold for auto-adding games.
 
-Likely cause: Push Square, Pure Xbox (both Hookshot Media) and Google News block requests from Cloudflare's servers.
+## News Sources (Test Run Dec 2, 2026: 1,061 headlines)
 
-Options to fix:
-1. Swap Google News for a source that allows server requests and date ranges, e.g. the GDELT DOC API (free, no key), or Bing News Search (paid key).
-2. Send those requests through a small proxy that isn't on Cloudflare.
-3. Drop Push Square and Pure Xbox. Their stories usually show up on the other outlets too.
+| Source | Fetched by | Status |
+|---|---|---|
+| IGN, Kotaku, Eurogamer, GamesIndustry.biz, PC Gamer, VGC (RSS) | Cloudflare | OK |
+| GNews search, one per tracked studio and open game | Cloudflare | OK (25 searches) |
+| Google News search, same queries | GitHub relay | OK (25 searches) |
+| Push Square, Pure Xbox (RSS) | GitHub relay | OK |
+| GDELT | GitHub relay | Mostly rate-limited (429). Now one combined query per run; treat as a bonus. |
 
-## Keyed Sources
+From Cloudflare, Google News returns 503 and Push Square / Pure Xbox return 403. That's why they go through the relay.
 
-| Source | Secret(s) | Code status | Notes |
-|---|---|---|---|
-| Steam owner reviews | none | **Built, working** | Uses the public `appreviews` endpoint. |
-| Claude judgment proposals | `ANTHROPIC_API_KEY` | **Built, off** | Set a monthly spend limit in the Anthropic console **before** adding the key. Model: `ANTHROPIC_EXTRACTION_MODEL`, default `claude-haiku-5-5`. |
-| Steam player counts | `STEAM_WEB_API_KEY` (listed) | **Not built** | `GetNumberOfCurrentPlayers` may work without a key. Check before requiring one. |
-| OpenCritic critic averages | `OPENCRITIC_API_KEY` | **Not built** | When built: call the RapidAPI host with the `x-rapidapi-key` header, not `api.opencritic.com`. |
-| YouTube views | `YOUTUBE_API_KEY` | **Not built** | Google Cloud, YouTube Data API v3. |
-| Twitch viewers / followers | `TWITCH_CLIENT_ID` **and** `TWITCH_CLIENT_SECRET` | **Not built** | The ID alone can't get an app token. Both are needed. |
-| IGDB | `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET` | **Not built** | Uses Twitch app credentials. |
-| Bluesky | `BLUESKY_IDENTIFIER`, `BLUESKY_APP_PASSWORD` | **Not built** | |
-| Supabase | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | **Not used** | The app runs on Neon. Remove from the optional list. |
+## Discovery and Metrics
 
-"Not built" means the key name is in `ingest/credentials.ts` / `ingest/facts.ts`, but no code calls the service. Adding the key does nothing until the fetcher is written.
+| Source | What it does | Status |
+|---|---|---|
+| IGDB | Links studios and games, adds new upcoming main games with buzz (hypes ≥ threshold, or 3+ headlines in a run), fills covers and logos, records release-date moves ≥ 14 days as unconfirmed delay events | **Working.** First runs added 5 studios and 6 games. |
+| OpenCritic | Critic average (`critic_avg`) for released games; searches each game once, then stores `games.opencritic_id` | **Working** (first run scored GTA VI, CoD MW4, Gears E-Day, Wolverine) |
+| Steam owner reviews | `owner_review_pct` from the public appreviews endpoint | Working (no key) |
+| Claude | Judgment proposal for the first confirmed claim in a run | Key added; runs when a confirmed claim exists |
 
-## Schedule Notes (from the Earlier Setup Sheet)
+Not built yet (key names exist in code but nothing calls them): Steam player counts, YouTube views, Twitch viewers/followers, Bluesky. Supabase is unused.
 
-- **Fixed schedule kept.** Runs stay on the cron beat. A manual run doesn't move the next one.
-- **Data-health "next pass" is wrong on Cloudflare.** It's still computed by the old timer logic (`ingest/schedule.ts`, last finish + 3 days), not read from the cron. Fix: show the next cron slot (09:00 UTC, next day-of-month in 1, 4, 7 …).
-- **"Done" check.** Done = a run appears on data-health with a last pass, and the next pass matches the cron slot. It does not mean three days after a manual run.
-- **Month boundary.** `*/3` on day-of-month runs on the 31st and again on the 1st. Harmless, but runs aren't always exactly 3 days apart.
-- **Missed Nov 12 run.** Moot. Run history from the old local setup wasn't carried over. The live database starts from the late-October snapshot.
+## Known Gaps
+
+- **Headline classification is keyword-based** and mislabels some stories (e.g. "Bethesda insists TES6 isn't delayed" tagged as a delay). Next step: have Claude check each candidate event's type before it's saved.
+- **New games have no starting Flop Risk.** Pending decision: provisional score from the studio's track record.
+- **Data-health "next pass"** still uses the old timer logic, not the cron. It should show the next 09:00 UTC slot on days 1, 4, 7 …
+- **GitHub schedule pauses** if the repo has no activity for 60 days. Any commit re-enables it.
+- **Free tiers are non-commercial** (GNews, OpenCritic). Paid plans are needed if the site carries ads or affiliate links.
 
 ## Run History Notes
 
-- Dec 2, 2026: the first Cloudflare run (window Nov 29 – Dec 2, 0 events) was replaced with a baseline marker (window Oct 22 – Oct 25) so the next run catches up from Oct 26.
+- Dec 2, 2026: a baseline marker (Oct 22 – Oct 25) was inserted so runs catch up from Oct 26. Earlier test runs were deleted while building GNews, IGDB, OpenCritic and the relay. The 17:30 UTC run (Oct 26 – Dec 2) is the current record, and the next scheduled run picks up from Dec 3.
