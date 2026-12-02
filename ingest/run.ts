@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import pg from "pg";
+import { hyperdriveUrl } from "@/lib/db";
 import { proposeJudgment, skippedSources } from "./credentials";
 import { TRACKED_STUDIOS } from "./extract";
 import { collectSteamReviews, factSourceNotes, steamAppsFromArt, writeMeasuredFacts } from "./facts";
@@ -76,7 +77,7 @@ export function resolveWindow(options: IngestOptions = {}, lastUntil?: string | 
 }
 
 function loadEnv() {
-  if (process.env.DATABASE_URL) return;
+  if (process.env.DATABASE_URL || hyperdriveUrl()) return;
   try {
     const text = readFileSync(`${process.cwd()}/.env.local`, "utf8");
     for (const line of text.split("\n")) {
@@ -137,8 +138,9 @@ export async function runIngest(options: IngestOptions = {}): Promise<IngestResu
   logSkips(factNotes);
   const skipped = skippedSources();
   logSkips(skipped);
+  // On Cloudflare the database is reached through the Hyperdrive binding, as the pages do.
   const connectionString =
-    process.env.DATABASE_URL ?? "postgresql://ggmetric:ggmetric@127.0.0.1:5432/ggmetric";
+    hyperdriveUrl() ?? process.env.DATABASE_URL ?? "postgresql://ggmetric:ggmetric@127.0.0.1:5432/ggmetric";
   const client = new pg.Client({ connectionString });
   await client.connect();
   try {
