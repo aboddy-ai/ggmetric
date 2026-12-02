@@ -49,6 +49,11 @@ export default async function AwardsPage() {
         <p className="mt-2 max-w-xl text-sm text-white/70">
           These winners are frozen. Open a year to read them. A closed quarter stays on the last day it ended, and a closed year stays on December 31.
         </p>
+        {groups.length === 0 ? (
+          <p className="mt-4 max-w-xl text-sm text-white/55">
+            Awards started with Q4 2026. The first frozen winners appear here when this quarter and year close on December 31, 2026.
+          </p>
+        ) : null}
         <div className="mt-4 border-t border-white/15">
           {groups.map((group) => (
             <details key={group.year} className="border-b border-white/15">
