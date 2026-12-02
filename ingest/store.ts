@@ -4,6 +4,7 @@ import type { JudgmentProposal } from "./credentials";
 import { planScore } from "./objective";
 import { slugify } from "./text";
 import type { Catalog, Cluster } from "./types";
+import { UNRELEASED } from "./cancellations";
 
 type Db = {
   query: <T extends QueryResultRow = QueryResultRow>(
@@ -331,7 +332,16 @@ export async function writeSweepSnapshots(input: {
 
 export async function markConfirmedClosures(client: Db, clusters: Cluster[]): Promise<void> {
   for (const cluster of clusters) {
-    if (cluster.type !== "shutdown" || cluster.status !== "confirmed") continue;
+    if (cluster.status !== "confirmed") continue;
+    if (cluster.type === "cancellation" && cluster.game) {
+      // Confirmed cancellation news: the game stops, its score history stays.
+      await client.query(
+        `UPDATE games SET phase = 'cancelled' WHERE slug = $1 AND phase = ANY($2::text[])`,
+        [cluster.game, UNRELEASED],
+      );
+      continue;
+    }
+    if (cluster.type !== "shutdown") continue;
     await client.query(
       `UPDATE studios SET closed = $1 WHERE slug = $2 AND closed IS NULL`,
       [cluster.date, cluster.studio],
