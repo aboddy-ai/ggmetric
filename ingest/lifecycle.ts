@@ -21,6 +21,8 @@ export const LOCK_DAYS = 180;
 /** Retaining this share of the launch peak scores 100 for Player Retention. */
 const RETENTION_FULL_MARKS = 0.5;
 const MAX_LOCKS_PER_RUN = 3;
+/** How long before release a stored launch call still counts as the launch-day call. */
+const LAUNCH_CALL_LEAD_DAYS = 45;
 
 const ENSURE = [
   `CREATE TABLE IF NOT EXISTS success_components (
@@ -83,7 +85,12 @@ async function advancePhases(db: Db, today: string, summary: LifecycleSummary) {
     }
     // Launch-day call: the score as it stood when the game shipped (only near the release day).
     if (next === "post_launch" && daysBetween(game.release_date, today) <= 14) {
-      const has = await db.query("SELECT 1 FROM score_snapshots WHERE game_id = $1 AND kind = 'launch'", [game.id]);
+      // A launch snapshot counts only if saved within LAUNCH_CALL_LEAD_DAYS of release. The case-file import filed some
+      // early predictions as "launch" (Fable's, four months before release); those don't count.
+      const has = await db.query(
+        `SELECT 1 FROM score_snapshots WHERE game_id = $1 AND kind = 'launch' AND created_at >= $2::date - ${LAUNCH_CALL_LEAD_DAYS}`,
+        [game.id, game.release_date],
+      );
       if (has.rows.length) continue;
       const latest = (
         await db.query<{ id: string; flop_risk: string; band: string; weight_version_id: string | null }>(
@@ -308,8 +315,8 @@ async function lockGames(db: Db, today: string, summary: LifecycleSummary) {
         await db.query<{ flop_risk: string; band: string; weight_version_id: string | null }>(
           `SELECT flop_risk::text, band, weight_version_id FROM score_snapshots
            WHERE game_id = $1 AND is_official_prediction AND flop_risk IS NOT NULL
-           ORDER BY (kind = 'launch') DESC, created_at DESC LIMIT 1`,
-          [game.id],
+           ORDER BY (kind = 'launch' AND created_at >= $2::date - ${LAUNCH_CALL_LEAD_DAYS}) DESC, created_at DESC LIMIT 1`,
+          [game.id, game.release_date],
         )
       ).rows[0];
       const metric = async (name: string) =>
