@@ -196,9 +196,20 @@ export function mentionsStudio(text: string, slug: string): boolean {
       (/\binsomniac\b/.test(text) && /\b(spider|ratchet|wolverine|sunset|resistance)\b/.test(text))
     );
   }
-  const aliases = STUDIO_ALIASES[slug];
+  const aliases = STUDIO_ALIASES[slug] ?? ADDED_STUDIO_ALIASES.get(slug);
   if (!aliases) return false;
   return aliases.some((alias) => hasAlias(text, alias));
+}
+
+/** Studios added by the buzz check have no hand-written aliases; their name is the alias. */
+const ADDED_STUDIO_ALIASES = new Map<string, string[]>();
+
+export function registerStudioNames(studios: CatalogStudio[]): void {
+  for (const studio of studios) {
+    if (STUDIO_ALIASES[studio.slug]) continue;
+    const name = normalize(studio.name);
+    if (name.length >= 4) ADDED_STUDIO_ALIASES.set(studio.slug, [name]);
+  }
 }
 
 function aliasAllowed(title: string, alias: string, studio: string): boolean {
