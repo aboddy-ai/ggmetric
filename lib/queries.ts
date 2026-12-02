@@ -1434,11 +1434,11 @@ export async function getCancellationReason(gameSlug: string): Promise<Cancellat
      FROM games g
      JOIN studios s ON s.id = g.studio_id
      JOIN events e ON (
-       (e.game_id = g.id AND (e.type = 'shutdown' OR e.headline ~* 'cancel'))
+       (e.game_id = g.id AND (e.type IN ('cancellation', 'shutdown') OR e.headline ~* 'cancel'))
        OR (e.game_id IS NULL AND e.studio_id = s.id AND e.type = 'shutdown')
      )
      WHERE g.slug = $1
-     ORDER BY (e.game_id IS NOT NULL) DESC, (e.status = 'confirmed') DESC, e.date DESC NULLS LAST
+     ORDER BY (e.game_id IS NOT NULL) DESC, (e.type = 'cancellation') DESC, (e.status = 'confirmed') DESC, e.date DESC NULLS LAST
      LIMIT 1`,
     [gameSlug],
   );
