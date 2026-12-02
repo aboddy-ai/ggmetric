@@ -96,16 +96,20 @@ export function currentPeriods(today: string): { season: AwardPeriod; year: Awar
   };
 }
 
+/**
+ * Awards start when GGMetric launched: Q4 2026 and the year 2026. Nothing before them is awarded or archived.
+ * The current quarter and year come from today's date, so a new quarter or year opens on its own and the one
+ * that just ended moves to the archive.
+ */
+export const AWARDS_START = { year: 2026, quarter: 4 } as const;
+
 export function closedPeriodKeys(today: string): { kind: "season" | "year"; key: string }[] {
   const current = quarterOf(today);
   const keys: { kind: "season" | "year"; key: string }[] = [];
-  for (let year = 1998; year < current.year; year += 1) {
+  for (let year = AWARDS_START.year; year <= current.year; year += 1) {
     keys.push({ kind: "year", key: String(year) });
-    for (let quarter = 1; quarter <= 4; quarter += 1) keys.push({ kind: "season", key: `${year}-Q${quarter}` });
-  }
-  keys.push({ kind: "year", key: String(current.year) });
-  for (let quarter = 1; quarter < current.quarter; quarter += 1) {
-    keys.push({ kind: "season", key: `${current.year}-Q${quarter}` });
+    const first = year === AWARDS_START.year ? AWARDS_START.quarter : 1;
+    for (let quarter = first; quarter <= 4; quarter += 1) keys.push({ kind: "season", key: `${year}-Q${quarter}` });
   }
   return keys.filter((period) => {
     const bounds = periodBounds(period.kind, period.key);
