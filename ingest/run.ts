@@ -5,6 +5,7 @@ import { hyperdriveUrl } from "@/lib/db";
 import { runIgdbPass, type IgdbSummary } from "./igdb";
 import { runOpenCriticPass, type OpenCriticSummary } from "./opencritic";
 import { loadRelay } from "./relay";
+import { runBaselinePass, type BaselineSummary } from "./baseline";
 import { verifyClusters, type VerifySummary } from "./verify";
 import { proposeJudgment, skippedSources } from "./credentials";
 import { TRACKED_STUDIOS } from "./extract";
@@ -66,6 +67,7 @@ export type IngestResult = {
   igdb?: IgdbSummary;
   opencritic?: OpenCriticSummary;
   verification?: VerifySummary;
+  baselines?: BaselineSummary;
   factNotes: string[];
   factsRead: number;
 };
@@ -307,6 +309,18 @@ export async function runIngest(options: IngestOptions = {}): Promise<IngestResu
           coversFilled: 0,
           delays: [],
           skippedLowBuzz: 0,
+        };
+      }
+      // Starting scores for open games without one (usually games IGDB just added).
+      try {
+        result.baselines = await runBaselinePass(client, { studios });
+      } catch (error) {
+        result.baselines = {
+          ok: false,
+          error: error instanceof Error ? error.message : "baseline pass failed",
+          scored: [],
+          failed: [],
+          skipped: 0,
         };
       }
       try {
