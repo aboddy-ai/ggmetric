@@ -5,11 +5,13 @@ import { hyperdriveUrl } from "@/lib/db";
 import { runIgdbPass, type IgdbSummary } from "./igdb";
 import { runOpenCriticPass, type OpenCriticSummary } from "./opencritic";
 import { loadRelay } from "./relay";
-import { runBaselinePass, type BaselineSummary } from "./baseline";
+import { runBaselinePass, runBaselineRecheck, type BaselineSummary } from "./baseline";
 import { cancelGamesOfClosedStudios } from "./cancellations";
+import { runLifecycle, type LifecycleSummary } from "./lifecycle";
 import { verifyClusters, type VerifySummary } from "./verify";
 import { proposeJudgment, skippedSources } from "./credentials";
-import { TRACKED_STUDIOS } from "./extract";
+import { registerStudioNames } from "./extract";
+import { trackedStudios } from "./tracked";
 import { collectSteamReviews, factSourceNotes, steamAppsFromArt, writeMeasuredFacts } from "./facts";
 import { CADENCE_DAYS } from "./schedule";
 import { collectFeeds } from "./feeds";
@@ -69,7 +71,9 @@ export type IngestResult = {
   opencritic?: OpenCriticSummary;
   verification?: VerifySummary;
   baselines?: BaselineSummary;
+  rechecks?: BaselineSummary;
   cancelled?: string[];
+  lifecycle?: LifecycleSummary;
   factNotes: string[];
   factsRead: number;
 };
@@ -144,7 +148,6 @@ function logSkips(lines: string[]) {
 
 export async function runIngest(options: IngestOptions = {}): Promise<IngestResult> {
   loadEnv();
-  const studios = options.studios ?? [...TRACKED_STUDIOS];
   const factNotes = factSourceNotes();
   logSkips(factNotes);
   const skipped = skippedSources();
@@ -164,7 +167,10 @@ export async function runIngest(options: IngestOptions = {}): Promise<IngestResu
       lastUntil = last.rows[0]?.until?.slice(0, 10) ?? null;
     }
     const window = resolveWindow(options, lastUntil);
+    // Hand-picked studios plus the ones the buzz check added. IGDB may add more during this run.
+    const studios = options.studios ? [...options.studios] : await trackedStudios(client);
     const catalog = await loadCatalog(client);
+    registerStudioNames(catalog.studios);
     const studioRows = catalog.studios.filter((studio) => studios.includes(studio.slug));
     const openTitles = catalog.games
       .filter((game) => studios.includes(game.studio) && game.phase !== "locked")
@@ -331,6 +337,18 @@ export async function runIngest(options: IngestOptions = {}): Promise<IngestResu
           skipped: 0,
         };
       }
+      // Scheduled re-checks of AI starting scores (every 90 days, every 30 near release).
+      try {
+        result.rechecks = await runBaselineRecheck(client, { studios });
+      } catch (error) {
+        result.rechecks = {
+          ok: false,
+          error: error instanceof Error ? error.message : "re-check pass failed",
+          scored: [],
+          failed: [],
+          skipped: 0,
+        };
+      }
       try {
         result.opencritic = await runOpenCriticPass(client, { today: window.until });
       } catch (error) {
@@ -342,6 +360,22 @@ export async function runIngest(options: IngestOptions = {}): Promise<IngestResu
           unmatched: [],
           searches: 0,
           fetches: 0,
+        };
+      }
+      // Phases, launch-day calls, Steam data, and 180-day locks (after OpenCritic so locks see fresh scores).
+      try {
+        result.lifecycle = await runLifecycle(client, window.until);
+      } catch (error) {
+        result.lifecycle = {
+          ok: false,
+          error: error instanceof Error ? error.message : "lifecycle pass failed",
+          phases: [],
+          launchCalls: [],
+          steamLinked: [],
+          steamSamples: 0,
+          reviews: 0,
+          locked: [],
+          lockFailed: [],
         };
       }
       return result;
