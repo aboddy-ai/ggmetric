@@ -1019,6 +1019,7 @@ export async function loadHeroFacts(): Promise<HeroFacts> {
        LEFT JOIN LATERAL (
          SELECT flop_risk FROM score_snapshots
          WHERE game_id = g.id AND kind = 'launch'
+           AND (g.release_date IS NULL OR created_at >= g.release_date - 45)
          ORDER BY created_at
          LIMIT 1
        ) launch ON true
@@ -1234,6 +1235,8 @@ async function loadAwardGames(): Promise<{ games: AwardGame[]; rows: AwardRow[] 
      JOIN LATERAL (
        SELECT flop_risk, created_at FROM score_snapshots
        WHERE game_id = g.id AND kind = 'launch'
+         -- A "launch" call saved months before release (case-file import) is not the launch-day call.
+         AND (g.release_date IS NULL OR created_at >= g.release_date - 45)
        ORDER BY created_at
        LIMIT 1
      ) launch ON true
@@ -1449,4 +1452,19 @@ export async function getCancellationReason(gameSlug: string): Promise<Cancellat
     ? `/games/${gameSlug}#e-${row.id}`
     : `/highlights?studio=${encodeURIComponent(row.studio_slug)}&type=shutdown#e-${row.id}`;
   return { headline: row.headline, date: row.date, href };
+}
+
+export type SuccessComponentRow = { component: string; value: number; basis: "measured" | "judged"; reason: string | null };
+
+/** The Success Score parts stored when a game locked (empty for case-file locks graded by hand). */
+export async function getSuccessBreakdown(lockSnapshotId: string): Promise<SuccessComponentRow[]> {
+  try {
+    return await query<SuccessComponentRow>(
+      `SELECT component, value::float8 AS value, basis, reason FROM success_components WHERE snapshot_id = $1`,
+      [lockSnapshotId],
+    );
+  } catch {
+    // The table is created by the first lifecycle run.
+    return [];
+  }
 }
