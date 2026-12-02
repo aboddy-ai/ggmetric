@@ -1,0 +1,28 @@
+name: Steam relay
+
+# Steam blocks Cloudflare, so this job reads Steam (app ids, concurrent players, owner reviews)
+# every hour and sends the numbers to ggmetric.com. Hourly samples are what make launch peaks
+# and 30/90-day player retention measurable. Needs the INGEST_SECRET repository secret.
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  steam:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Send Steam data to ggmetric.com
+        run: node scripts/steam-relay.mjs
+        env:
+          INGEST_SECRET: ${{ secrets.INGEST_SECRET }}
+          SITE_URL: https://ggmetric.com
