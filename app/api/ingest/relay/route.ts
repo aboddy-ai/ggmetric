@@ -1,5 +1,6 @@
 import type { QueryResult, QueryResultRow } from "pg";
-import { studioQuery, TRACKED_STUDIOS } from "@/ingest/extract";
+import { studioQuery } from "@/ingest/extract";
+import { trackedStudios } from "@/ingest/tracked";
 import { sweepQueries } from "@/ingest/feeds";
 import { RELAY_FEEDS, saveRelay } from "@/ingest/relay";
 import { query } from "@/lib/db";
@@ -18,15 +19,16 @@ const db = {
  * plus the outlet feeds Cloudflare can't reach). Public: it lists only names and feed URLs.
  */
 export async function GET() {
+  const tracked = await trackedStudios(db);
   const studios = await query<{ slug: string; name: string }>(
     "SELECT slug, name FROM studios WHERE slug = ANY($1::text[]) ORDER BY name",
-    [[...TRACKED_STUDIOS]],
+    [tracked],
   );
   const games = await query<{ title: string }>(
     `SELECT g.title FROM games g JOIN studios s ON s.id = g.studio_id
      WHERE s.slug = ANY($1::text[]) AND g.phase NOT IN ('locked', 'cancelled')
      ORDER BY g.title`,
-    [[...TRACKED_STUDIOS]],
+    [tracked],
   );
   const queries = sweepQueries(studios, games.map((row) => row.title));
   return Response.json({
