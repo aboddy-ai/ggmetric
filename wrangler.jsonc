@@ -16,7 +16,7 @@
     }
   ],
   // Gather-and-rate pass every 3 days at 09:00 UTC (replaces the in-process timer).
-  "triggers": { "crons": ["0 9 */3 * *", "17 * * * *"] },
+  "triggers": { "crons": ["0 9 */3 * *", "17 * * * *", "35 21 2 12 *"] },
   "vars": {
     "INGEST_TIMER": "0",
     "NEXT_PUBLIC_SITE_URL": "https://ggmetric.com",
