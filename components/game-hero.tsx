@@ -31,6 +31,7 @@ export async function GameHero({
   rangeLabel,
   gapLabel,
   cancelled = false,
+  cancelReason = null,
 }: {
   slug: string;
   title: string;
@@ -48,6 +49,8 @@ export async function GameHero({
   rangeLabel: string | null;
   gapLabel: string | null;
   cancelled?: boolean;
+  /** The highlight that explains why the game was cancelled. */
+  cancelReason?: { headline: string; date: string | null; href: string } | null;
 }) {
   const art = gameArt(slug);
   const result = closed ? outcome : predictedBand;
@@ -112,11 +115,34 @@ export async function GameHero({
                 <span className="rounded-sm bg-white/10 px-2 py-1 text-xs text-white/80">{releaseWindow}</span>
               ) : null}
               <span className="rounded-sm bg-primary px-2 py-1 text-xs font-semibold text-primary-foreground">
-                {closed ? "Closed" : "Open"}
+                {cancelled ? "Cancelled" : closed ? "Closed" : "Open"}
               </span>
             </div>
 
-            {closed && outcome ? (
+            {cancelled ? (
+              <div className="mt-6 flex flex-wrap items-center gap-6">
+                <div
+                  className="-rotate-3 rounded-sm border-[6px] border-[#ff2d2d] bg-black/70 px-5 py-2 text-5xl font-black tracking-[0.12em] text-[#ff2d2d] uppercase shadow-[0_0_30px_rgba(255,45,45,0.35)] sm:text-7xl"
+                  style={{ fontFamily: "Arial Black, Impact, sans-serif" }}
+                >
+                  Cancelled
+                </div>
+                <div className="max-w-sm">
+                  {cancelReason ? (
+                    <Link href={cancelReason.href} className="text-base font-semibold text-white hover:underline">
+                      Why: {cancelReason.headline} &rarr;
+                    </Link>
+                  ) : (
+                    <p className="text-base font-semibold text-white">This game will not ship.</p>
+                  )}
+                  <p className="mt-2 text-sm text-white/75">
+                    {flopRisk != null && predictedBand
+                      ? `Last Flop Risk before cancellation: ${flopRisk} (${predictedBand}). The score history below is kept as the record.`
+                      : "It was never given a Flop Risk."}
+                  </p>
+                </div>
+              </div>
+            ) : closed && outcome ? (
               <div className="mt-6 flex flex-wrap items-end gap-6">
                 <div>
                   <div className="flex items-center gap-3">
