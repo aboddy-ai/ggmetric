@@ -33,6 +33,7 @@ export type Catalog = {
 
 export const EVENT_TYPES = [
   "shutdown",
+  "cancellation",
   "layoffs",
   "departure",
   "delay",
