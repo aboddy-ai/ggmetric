@@ -12,7 +12,7 @@ const LOCAL_URL = "postgresql://ggmetric:ggmetric@127.0.0.1:54329/ggmetric";
  * which pools connections for us. A Worker cannot reuse a socket across requests,
  * so each query opens a short-lived client there. Locally (Node), a normal pool is used.
  */
-function hyperdriveUrl(): string | undefined {
+export function hyperdriveUrl(): string | undefined {
   try {
     const env = getCloudflareContext().env as { HYPERDRIVE?: { connectionString: string } };
     return env.HYPERDRIVE?.connectionString;
