@@ -21,7 +21,7 @@ import { isUpcomingLaunch } from "@/lib/highlights";
 import { highlightOutletAllowed } from "@/lib/outlets";
 import { addMonths, bandsOff, bandsOffLabel, formatLongUtc, formatNumber, formatPrecision, gameAnswer, isLaunchDayCall, snapshotKindLabel } from "@/lib/format";
 import { gameArt } from "@/lib/artwork";
-import { getGamePage } from "@/lib/queries";
+import { getCancellationReason, getGamePage } from "@/lib/queries";
 import { listStoreLinks, listViewerCounts } from "@/lib/site-pages";
 import { assessGame, confidenceRange } from "@/lib/red-flags";
 import { bandFromFlopRisk } from "@/lib/scoring";
@@ -148,7 +148,10 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
       ? bandFromFlopRisk(shownRisk)
       : (reading?.band ?? null);
   const rangeLabel = assessment.range?.label ?? null;
-  const answer = gameAnswer({
+  const cancelReason = isCancelledPhase(game.phase) ? await getCancellationReason(game.slug) : null;
+  const answer = isCancelledPhase(game.phase)
+    ? `${game.title} is cancelled.${cancelReason ? ` ${cancelReason.headline.replace(/\.$/, "")}.` : ""} GGMetric keeps its score history as the record${shownRisk != null && shownBand ? `; its last Flop Risk was ${shownRisk} (${shownBand})` : ""}.`
+    : gameAnswer({
     asOf: reading ? formatLongUtc(reading.created_at) : "the latest entry",
     title: game.title,
     band: shownBand,
@@ -187,6 +190,7 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
         rangeLabel={rangeLabel}
         gapLabel={gap == null ? null : bandsOffLabel(gap)}
         cancelled={isCancelledPhase(game.phase)}
+        cancelReason={cancelReason}
       />
 
       <p className="max-w-3xl text-base leading-7 text-white/85">{answer}</p>
