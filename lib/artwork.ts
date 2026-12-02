@@ -2948,6 +2948,29 @@ export const GAME_ART: Record<string, GameArtSet> = {
   },
 };
 
+/**
+ * Covers the ingest saved from IGDB (games.cover_url) for games that are not in GAME_ART.
+ * The server fills this with loadDbCovers(); the root layout copies it to window.__GG_COVERS
+ * so client components see the same covers.
+ */
+type CoverMap = Record<string, string>;
+const coverStore = globalThis as unknown as { __GG_COVERS?: CoverMap };
+
+export function registerCovers(map: CoverMap): void {
+  coverStore.__GG_COVERS = { ...(coverStore.__GG_COVERS ?? {}), ...map };
+}
+
+export function dbCovers(): CoverMap {
+  return coverStore.__GG_COVERS ?? {};
+}
+
+export function hasCuratedArt(slug: string): boolean {
+  return slug in GAME_ART;
+}
+
 export function gameArt(slug: string): GameArtSet | null {
-  return GAME_ART[slug] ?? null;
+  const curated = GAME_ART[slug];
+  if (curated) return curated;
+  const cover = coverStore.__GG_COVERS?.[slug];
+  return cover ? { cover, hero: cover, shots: [] } : null;
 }
