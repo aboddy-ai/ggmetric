@@ -6,6 +6,7 @@ import { runIgdbPass, type IgdbSummary } from "./igdb";
 import { runOpenCriticPass, type OpenCriticSummary } from "./opencritic";
 import { loadRelay } from "./relay";
 import { runBaselinePass, type BaselineSummary } from "./baseline";
+import { cancelGamesOfClosedStudios } from "./cancellations";
 import { verifyClusters, type VerifySummary } from "./verify";
 import { proposeJudgment, skippedSources } from "./credentials";
 import { TRACKED_STUDIOS } from "./extract";
@@ -68,6 +69,7 @@ export type IngestResult = {
   opencritic?: OpenCriticSummary;
   verification?: VerifySummary;
   baselines?: BaselineSummary;
+  cancelled?: string[];
   factNotes: string[];
   factsRead: number;
 };
@@ -310,6 +312,12 @@ export async function runIngest(options: IngestOptions = {}): Promise<IngestResu
           delays: [],
           skippedLowBuzz: 0,
         };
+      }
+      // A closed studio's unreleased games are cancelled before anything scores them.
+      try {
+        result.cancelled = await cancelGamesOfClosedStudios(client);
+      } catch {
+        result.cancelled = [];
       }
       // Starting scores for open games without one (usually games IGDB just added).
       try {
