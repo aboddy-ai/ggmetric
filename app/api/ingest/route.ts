@@ -1,6 +1,14 @@
 import { TRACKED_STUDIOS } from "@/ingest/extract";
 import { skippedSources } from "@/ingest/credentials";
+import type { QueryResult, QueryResultRow } from "pg";
+import { recordIngestResult } from "@/ingest/health";
 import { runIngest } from "@/ingest/run";
+import { query } from "@/lib/db";
+
+const db = {
+  query: async <T extends QueryResultRow = QueryResultRow>(text: string, params?: unknown[]) =>
+    ({ rows: await query<T>(text, params ?? []) }) as unknown as QueryResult<T>,
+};
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -50,9 +58,11 @@ export async function POST(request: Request) {
       until: body.until,
       dryRun: body.dryRun === true,
     });
+    if (body.dryRun !== true) await recordIngestResult(db, result).catch(() => undefined);
     return Response.json(result);
   } catch (error) {
     const message = error instanceof Error ? error.message : "ingest failed";
+    await recordIngestResult(db, null, message).catch(() => undefined);
     return Response.json({ error: message }, { status: 500 });
   }
 }
