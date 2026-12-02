@@ -19,7 +19,7 @@ type Feed = { outlet: string; ok: boolean; error?: string };
 
 /** A short, storable summary of one run: what failed, not the whole result. */
 export function summarizeForHealth(result: unknown, error?: string) {
-  if (error) return { ok: false, problems: [`Ingest crashed: ${error}`] };
+  if (error) return { ok: false, problems: [`Ingest crashed: ${error}`], details: {} };
   const r = (result ?? {}) as {
     fetchedItems?: number;
     feeds?: Feed[];
@@ -41,7 +41,16 @@ export function summarizeForHealth(result: unknown, error?: string) {
   for (const [name, pass] of Object.entries({ IGDB: r.igdb, OpenCritic: r.opencritic, "Starting scores": r.baselines, Lifecycle: r.lifecycle })) {
     if (pass && pass.ok === false) problems.push(`${name} failed: ${pass.error ?? "unknown error"}`);
   }
-  return { ok: problems.length === 0, problems };
+  // What the automatic steps did, kept for the data-health page and for debugging.
+  const all = result as Record<string, unknown>;
+  const details = {
+    igdb: all.igdb,
+    baselines: all.baselines,
+    rechecks: all.rechecks,
+    cancelled: all.cancelled,
+    lifecycle: all.lifecycle,
+  };
+  return { ok: problems.length === 0, problems, details };
 }
 
 export async function recordIngestResult(db: Db, result: unknown, error?: string): Promise<void> {
