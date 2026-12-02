@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import pg from "pg";
 import { hyperdriveUrl } from "@/lib/db";
+import { runIgdbPass, type IgdbSummary } from "./igdb";
 import { proposeJudgment, skippedSources } from "./credentials";
 import { TRACKED_STUDIOS } from "./extract";
 import { collectSteamReviews, factSourceNotes, steamAppsFromArt, writeMeasuredFacts } from "./facts";
@@ -59,6 +60,7 @@ export type IngestResult = {
   guardrails: GuardrailBlock[];
   officialPredictionsUnchanged: true;
   skippedSources: string[];
+  igdb?: IgdbSummary;
   factNotes: string[];
   factsRead: number;
 };
@@ -257,6 +259,26 @@ export async function runIngest(options: IngestOptions = {}): Promise<IngestResu
       };
       await saveIngestRun(client, summarizeRun(result));
       await client.query("COMMIT");
+      // Discovery runs after the sweep is committed, so a failure here never loses the sweep.
+      try {
+        result.igdb = await runIgdbPass(client, {
+          studios,
+          headlines: collected.items.map((item) => item.title),
+          today: window.until,
+        });
+      } catch (error) {
+        result.igdb = {
+          ok: false,
+          error: error instanceof Error ? error.message : "IGDB pass failed",
+          studiosLinked: 0,
+          studiosAdded: [],
+          gamesLinked: 0,
+          gamesAdded: [],
+          coversFilled: 0,
+          delays: [],
+          skippedLowBuzz: 0,
+        };
+      }
       return result;
     } catch (error) {
       await client.query("ROLLBACK");
