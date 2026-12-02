@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useState } from "react";
+import { dbLogo } from "@/lib/artwork";
 
 const LOGOS: Record<string, { src: string; wordmark: boolean }> = {
   dice: { src: "/logos/dice.webp", wordmark: true },
@@ -184,7 +185,8 @@ export function StudioMark({
   presentation?: "inline" | "card" | "title";
 }) {
   const [failed, setFailed] = useState(false);
-  const logo = slug ? LOGOS[slug] : undefined;
+  const fallback = slug ? dbLogo(slug) : null;
+  const logo = slug ? (LOGOS[slug] ?? (fallback ? { src: fallback, wordmark: true } : undefined)) : undefined;
   const showWordmark = Boolean(logo?.wordmark && !failed);
   const showBadge = Boolean(logo && !logo.wordmark && !failed);
   const label = (name ?? "Studio").trim() || "Studio";
