@@ -21,6 +21,7 @@ import {
   UserMinus,
   Users,
   Wrench,
+  Ban,
   type LucideIcon,
 } from "lucide-react";
 import { CiteControl } from "@/components/cite-control";
@@ -58,6 +59,7 @@ const TYPE_LABEL: Record<string, string> = {
   founding: "Founding",
   restart: "Restart",
   shutdown: "Shutdown",
+  cancellation: "Cancelled",
   baseline: "Baseline",
   rename: "Rename",
   engine: "Engine",
@@ -78,6 +80,7 @@ const TYPE_ICON: Record<string, LucideIcon> = {
   founding: Flag,
   restart: RotateCcw,
   shutdown: Power,
+  cancellation: Ban,
   baseline: History,
   rename: PenLine,
   engine: Cpu,
@@ -97,6 +100,7 @@ const TYPE_CLASS: Record<string, string> = {
   controversy: "text-[#5ee08a]",
   restart: "text-violet-200",
   shutdown: "text-flop",
+  cancellation: "text-flop",
   baseline: "text-muted-foreground",
 };
 
