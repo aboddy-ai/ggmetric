@@ -63,6 +63,7 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "blz-contentstack-images.akamaized.net" },
       { protocol: "https", hostname: "gear.blizzard.com" },
       { protocol: "https", hostname: "images.gog-statics.com" },
+      { protocol: "https", hostname: "images.igdb.com" },
     ],
   },
 };
