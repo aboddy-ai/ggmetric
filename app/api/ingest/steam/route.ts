@@ -1,0 +1,43 @@
+import pg from "pg";
+import { saveSteam, steamJobs, type SteamPayload } from "@/ingest/lifecycle";
+import { hyperdriveUrl } from "@/lib/db";
+
+export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+
+const today = () => new Date().toISOString().slice(0, 10);
+
+async function withClient<T>(run: (client: pg.Client) => Promise<T>): Promise<T> {
+  const client = new pg.Client({ connectionString: hyperdriveUrl() ?? process.env.DATABASE_URL });
+  await client.connect();
+  try {
+    return await run(client);
+  } finally {
+    await client.end();
+  }
+}
+
+/**
+ * Steam blocks Cloudflare, so the GitHub job scripts/steam-relay.mjs does the Steam calls.
+ * GET: what it should look up. Public: game names and Steam app ids only.
+ */
+export async function GET() {
+  return Response.json(await withClient((client) => steamJobs(client, today())));
+}
+
+function authorized(request: Request): boolean {
+  const secret = process.env.INGEST_SECRET;
+  if (!secret) return process.env.NODE_ENV !== "production";
+  return request.headers.get("authorization") === `Bearer ${secret}`;
+}
+
+/** POST: what the GitHub job found on Steam. */
+export async function POST(request: Request) {
+  if (!authorized(request)) return Response.json({ error: "unauthorized" }, { status: 401 });
+  const payload = (await request.json().catch(() => ({}))) as SteamPayload;
+  try {
+    return Response.json(await withClient((client) => saveSteam(client, today(), payload)));
+  } catch (error) {
+    return Response.json({ error: error instanceof Error ? error.message : "save failed" }, { status: 500 });
+  }
+}
