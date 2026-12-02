@@ -92,7 +92,7 @@ export function highlightKind(event: Pick<HeroEvent, "type" | "status" | "headli
   if (event.type === "acquisition") return "acquisition";
   if (event.type === "sale") return "sale";
   if (event.type === "restart") return "restart";
-  if (event.type === "shutdown" || event.type === "closure") return "closure";
+  if (event.type === "shutdown" || event.type === "closure" || event.type === "cancellation") return "closure";
   if (event.type === "launch") return "launch";
   if (event.type === "departure" && isLeadLeaving(text)) return "lead";
   if (isLiveServicePivot(text)) return "pivot";
