@@ -9,7 +9,9 @@ import { applySignals, planScore } from "./objective";
 import { parseFeed } from "./rss";
 import { summarizeRun } from "./record";
 import { factSourceNotes, reviewPercent, steamAppIdFromUrl } from "./facts";
-import { CADENCE_MS, DAY_MS, cadenceMs, followingRun, resolveNextRun } from "./schedule";
+import { CADENCE_MS, DAY_MS, cadenceMs, followingRun, nextScheduledRun, resolveNextRun } from "./schedule";
+import { phaseForRelease, retentionScore, weightedSuccess } from "./lifecycle";
+import { summarizeForHealth } from "./health";
 import { resolveWindow } from "./run";
 import { requireSources } from "./store";
 import type { Catalog, Cluster, FeedItem } from "./types";
@@ -640,5 +642,43 @@ describe("game cancellations", () => {
   });
   it("keeps a studio closure as a shutdown", () => {
     assert.equal(classifyType("EA shuts down BioWare, cancels Mass Effect"), "shutdown");
+  });
+});
+
+describe("game lifecycle", () => {
+  it("moves phases with the release date", () => {
+    assert.equal(phaseForRelease("2026-12-01", "2026-12-02", "launch_window"), "post_launch");
+    assert.equal(phaseForRelease("2026-12-20", "2026-12-02", "final_year"), "launch_window");
+    assert.equal(phaseForRelease("2027-02-23", "2026-12-02", "post_launch"), "final_year");
+    assert.equal(phaseForRelease("2028-06-01", "2026-12-02", "announced"), "announced");
+  });
+  it("scores retention against the launch peak", () => {
+    const samples = [
+      { day: 0, value: 100_000 },
+      { day: 30, value: 40_000 },
+      { day: 90, value: 20_000 },
+    ];
+    assert.equal(retentionScore(samples)?.score, 60);
+    assert.equal(retentionScore([{ day: 0, value: 10 }]), null);
+  });
+  it("re-weights a missing Success Score component, but needs reception and three components", () => {
+    const graded = weightedSuccess({ critic_reception: 80, owner_reviews: 70, studio_aftermath: 60 });
+    assert.ok(graded);
+    assert.deepEqual(graded?.missing, ["commercial_performance", "player_retention"]);
+    assert.equal(weightedSuccess({ commercial_performance: 80, player_retention: 70, studio_aftermath: 60 }), null);
+    assert.equal(weightedSuccess({ critic_reception: 80, owner_reviews: 70 }), null);
+  });
+});
+
+describe("health and schedule", () => {
+  it("flags failed passes", () => {
+    const summary = summarizeForHealth({ fetchedItems: 5, feeds: [], igdb: { ok: false, error: "IGDB 401" } });
+    assert.equal(summary.ok, false);
+    assert.match(summary.problems[0], /IGDB failed: IGDB 401/);
+    assert.equal(summarizeForHealth({ fetchedItems: 5, feeds: [] }).ok, true);
+  });
+  it("matches the every-3-days cron", () => {
+    assert.equal(nextScheduledRun(new Date("2026-12-02T20:00:00Z")).toISOString(), "2026-12-04T09:00:00.000Z");
+    assert.equal(nextScheduledRun(new Date("2026-12-31T10:00:00Z")).toISOString(), "2027-01-01T09:00:00.000Z");
   });
 });
