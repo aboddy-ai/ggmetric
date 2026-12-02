@@ -13,7 +13,7 @@ import {
   type AwardWinner,
 } from "./awards";
 import { ENSURE_INGEST_RUNS } from "@/ingest/record";
-import { ensureNextRun } from "@/ingest/schedule";
+import { nextScheduledRun } from "@/ingest/schedule";
 import { query } from "./db";
 import { applyOpenFlagPoints, openFlagAdditions } from "./flag-scores";
 import { listedCall } from "./format";
@@ -949,7 +949,7 @@ export async function getDataHealth() {
      ORDER BY finished_at DESC
      LIMIT 1`,
   );
-  const nextRun = await ensureNextRun();
+  const nextRun = nextScheduledRun();
   return { ...counts, run: runs[0] ?? null, nextRunAt: nextRun.toISOString() };
 }
 
@@ -963,11 +963,11 @@ export async function loadHeroFacts(): Promise<HeroFacts> {
       solid_or_better: number;
     }>(
       `SELECT s.slug, s.name,
-              MIN(ss.created_at)::date::text AS added,
+              COALESCE(MIN(ss.created_at), s.added_at)::date::text AS added,
               count(lock.band)::int AS graded,
               count(lock.band) FILTER (WHERE lock.band IN ('Hit', 'Solid'))::int AS solid_or_better
        FROM studios s
-       JOIN studio_scores ss ON ss.studio_id = s.id
+       LEFT JOIN studio_scores ss ON ss.studio_id = s.id
        LEFT JOIN games g ON g.studio_id = s.id
        LEFT JOIN LATERAL (
          SELECT band FROM score_snapshots
@@ -980,7 +980,8 @@ export async function loadHeroFacts(): Promise<HeroFacts> {
          JOIN score_snapshots snap ON snap.game_id = scored.id AND snap.is_official_prediction
          WHERE scored.studio_id = s.id
        )
-       GROUP BY s.slug, s.name`,
+       GROUP BY s.slug, s.name, s.added_at
+       HAVING COALESCE(MIN(ss.created_at), s.added_at) IS NOT NULL`,
     ),
     query<{
       slug: string;
