@@ -371,9 +371,6 @@ export async function runIngest(options: IngestOptions = {}): Promise<IngestResu
           error: error instanceof Error ? error.message : "lifecycle pass failed",
           phases: [],
           launchCalls: [],
-          steamLinked: [],
-          steamSamples: 0,
-          reviews: 0,
           locked: [],
           lockFailed: [],
         };
