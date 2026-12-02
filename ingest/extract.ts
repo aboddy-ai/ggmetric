@@ -154,7 +154,7 @@ const HEADLINE_RANK = [
   "thenewyorktimes",
 ];
 
-const HIGH_STAKES = new Set<EventType>(["departure", "layoffs", "shutdown"]);
+const HIGH_STAKES = new Set<EventType>(["departure", "layoffs", "shutdown", "cancellation"]);
 
 function officialHost(studio: string, host: string): boolean {
   const hosts = OFFICIAL_HOSTS[studio] ?? [];
@@ -254,6 +254,18 @@ function primaryShutdown(title: string): boolean {
   return true;
 }
 
+const CANCEL_WORDS = /\b(cancel(?:l?ed|s|l?ing)?|axed|axes|pulls? the plug)\b/i;
+const NOT_A_GAME_CANCELLED =
+  /\b(pre-?orders?|subscriptions?|events?|show(?:case)?s?|panels?|tours?|concerts?|tournaments?|streams?|beta|playtests?|season|series|contracts?|deals?|reservations?)\b/i;
+
+/** A game itself being cancelled, not an event, order, or reaction. */
+function primaryCancellation(title: string): boolean {
+  if (!CANCEL_WORDS.test(title) || REACTION.test(title)) return false;
+  if (NOT_A_GAME_CANCELLED.test(title)) return false;
+  if (/\b(un-?cancel|revived|back from the dead|not cancell?ed|isn'?t cancell?ed)\b/i.test(title)) return false;
+  return true;
+}
+
 function trailerLeak(title: string): boolean {
   return /\btrailer\b/i.test(title) && /\b(leaks?|leaked|appears online|suddenly appears)\b/i.test(title);
 }
@@ -271,13 +283,14 @@ export function showcaseMatchesArticleDate(title: string, publishedAt: string): 
   return SHOWCASE_MONTH.every(([pattern, expected]) => !pattern.test(title) || month === expected);
 }
 
-function classifyType(title: string): EventType | null {
+export function classifyType(title: string): EventType | null {
   if ((LEAK.test(title) || trailerLeak(title)) && !REACTION.test(title)) return "reveal";
   if (primaryShutdown(title)) {
     if (/\bstore\b/i.test(title) && !/\bstudio\b/i.test(title)) return null;
     return "shutdown";
   }
   if (SHUTDOWN_WORDS.test(title)) return null;
+  if (primaryCancellation(title)) return "cancellation";
   if (/\blay-?offs?\b|\blaid off\b|\bjob cuts\b|\bcuts \d+ jobs\b|\bcutting \d+ jobs\b|\bjobs cut\b/i.test(title)) {
     if (/\blay-?offs?\b/i.test(title) && /\b(fears?|loom|coming)\b/i.test(title) && !/\b(laid off|jobs cut|cuts \d+ jobs|cutting \d+)\b/i.test(title)) {
       return null;
