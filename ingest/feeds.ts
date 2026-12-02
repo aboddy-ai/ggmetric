@@ -1,6 +1,6 @@
 import { studioQuery } from "./extract";
 import { parseFeed } from "./rss";
-import { inWindow } from "./text";
+import { hostOf, inWindow } from "./text";
 import type { CatalogStudio, FeedItem } from "./types";
 
 /** Outlets named in the spec, plus Google News search for each sweep subject. */
@@ -50,6 +50,49 @@ export async function fetchText(url: string): Promise<string> {
   return response.text();
 }
 
+
+/** GNews search. Free plan: 100 requests/day, 1 request/second, 10 articles, about 30 days back. */
+const GNEWS_HISTORY_DAYS = 29;
+
+export function gnewsUrl(query: string, since: string, until: string, key: string, today = new Date()): string {
+  const floor = new Date(today.getTime() - GNEWS_HISTORY_DAYS * 86_400_000).toISOString().slice(0, 10);
+  const from = since > floor ? since : floor;
+  const params = new URLSearchParams({
+    q: query,
+    lang: "en",
+    max: "10",
+    sortby: "publishedAt",
+    from: `${from}T00:00:00Z`,
+    to: `${until}T23:59:59Z`,
+    apikey: key,
+  });
+  return `https://gnews.io/api/v4/search?${params.toString()}`;
+}
+
+type GNewsArticle = { title?: string; url?: string; publishedAt?: string; source?: { name?: string; url?: string } };
+
+export function parseGNews(json: string): FeedItem[] {
+  const body = JSON.parse(json) as { articles?: GNewsArticle[]; errors?: unknown };
+  if (body.errors) throw new Error(`GNews: ${JSON.stringify(body.errors).slice(0, 160)}`);
+  return (body.articles ?? []).flatMap((article) => {
+    if (!article.title || !article.url || !article.publishedAt) return [];
+    return [{
+      title: article.title,
+      url: article.url,
+      outlet: article.source?.name || "GNews",
+      publishedAt: article.publishedAt,
+      host: hostOf(article.source?.url || article.url),
+    }];
+  });
+}
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** The key is redacted from the URL kept in the run log. */
+function logUrl(url: string): string {
+  return url.replace(/([?&]apikey=)[^&]+/, "$1***");
+}
+
 async function eachLimited<T>(items: T[], limit: number, run: (item: T) => Promise<void>): Promise<void> {
   let next = 0;
   const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
@@ -68,6 +111,7 @@ export async function collectFeeds(input: {
   since: string;
   until: string;
   fetchText?: (url: string) => Promise<string>;
+  gnewsKey?: string;
 }): Promise<{ items: FeedItem[]; feeds: FeedFetch[] }> {
   const fetchImpl = input.fetchText ?? fetchText;
   const jobs = [
@@ -105,6 +149,36 @@ export async function collectFeeds(input: {
       });
     }
   });
+
+  const gnewsKey = input.gnewsKey ?? process.env.GNEWS_API_KEY;
+  if (gnewsKey) {
+    const fetchGNews = input.fetchText ?? fetchText;
+    for (const query of sweepQueries(input.studios, input.openGameTitles)) {
+      const url = gnewsUrl(query, input.since, input.until, gnewsKey);
+      try {
+        const parsed = parseGNews(await fetchGNews(url)).filter((item) =>
+          inWindow(item.publishedAt, input.since, input.until),
+        );
+        let kept = 0;
+        for (const item of parsed) {
+          if (seen.has(item.url)) continue;
+          seen.add(item.url);
+          items.push(item);
+          kept += 1;
+        }
+        feeds.push({ outlet: "GNews", url: logUrl(url), ok: true, items: kept });
+      } catch (error) {
+        feeds.push({
+          outlet: "GNews",
+          url: logUrl(url),
+          ok: false,
+          items: 0,
+          error: error instanceof Error ? error.message : "fetch failed",
+        });
+      }
+      await sleep(1_100);
+    }
+  }
 
   feeds.sort((a, b) => a.url.localeCompare(b.url));
   return { items, feeds };
