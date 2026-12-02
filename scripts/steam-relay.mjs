@@ -52,13 +52,24 @@ for (const job of jobs.apps ?? []) {
   }
   if (job.reviews) {
     try {
-      const body = await getJson(
-        `https://store.steampowered.com/appreviews/${job.appId}?json=1&language=all&purchase_type=all&num_per_page=0`,
-      );
-      const summary = body.query_summary;
-      if (summary && summary.total_reviews > 0) {
-        payload.reviews.push({ slug: job.slug, positive: summary.total_positive, total: summary.total_reviews });
+      // The old appreviews JSON endpoint now redirects to the store home, so read the store page's
+      // review summary ("82% of the 47,345 user reviews for this game are positive").
+      const response = await fetch(`https://store.steampowered.com/app/${job.appId}/?l=english&cc=us`, {
+        headers: {
+          "user-agent": "Mozilla/5.0 (GGMetric steam relay; public review summary only)",
+          cookie: "birthtime=0; lastagecheckage=1-0-1990; wants_mature_content=1",
+        },
+        signal: AbortSignal.timeout(20_000),
+      });
+      const html = await response.text();
+      const tips = [...html.matchAll(/(\d{1,3})% of the ([\d,]+) user reviews([^"<]*?) are positive/g)]
+        .map((m) => ({ pct: Number(m[1]), total: Number(m[2].replace(/,/g, "")), scope: m[3] }))
+        .filter((tip) => !/last 30 days/i.test(tip.scope));
+      const all = tips.find((tip) => /for this game/i.test(tip.scope)) ?? tips[0];
+      if (all && all.total > 0) {
+        payload.reviews.push({ slug: job.slug, positive: Math.round((all.pct / 100) * all.total), total: all.total });
       }
+      console.log(`reviews ${job.slug}: ${all ? `${all.pct}% of ${all.total}` : "no summary on page"}`);
     } catch (error) {
       console.log(`reviews ${job.slug}: ${error.message}`);
     }
