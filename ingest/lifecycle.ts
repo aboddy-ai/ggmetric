@@ -1,13 +1,12 @@
 import type { QueryResult, QueryResultRow } from "pg";
 import { bandFromSuccess, SUCCESS_WEIGHTS, WEIGHT_VERSIONS, type SuccessKey } from "../lib/scoring";
-import { reviewPercent } from "./facts";
 import { normalize } from "./text";
 
 /**
  * Game lifecycle, run every ingest:
  * 1. Phases follow the release date: final_year inside 12 months, launch_window inside 30 days,
  *    post_launch once it ships. Shipping writes the launch-day call (an official prediction).
- * 2. Steam: link app ids, store owner review % and concurrent-player samples.
+ * 2. Steam (app ids, owner review %, concurrent players) arrives from the GitHub Steam job; see saveSteam.
  * 3. Lock: 180 days after release the game is graded with the methodology's Success Score and locked.
  *    Measured components (OpenCritic, Steam reviews, Steam retention) are used when they exist; the rest
  *    are judged by Claude from the stored news, each with a reason.
@@ -39,9 +38,6 @@ export type LifecycleSummary = {
   error?: string;
   phases: string[];
   launchCalls: string[];
-  steamLinked: string[];
-  steamSamples: number;
-  reviews: number;
   locked: string[];
   lockFailed: string[];
 };
@@ -120,106 +116,102 @@ async function advancePhases(db: Db, today: string, summary: LifecycleSummary) {
 
 // ---------- 2. Steam ----------
 
-async function linkSteam(db: Db, today: string, summary: LifecycleSummary) {
-  const games = (
-    await db.query<{ id: string; slug: string; title: string; platforms: string[] }>(
-      `SELECT id, slug, title, platforms FROM games
-       WHERE steam_app_id IS NULL AND phase NOT IN ('cancelled')
+/**
+ * Steam blocks requests from Cloudflare, so Steam is read by the GitHub job scripts/steam-relay.mjs
+ * (hourly). It asks GET /api/ingest/steam for the jobs below and posts the results back.
+ */
+export type SteamJobs = {
+  lookups: { slug: string; title: string }[];
+  apps: { slug: string; appId: number; players: boolean; reviews: boolean }[];
+};
+
+export async function steamJobs(db: Db, today: string): Promise<SteamJobs> {
+  const lookups = (
+    await db.query<{ slug: string; title: string; platforms: string[] }>(
+      `SELECT slug, title, platforms FROM games
+       WHERE steam_app_id IS NULL AND phase NOT IN ('cancelled', 'locked')
          AND (phase IN ('launch_window', 'post_launch') OR (release_date IS NOT NULL AND release_date <= $1::date + 120))
-       LIMIT 10`,
+       ORDER BY release_date NULLS LAST LIMIT 20`,
+      [today],
+    )
+  ).rows.filter((game) => !game.platforms?.length || game.platforms.some((p) => /pc|win|steam/i.test(p)));
+  const apps = (
+    await db.query<{ slug: string; steam_app_id: number; recent: boolean; reviewed: boolean; phase: string }>(
+      `SELECT g.slug, g.steam_app_id, g.phase,
+              (g.release_date IS NULL OR g.release_date >= $1::date - ${LOCK_DAYS + 10}) AS recent,
+              EXISTS (SELECT 1 FROM metrics m WHERE m.game_id = g.id AND m.metric = 'owner_review_pct' AND m.as_of = $1::date) AS reviewed
+       FROM games g
+       WHERE g.steam_app_id IS NOT NULL AND g.phase IN ('launch_window', 'post_launch')`,
       [today],
     )
   ).rows;
-  for (const game of games) {
-    if (game.platforms?.length && !game.platforms.some((p) => /pc|win|steam/i.test(p))) continue;
-    try {
-      const response = await fetch(
-        `https://store.steampowered.com/api/storesearch/?term=${encodeURIComponent(game.title)}&cc=us&l=en`,
-        { signal: AbortSignal.timeout(15_000) },
-      );
-      if (!response.ok) continue;
-      const body = (await response.json()) as { items?: { id: number; name: string; type?: string }[] };
-      const want = normalize(game.title).replace(/[^a-z0-9]/g, "");
-      const hit = body.items?.find((item) => normalize(item.name).replace(/[^a-z0-9]/g, "") === want);
-      if (!hit) continue;
-      await db.query("UPDATE games SET steam_app_id = $2 WHERE id = $1", [game.id, hit.id]);
-      summary.steamLinked.push(`${game.slug}: ${hit.id}`);
-    } catch {
-      // A failed lookup is retried next run.
-    }
-  }
+  return {
+    lookups: lookups.map((game) => ({ slug: game.slug, title: game.title })),
+    apps: apps.map((game) => ({
+      slug: game.slug,
+      appId: Number(game.steam_app_id),
+      players: game.recent,
+      reviews: game.phase === "post_launch" && !game.reviewed,
+    })),
+  };
 }
 
-/** Store today's highest concurrent-player sample as steam_peak. Called every run and hourly. */
-export async function sampleSteamPlayers(db: Db, today: string): Promise<number> {
-  const games = (
-    await db.query<{ id: string; title: string; steam_app_id: number }>(
-      `SELECT id, title, steam_app_id FROM games
-       WHERE steam_app_id IS NOT NULL AND phase IN ('launch_window', 'post_launch')
-         AND (release_date IS NULL OR release_date >= $1::date - ${LOCK_DAYS + 10})`,
-      [today],
-    )
-  ).rows;
-  let samples = 0;
-  for (const game of games) {
-    try {
-      const response = await fetch(
-        `https://api.steampowered.com/ISteamUserStats/GetNumberOfCurrentPlayers/v1/?appid=${game.steam_app_id}`,
-        { signal: AbortSignal.timeout(15_000) },
-      );
-      if (!response.ok) continue;
-      const body = (await response.json()) as { response?: { player_count?: number; result?: number } };
-      const count = body.response?.player_count;
-      if (body.response?.result !== 1 || typeof count !== "number") continue;
-      const sourceId = await steamSource(db, game.steam_app_id, game.title);
-      const updated = await db.query(
-        `UPDATE metrics SET value = GREATEST(value, $3) WHERE game_id = $1 AND metric = 'steam_peak' AND as_of = $2::date`,
-        [game.id, today, count],
-      );
-      if (!updated.rowCount) {
-        await db.query(
-          `INSERT INTO metrics (game_id, metric, value, as_of, source_id) VALUES ($1, 'steam_peak', $3, $2::date, $4)`,
-          [game.id, today, count, sourceId],
-        );
-      }
-      samples += 1;
-    } catch {
-      // Skip this sample; the next one is an hour away.
-    }
-  }
-  return samples;
-}
+export type SteamPayload = {
+  ids?: { slug: string; appId: number }[];
+  players?: { slug: string; count: number }[];
+  reviews?: { slug: string; positive: number; total: number }[];
+};
 
-async function storeSteamReviews(db: Db, today: string): Promise<number> {
-  const games = (
-    await db.query<{ id: string; title: string; steam_app_id: number }>(
-      `SELECT g.id, g.title, g.steam_app_id FROM games g
-       WHERE g.steam_app_id IS NOT NULL AND g.phase = 'post_launch'
-         AND NOT EXISTS (SELECT 1 FROM metrics m WHERE m.game_id = g.id AND m.metric = 'owner_review_pct' AND m.as_of = $1::date)`,
-      [today],
-    )
-  ).rows;
-  let stored = 0;
-  for (const game of games) {
-    try {
-      const response = await fetch(
-        `https://store.steampowered.com/appreviews/${game.steam_app_id}?json=1&language=all&purchase_type=all&num_per_page=0`,
-        { signal: AbortSignal.timeout(15_000) },
-      );
-      if (!response.ok) continue;
-      const pct = reviewPercent(await response.json());
-      if (pct == null) continue;
-      const sourceId = await steamSource(db, game.steam_app_id, game.title);
+const positiveInt = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= 0;
+
+/** Stores what the GitHub Steam job found. Only games the jobs list asked about are accepted. */
+export async function saveSteam(db: Db, today: string, payload: SteamPayload) {
+  const jobs = await steamJobs(db, today);
+  const wantedIds = new Set(jobs.lookups.map((job) => job.slug));
+  const apps = new Map(jobs.apps.map((job) => [job.slug, job]));
+  const saved = { ids: 0, players: 0, reviews: 0 };
+  const game = async (slug: string) =>
+    (await db.query<{ id: string; title: string; steam_app_id: number | null }>(
+      "SELECT id, title, steam_app_id FROM games WHERE slug = $1",
+      [slug],
+    )).rows[0];
+
+  for (const row of payload.ids ?? []) {
+    if (!wantedIds.has(row.slug) || !positiveInt(row.appId) || row.appId === 0) continue;
+    await db.query("UPDATE games SET steam_app_id = $2 WHERE slug = $1 AND steam_app_id IS NULL", [row.slug, row.appId]);
+    saved.ids += 1;
+  }
+  for (const row of payload.players ?? []) {
+    const job = apps.get(row.slug);
+    if (!job?.players || !positiveInt(row.count)) continue;
+    const g = await game(row.slug);
+    if (!g?.steam_app_id) continue;
+    const sourceId = await steamSource(db, Number(g.steam_app_id), g.title);
+    const updated = await db.query(
+      `UPDATE metrics SET value = GREATEST(value, $3) WHERE game_id = $1 AND metric = 'steam_peak' AND as_of = $2::date`,
+      [g.id, today, row.count],
+    );
+    if (!updated.rowCount) {
       await db.query(
-        `INSERT INTO metrics (game_id, metric, value, as_of, source_id) VALUES ($1, 'owner_review_pct', $2, $3::date, $4)`,
-        [game.id, pct, today, sourceId],
+        `INSERT INTO metrics (game_id, metric, value, as_of, source_id) VALUES ($1, 'steam_peak', $3, $2::date, $4)`,
+        [g.id, today, row.count, sourceId],
       );
-      stored += 1;
-    } catch {
-      // Retried next run.
     }
+    saved.players += 1;
   }
-  return stored;
+  for (const row of payload.reviews ?? []) {
+    const job = apps.get(row.slug);
+    if (!job?.reviews || !positiveInt(row.positive) || !positiveInt(row.total) || row.total < 1 || row.positive > row.total) continue;
+    const g = await game(row.slug);
+    if (!g?.steam_app_id) continue;
+    const sourceId = await steamSource(db, Number(g.steam_app_id), g.title);
+    await db.query(
+      `INSERT INTO metrics (game_id, metric, value, as_of, source_id) VALUES ($1, 'owner_review_pct', $2, $3::date, $4)`,
+      [g.id, Math.round((row.positive / row.total) * 100), today, sourceId],
+    );
+    saved.reviews += 1;
+  }
+  return saved;
 }
 
 // ---------- 3. Lock ----------
@@ -264,8 +256,10 @@ async function judgeWithClaude(input: {
     `(disaster) to 100 (exceptional), using ONLY these definitions:\n${definitions}\n\n` +
     `Game: ${input.title}, released ${input.release}.\n\nMeasured data already on file:\n${input.measured}\n\n` +
     `News on file since release:\n${input.news}\n\n` +
-    `Rules: use only the data and news above. Do not invent sales numbers, player counts, or events. If the news ` +
-    `gives no real evidence for a component, return null for it. Each reason is one plain sentence a reader can check.\n\n` +
+    `Rules: use only the data and news above. Do not invent sales numbers, player counts, or events. ` +
+    `studio_aftermath: if the news shows no sequel or DLC greenlight, layoffs, cancelled DLC, leadership exits, or ` +
+    `closure since release, score it 50 (no change) and say so. For the other components, if the news gives no real ` +
+    `evidence, return null. Each reason is one plain sentence a reader can check.\n\n` +
     `Return only JSON: {"<component>": {"value": number or null, "reason": string}, ...}`;
   const response = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
@@ -434,17 +428,11 @@ export async function runLifecycle(db: Db, today: string): Promise<LifecycleSumm
     ok: true,
     phases: [],
     launchCalls: [],
-    steamLinked: [],
-    steamSamples: 0,
-    reviews: 0,
     locked: [],
     lockFailed: [],
   };
   for (const sql of ENSURE) await db.query(sql);
   await advancePhases(db, today, summary);
-  await linkSteam(db, today, summary);
-  summary.steamSamples = await sampleSteamPlayers(db, today);
-  summary.reviews = await storeSteamReviews(db, today);
   await lockGames(db, today, summary);
   return summary;
 }
