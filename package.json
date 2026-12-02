@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --turbopack -H 0.0.0.0 -p 47281",
-    "build": "next build --turbopack",
+    "build": "next build",
     "start": "next start",
     "lint": "eslint",
     "test": "tsx --test lib/scoring.test.ts lib/guardrails.test.ts lib/hero-slides.test.ts lib/awards.test.ts lib/highlights.test.ts lib/red-flags.test.ts lib/score-timeline.test.ts lib/leadership-bars.test.ts lib/citation.test.ts lib/snapshot-link.test.ts lib/predictions.test.ts lib/rankings.test.ts lib/search.test.ts lib/excited-releases.test.ts db/case-events.test.ts lib/outlets.test.ts ingest/pipeline.test.ts",
