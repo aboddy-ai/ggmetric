@@ -4,7 +4,7 @@ import { CASE_GAMES, PEOPLE, STUDIOS } from "../db/case-data";
 import { EXPECTED_CASE_FILE_FLOP_RISK } from "../lib/expected-flop-risk";
 import { CASE_FILE_WEIGHTS, flopRisk, VERSION_1_WEIGHTS } from "../lib/scoring";
 import type { SignalValues } from "../lib/scoring";
-import { buildClusters, classifyItem, matchSubject, showcaseMatchesArticleDate, TRACKED_STUDIOS } from "./extract";
+import { buildClusters, classifyItem, classifyType, matchSubject, showcaseMatchesArticleDate, TRACKED_STUDIOS } from "./extract";
 import { applySignals, planScore } from "./objective";
 import { parseFeed } from "./rss";
 import { summarizeRun } from "./record";
@@ -624,5 +624,21 @@ describe("ingest run record", () => {
     });
     assert.equal(JSON.stringify(summary).includes("http"), false);
     assert.equal("error" in summary, false);
+  });
+});
+
+describe("game cancellations", () => {
+  it("types a game being cancelled as a cancellation", () => {
+    assert.equal(classifyType("Sony cancels Fairgame$ after troubled development"), "cancellation");
+    assert.equal(classifyType("Ubisoft has cancelled Prince of Persia remake"), "cancellation");
+  });
+  it("ignores reactions, denials, and things that are not games", () => {
+    assert.equal(classifyType("Fans react after Fairgame$ cancelled"), null);
+    assert.equal(classifyType("Fairgame$ isn't cancelled, Sony says"), null);
+    assert.equal(classifyType("Gamescom panel cancelled due to weather"), null);
+    assert.equal(classifyType("Pre-orders cancelled for Steam Deck"), null);
+  });
+  it("keeps a studio closure as a shutdown", () => {
+    assert.equal(classifyType("EA shuts down BioWare, cancels Mass Effect"), "shutdown");
   });
 });
