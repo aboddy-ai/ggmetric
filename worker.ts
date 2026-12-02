@@ -3,22 +3,26 @@
 // @ts-expect-error generated at build time
 import { default as handler } from "./.open-next/worker.js";
 
+/** Must match the hourly cron in wrangler.jsonc. */
+const PLAYERS_CRON = "17 * * * *";
+
 type Env = { INGEST_SECRET?: string; NEXT_PUBLIC_SITE_URL?: string } & Record<string, unknown>;
 
 export default {
   fetch: handler.fetch,
 
-  // Runs on the cron in wrangler.jsonc. Calls the app's own ingest route with the shared secret.
-  async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext) {
+  // Runs on the crons in wrangler.jsonc. The hourly cron samples Steam players; the 3-day cron runs the full ingest.
+  async scheduled(controller: ScheduledController, env: Env, ctx: ExecutionContext) {
     const origin = env.NEXT_PUBLIC_SITE_URL ?? "https://ggmetric.com";
-    const request = new Request(`${origin}/api/ingest`, {
+    const path = controller.cron === PLAYERS_CRON ? "/api/ingest/players" : "/api/ingest";
+    const request = new Request(`${origin}${path}`, {
       method: "POST",
       headers: { authorization: `Bearer ${env.INGEST_SECRET ?? ""}`, "content-type": "application/json" },
       body: "{}",
     });
     ctx.waitUntil(
       handler.fetch(request, env, ctx).then(async (response: Response) => {
-        console.log(`scheduled ingest: ${response.status} ${await response.text()}`);
+        console.log(`scheduled ${path}: ${response.status} ${(await response.text()).slice(0, 2000)}`);
       }),
     );
   },
