@@ -44,6 +44,15 @@ export type LifecycleSummary = {
   lockFailed: string[];
 };
 
+/** Shortens text to the last full sentence that fits, so a reason never ends mid-word. */
+export function clipSentence(text: string, max: number): string {
+  const clean = text.trim();
+  if (clean.length <= max) return clean;
+  const cut = clean.slice(0, max);
+  const end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("; "));
+  return end > 0 ? cut.slice(0, end + 1) : `${cut.slice(0, cut.lastIndexOf(" "))}…`;
+}
+
 function daysBetween(from: string, to: string): number {
   return Math.round((Date.parse(to) - Date.parse(from)) / DAY);
 }
@@ -388,7 +397,7 @@ async function lockGames(db: Db, today: string, summary: LifecycleSummary) {
           const value = Number(row?.value);
           if (row && row.value != null && Number.isFinite(value)) {
             components[k] = Math.min(100, Math.max(0, Math.round(value)));
-            reasons[k] = { reason: `AI-judged from the news on file: ${String(row.reason ?? "").slice(0, 300)}`, basis: "judged" };
+            reasons[k] = { reason: `AI-judged from the news on file: ${clipSentence(String(row.reason ?? ""), 600)}`, basis: "judged" };
           }
         }
       }
