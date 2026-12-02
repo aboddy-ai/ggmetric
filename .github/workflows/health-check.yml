@@ -1,0 +1,22 @@
+name: GGMetric health check
+
+# Fails when /api/health reports a problem. GitHub emails the repo owner when a scheduled workflow fails,
+# so a failed run, an expired key, or a dead news source reaches you without checking the site.
+on:
+  schedule:
+    - cron: "40 14 * * *"
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check ggmetric.com/api/health
+        run: |
+          status=$(curl -sS -o health.json -w "%{http_code}" https://ggmetric.com/api/health)
+          cat health.json
+          echo
+          if [ "$status" != "200" ]; then
+            echo "::error::GGMetric health check failed (HTTP $status). See the problems above."
+            exit 1
+          fi
