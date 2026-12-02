@@ -10,7 +10,7 @@ import { parseFeed } from "./rss";
 import { summarizeRun } from "./record";
 import { factSourceNotes, reviewPercent, steamAppIdFromUrl } from "./facts";
 import { CADENCE_MS, DAY_MS, cadenceMs, followingRun, nextScheduledRun, resolveNextRun } from "./schedule";
-import { phaseForRelease, retentionScore, weightedSuccess } from "./lifecycle";
+import { clipSentence, phaseForRelease, retentionScore, weightedSuccess } from "./lifecycle";
 import { summarizeForHealth } from "./health";
 import { resolveWindow } from "./run";
 import { requireSources } from "./store";
@@ -680,5 +680,14 @@ describe("health and schedule", () => {
   it("matches the every-3-days cron", () => {
     assert.equal(nextScheduledRun(new Date("2026-12-02T20:00:00Z")).toISOString(), "2026-12-04T09:00:00.000Z");
     assert.equal(nextScheduledRun(new Date("2026-12-31T10:00:00Z")).toISOString(), "2027-01-01T09:00:00.000Z");
+  });
+});
+
+describe("grade reasons", () => {
+  it("never cut a reason mid-word", () => {
+    assert.equal(clipSentence("Short.", 600), "Short.");
+    const long = "First sentence is here. " + "word ".repeat(200);
+    assert.equal(clipSentence(long, 100), "First sentence is here.");
+    assert.ok(clipSentence("x".repeat(10) + " " + "y ".repeat(100), 50).endsWith("…"));
   });
 });
