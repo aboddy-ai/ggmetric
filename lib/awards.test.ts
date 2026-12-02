@@ -88,8 +88,19 @@ describe("awards", () => {
     const closed = closedPeriodKeys("2026-10-24");
     assert.equal(closed.some((period) => period.key === "2026-Q4"), false);
     assert.equal(closed.some((period) => period.kind === "year" && period.key === "2026"), false);
-    assert.equal(closed.some((period) => period.key === "2026-Q3"), true);
-    assert.equal(closed.some((period) => period.key === "2025"), true);
+    // Nothing before launch (Q4 2026) is archived.
+    assert.equal(closed.some((period) => period.key === "2026-Q3"), false);
+    assert.equal(closed.some((period) => period.key === "2025"), false);
+    assert.equal(closed.length, 0);
+  });
+
+  it("rolls over on its own: Q4 2026 and 2026 close on Jan 1, 2027", () => {
+    const closed = closedPeriodKeys("2027-01-01").map((period) => `${period.kind}:${period.key}`);
+    assert.deepEqual(closed.sort(), ["season:2026-Q4", "year:2026"]);
+    const later = closedPeriodKeys("2027-07-02").map((period) => period.key);
+    assert.deepEqual(later.sort(), ["2026", "2026-Q4", "2027-Q1", "2027-Q2"]);
+    assert.equal(currentPeriods("2027-07-02").season.key, "2027-Q3");
+    assert.equal(currentPeriods("2027-07-02").year.key, "2027");
   });
 
   it("picks the worst band miss, then the higher launch risk, then the earlier lock", () => {
