@@ -43,7 +43,8 @@ const nextConfig: NextConfig = {
   async redirects() {
     return legacyRedirects();
   },
-  serverExternalPackages: ["pg", "sharp"],
+  // pg must be bundled: Workers cannot load external packages at runtime.
+  serverExternalPackages: ["sharp"],
   images: {
     // Cloudflare Workers has no built-in Next image optimizer; serve images as-is.
     unoptimized: true,
