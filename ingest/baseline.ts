@@ -50,6 +50,7 @@ async function draftWithClaude(input: {
   studio: string;
   trackRecord: string;
   news: string;
+  previous?: string;
 }): Promise<Draft> {
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) throw new Error("ANTHROPIC_API_KEY unset");
@@ -60,6 +61,10 @@ async function draftWithClaude(input: {
     `Platforms: ${input.game.platforms.join(", ") || "unknown"}. Genre: ${input.game.genre ?? "unknown"}.\n\n` +
     `Studio track record stored in GGMetric:\n${input.trackRecord}\n\n` +
     `Confirmed news on file for this studio and game:\n${input.news}\n\n` +
+    (input.previous
+      ? `This is a re-check. The current stored signals are:\n${input.previous}\nKeep a signal where it is unless the ` +
+        `news above or what is now publicly known gives a reason to move it, and say what changed in that signal's reason.\n\n`
+      : "") +
     `Rules: base studio-level signals (veteran_exodus, dev_turmoil, publisher_interference, team_genre_fit) on the ` +
     `studio's documented history and the news above. For game-level judgment signals, use what is publicly known ` +
     `about this game; where little is known, stay near 5 and say so. Do not invent events, people, or numbers. ` +
@@ -95,6 +100,112 @@ export function valuesFromDraft(draft: Draft): { values: SignalValues; reasons: 
   return { values, reasons };
 }
 
+
+type GameRow = {
+  id: string;
+  slug: string;
+  title: string;
+  release_date: string | null;
+  release_window: string | null;
+  platforms: string[];
+  genre: string | null;
+  studio_id: string;
+  studio_name: string;
+};
+
+/** Scores one game. With `previous`, it is a re-check: a new, non-official snapshot that can move the live score. */
+async function scoreGame(
+  db: Db,
+  game: GameRow,
+  previous: { values: Record<string, number>; lastScored: string } | null,
+): Promise<string> {
+  // Track record: latest scored snapshot of each of the studio's other games.
+  const history = (
+    await db.query<{ title: string; release: string | null; flop_risk: string | null; band: string | null }>(
+      `SELECT DISTINCT ON (g.id) g.title, g.release_date::text AS release, snap.flop_risk::text, snap.band
+       FROM games g JOIN score_snapshots snap ON snap.game_id = g.id
+       WHERE g.studio_id = $1 AND g.id <> $2 AND snap.flop_risk IS NOT NULL
+       ORDER BY g.id, snap.created_at DESC`,
+      [game.studio_id, game.id],
+    )
+  ).rows;
+  const averages = (
+    await db.query<{ signal: string; avg: string }>(
+      `SELECT sig.signal, round(avg(sig.value), 1)::text AS avg
+       FROM signal_scores sig
+       JOIN (
+         SELECT DISTINCT ON (snap.game_id) snap.id
+         FROM score_snapshots snap JOIN games g ON g.id = snap.game_id
+         WHERE g.studio_id = $1 AND EXISTS (SELECT 1 FROM signal_scores s2 WHERE s2.snapshot_id = snap.id)
+         ORDER BY snap.game_id, snap.created_at DESC
+       ) latest ON latest.id = sig.snapshot_id
+       GROUP BY sig.signal`,
+      [game.studio_id],
+    )
+  ).rows;
+  const news = (
+    await db.query<{ date: string | null; type: string; headline: string }>(
+      `SELECT e.date::text, e.type, e.headline FROM events e
+       WHERE (e.studio_id = $1 OR e.game_id = $2) AND e.status = 'confirmed'
+       ORDER BY e.date DESC NULLS LAST LIMIT 15`,
+      [game.studio_id, game.id],
+    )
+  ).rows;
+
+  const trackRecord = history.length
+    ? `${history.length} scored games. Average stored signals: ${averages.map((row) => `${row.signal} ${row.avg}`).join(", ")}.\n` +
+      history
+        .slice(0, 12)
+        .map((row) => `- ${row.title} (${row.release ?? "TBA"}): Flop Risk ${row.flop_risk}, ${row.band ?? ""}`)
+        .join("\n")
+    : "None stored yet. Use the studio's publicly documented history.";
+  const newsText = news.length
+    ? news.map((row) => `- ${row.date ?? ""} ${row.type}: ${row.headline}`).join("\n")
+    : "None on file.";
+
+  const draft = await draftWithClaude({
+    game: {
+      title: game.title,
+      release: game.release_date ?? game.release_window ?? "TBA",
+      platforms: game.platforms ?? [],
+      genre: game.genre,
+    },
+    studio: game.studio_name,
+    trackRecord,
+    news: newsText,
+    previous: previous
+      ? SIGNAL_ORDER.map((key) => `- ${key}: ${previous.values[key] ?? "unknown"}`).join("\n") +
+        `\n(last scored ${previous.lastScored.slice(0, 10)})`
+      : undefined,
+  });
+  const parsed = valuesFromDraft(draft);
+  if (!parsed) throw new Error("draft missing a signal");
+  const risk = flopRisk(parsed.values, VERSION_1_WEIGHTS);
+  if (risk === null) throw new Error("score could not be computed");
+  const band = bandFromFlopRisk(risk);
+  const basis = history.length
+    ? `${game.studio_name}'s ${history.length} scored ${history.length === 1 ? "game" : "games"}`
+    : `${game.studio_name}'s public history`;
+  const note = previous
+    ? `Scheduled re-check, AI-drafted with the GGMetric v1 methodology from ${basis} and the news on file. ` +
+      `The official prediction is unchanged. ${String(draft.summary ?? "").slice(0, 300)}`
+    : `Provisional baseline, AI-drafted with the GGMetric v1 methodology from ${basis} and the news on file. ` +
+      `News sweeps move it from here. ${String(draft.summary ?? "").slice(0, 300)}`;
+
+  const snapshot = await db.query<{ id: string }>(
+    `INSERT INTO score_snapshots (game_id, kind, flop_risk, band, change_note, is_official_prediction, weight_version_id)
+     VALUES ($1, 'scheduled', $2, $3, $4, $5, 'v1') RETURNING id`,
+    [game.id, risk, band, note, previous == null],
+  );
+  for (const key of SIGNAL_ORDER) {
+    await db.query(
+      `INSERT INTO signal_scores (snapshot_id, signal, value, reason) VALUES ($1, $2, $3, $4)`,
+      [snapshot.rows[0].id, key, parsed.values[key], `${previous ? "AI re-check" : "AI-drafted"}: ${parsed.reasons[key]}`],
+    );
+  }
+  return `${risk} ${band}`;
+}
+
 export async function runBaselinePass(db: Db, input: { studios: string[] }): Promise<BaselineSummary> {
   const summary: BaselineSummary = { ok: true, scored: [], failed: [], skipped: 0 };
   if (!process.env.ANTHROPIC_API_KEY) return { ...summary, ok: false, error: "ANTHROPIC_API_KEY unset" };
@@ -114,7 +225,8 @@ export async function runBaselinePass(db: Db, input: { studios: string[] }): Pro
       `SELECT g.id, g.slug, g.title, g.release_date::text, g.release_window, g.platforms, g.genre,
               s.id AS studio_id, s.name AS studio_name
        FROM games g JOIN studios s ON s.id = g.studio_id
-       WHERE s.slug = ANY($1::text[]) AND g.phase NOT IN ('locked', 'cancelled')
+       WHERE s.slug = ANY($1::text[]) AND g.phase NOT IN ('locked', 'cancelled', 'post_launch')
+         AND (g.release_date IS NULL OR g.release_date > CURRENT_DATE)
          AND NOT EXISTS (
            SELECT 1 FROM score_snapshots snap JOIN signal_scores sig ON sig.snapshot_id = snap.id
            WHERE snap.game_id = g.id
@@ -127,83 +239,66 @@ export async function runBaselinePass(db: Db, input: { studios: string[] }): Pro
 
   for (const game of games.slice(0, MAX_PER_RUN)) {
     try {
-      // Track record: latest scored snapshot of each of the studio's other games.
-      const history = (
-        await db.query<{ title: string; release: string | null; flop_risk: string | null; band: string | null }>(
-          `SELECT DISTINCT ON (g.id) g.title, g.release_date::text AS release, snap.flop_risk::text, snap.band
-           FROM games g JOIN score_snapshots snap ON snap.game_id = g.id
-           WHERE g.studio_id = $1 AND g.id <> $2 AND snap.flop_risk IS NOT NULL
-           ORDER BY g.id, snap.created_at DESC`,
-          [game.studio_id, game.id],
-        )
-      ).rows;
-      const averages = (
-        await db.query<{ signal: string; avg: string }>(
-          `SELECT sig.signal, round(avg(sig.value), 1)::text AS avg
-           FROM signal_scores sig
-           JOIN (
-             SELECT DISTINCT ON (snap.game_id) snap.id
-             FROM score_snapshots snap JOIN games g ON g.id = snap.game_id
-             WHERE g.studio_id = $1 AND EXISTS (SELECT 1 FROM signal_scores s2 WHERE s2.snapshot_id = snap.id)
-             ORDER BY snap.game_id, snap.created_at DESC
-           ) latest ON latest.id = sig.snapshot_id
-           GROUP BY sig.signal`,
-          [game.studio_id],
-        )
-      ).rows;
-      const news = (
-        await db.query<{ date: string | null; type: string; headline: string }>(
-          `SELECT e.date::text, e.type, e.headline FROM events e
-           WHERE (e.studio_id = $1 OR e.game_id = $2) AND e.status = 'confirmed'
-           ORDER BY e.date DESC NULLS LAST LIMIT 15`,
-          [game.studio_id, game.id],
-        )
-      ).rows;
+      const scored = await scoreGame(db, game, null);
+      summary.scored.push(`${game.slug}: ${scored}`);
+    } catch (error) {
+      summary.failed.push(`${game.slug}: ${error instanceof Error ? error.message : "failed"}`);
+    }
+  }
+  return summary;
+}
 
-      const trackRecord = history.length
-        ? `${history.length} scored games. Average stored signals: ${averages.map((row) => `${row.signal} ${row.avg}`).join(", ")}.\n` +
-          history
-            .slice(0, 12)
-            .map((row) => `- ${row.title} (${row.release ?? "TBA"}): Flop Risk ${row.flop_risk}, ${row.band ?? ""}`)
-            .join("\n")
-        : "None stored yet. Use the studio's publicly documented history.";
-      const newsText = news.length
-        ? news.map((row) => `- ${row.date ?? ""} ${row.type}: ${row.headline}`).join("\n")
-        : "None on file.";
+/** Re-check cadence: every 90 days, or every 30 days once release is within 120 days. */
+const RECHECK_DAYS = 90;
+const RECHECK_DAYS_NEAR_RELEASE = 30;
+const MAX_RECHECKS_PER_RUN = 3;
 
-      const draft = await draftWithClaude({
-        game: {
-          title: game.title,
-          release: game.release_date ?? game.release_window ?? "TBA",
-          platforms: game.platforms ?? [],
-          genre: game.genre,
-        },
-        studio: game.studio_name,
-        trackRecord,
-        news: newsText,
-      });
-      const parsed = valuesFromDraft(draft);
-      if (!parsed) throw new Error("draft missing a signal");
-      const risk = flopRisk(parsed.values, VERSION_1_WEIGHTS);
-      if (risk === null) throw new Error("score could not be computed");
-      const band = bandFromFlopRisk(risk);
-      const basis = history.length ? `${game.studio_name}'s ${history.length} scored games` : `${game.studio_name}'s public history`;
-      const note =
-        `Provisional baseline, AI-drafted with the GGMetric v1 methodology from ${basis} and the news on file. ` +
-        `News sweeps move it from here. ${String(draft.summary ?? "").slice(0, 300)}`;
-
-      const snapshot = await db.query<{ id: string }>(
-        `INSERT INTO score_snapshots (game_id, kind, flop_risk, band, change_note, is_official_prediction, weight_version_id)
-         VALUES ($1, 'scheduled', $2, $3, $4, true, 'v1') RETURNING id`,
-        [game.id, risk, band, note],
+/**
+ * AI starting scores are re-checked on a schedule so a quiet game does not sit on its first draft.
+ * Only games whose official prediction was AI-drafted; case-file games are left to the news sweeps.
+ */
+export async function runBaselineRecheck(db: Db, input: { studios: string[] }): Promise<BaselineSummary> {
+  const summary: BaselineSummary = { ok: true, scored: [], failed: [], skipped: 0 };
+  if (!process.env.ANTHROPIC_API_KEY) return { ...summary, ok: false, error: "ANTHROPIC_API_KEY unset" };
+  const due = (
+    await db.query<GameRow & { last_id: string; last_scored: string }>(
+      `SELECT g.id, g.slug, g.title, g.release_date::text, g.release_window, g.platforms, g.genre,
+              s.id AS studio_id, s.name AS studio_name, latest.id AS last_id, latest.created_at::text AS last_scored
+       FROM games g
+       JOIN studios s ON s.id = g.studio_id
+       JOIN LATERAL (
+         SELECT snap.id, snap.created_at FROM score_snapshots snap
+         WHERE snap.game_id = g.id AND EXISTS (SELECT 1 FROM signal_scores sig WHERE sig.snapshot_id = snap.id)
+         ORDER BY snap.created_at DESC LIMIT 1
+       ) latest ON true
+       WHERE s.slug = ANY($1::text[])
+         AND g.phase IN ('announced', 'in_development', 'final_year', 'launch_window')
+         AND EXISTS (
+           SELECT 1 FROM score_snapshots o WHERE o.game_id = g.id AND o.is_official_prediction
+             AND o.change_note LIKE 'Provisional baseline, AI-drafted%'
+         )
+         AND (
+           latest.created_at < now() - interval '${RECHECK_DAYS} days'
+           OR (g.release_date IS NOT NULL AND g.release_date <= CURRENT_DATE + 120
+               AND latest.created_at < now() - interval '${RECHECK_DAYS_NEAR_RELEASE} days')
+         )
+       ORDER BY latest.created_at`,
+      [input.studios],
+    )
+  ).rows;
+  summary.skipped = Math.max(0, due.length - MAX_RECHECKS_PER_RUN);
+  for (const game of due.slice(0, MAX_RECHECKS_PER_RUN)) {
+    try {
+      const values = Object.fromEntries(
+        (
+          await db.query<{ signal: string; value: string }>(
+            "SELECT signal, value::text FROM signal_scores WHERE snapshot_id = $1",
+            [game.last_id],
+          )
+        ).rows.map((row) => [row.signal, Number(row.value)]),
       );
-      for (const key of SIGNAL_ORDER) {
-        await db.query(
-          `INSERT INTO signal_scores (snapshot_id, signal, value, reason) VALUES ($1, $2, $3, $4)`,
-          [snapshot.rows[0].id, key, parsed.values[key], `AI-drafted: ${parsed.reasons[key]}`],
-        );
-      }
-      summary.scored.push(`${game.slug}: ${risk} ${band}`);
+      const scored = await scoreGame(db, game, { values, lastScored: game.last_scored });
+      summary.scored.push(`${game.slug}: ${scored}`);
     } catch (error) {
       summary.failed.push(`${game.slug}: ${error instanceof Error ? error.message : "failed"}`);
     }
