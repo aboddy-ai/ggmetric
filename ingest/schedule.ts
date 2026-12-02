@@ -89,3 +89,16 @@ export async function advanceNextRun(scheduled: Date, finished: Date): Promise<D
   );
   return next;
 }
+
+/**
+ * The next time the 3-day Cloudflare cron (wrangler.jsonc) fires: 09:00 UTC on days 1, 4, 7, … 31 of each month.
+ * This is the real schedule, so the public "next pass" line matches it.
+ */
+export function nextScheduledRun(now: Date = new Date()): Date {
+  const day = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 9));
+  for (let i = 0; i < 40; i += 1) {
+    const candidate = new Date(day.getTime() + i * DAY_MS);
+    if ((candidate.getUTCDate() - 1) % 3 === 0 && candidate.getTime() > now.getTime()) return candidate;
+  }
+  return new Date(now.getTime() + CADENCE_MS);
+}
