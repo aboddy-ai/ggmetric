@@ -149,7 +149,7 @@ export function isMajorEvent(event: HeroEvent): boolean {
     return true;
   }
   if (event.type === "restart") return true;
-  if (event.type === "shutdown" || event.type === "closure") return true;
+  if (event.type === "shutdown" || event.type === "closure" || event.type === "cancellation") return true;
   if (/\bscrapped\b/.test(text) && /\b(version|build|restart)\b/.test(text)) return true;
   if (/live[- ]service pivot|pivot(?:ing|ed)? (?:to|toward) (?:a )?live[- ]service/.test(text)) return true;
   return false;
@@ -162,6 +162,7 @@ function majorLabel(event: HeroEvent): string {
   if (event.type === "delay") return "Delay";
   if (event.type === "acquisition") return "Acquisition";
   if (event.type === "sale") return "Sale";
+  if (event.type === "cancellation") return "Cancelled";
   if (event.type === "shutdown" || event.type === "closure") return "Closure";
   if (event.type === "restart" || /\bscrapped\b/.test(text)) return "Restart";
   return "Live-service pivot";
