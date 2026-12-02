@@ -61,14 +61,18 @@ export function ArrowSlider({ children, label }: { children: ReactNode; label: s
         className="min-w-0 flex-1 touch-pan-y overflow-x-clip overflow-y-clip py-3"
         onPointerDown={(event) => {
           if (event.button !== 0) return;
+          // Capture only once the pointer actually drags (see onPointerMove). Capturing here
+          // would retarget the click to this wrapper, so links inside the cards never fire.
           drag.current = { id: event.pointerId, x: event.clientX, moved: false };
           setDragging(true);
-          event.currentTarget.setPointerCapture(event.pointerId);
         }}
         onPointerMove={(event) => {
           if (drag.current.id !== event.pointerId) return;
           const dx = event.clientX - drag.current.x;
-          if (Math.abs(dx) > 6) drag.current.moved = true;
+          if (!drag.current.moved && Math.abs(dx) > 6) {
+            drag.current.moved = true;
+            event.currentTarget.setPointerCapture(event.pointerId);
+          }
           setOffset(dx);
         }}
         onPointerUp={(event) => {
