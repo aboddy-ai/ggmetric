@@ -54,6 +54,7 @@ export type IgdbSummary = {
   coversFilled: number;
   delays: string[];
   skippedLowBuzz: number;
+  datesFilled?: string[];
 };
 
 type IgdbGame = {
@@ -73,6 +74,30 @@ type IgdbGame = {
 };
 
 type IgdbCompany = { id: number; name: string; logo?: { image_id?: string } };
+
+/** A studio is added on its own once one of its games has this many IGDB follows. */
+export function studioMinHypes(env = process.env.IGDB_STUDIO_MIN_HYPES): number {
+  const parsed = Number(env);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 100;
+}
+const MAX_NEW_STUDIOS_PER_RUN = 2;
+
+export const ENSURE_TRACKED = [
+  `ALTER TABLE studios ADD COLUMN IF NOT EXISTS tracked boolean NOT NULL DEFAULT false`,
+  // When a studio joined GGMetric. Rows that existed before this column stay null (no fake "new" date).
+  `ALTER TABLE studios ADD COLUMN IF NOT EXISTS added_at timestamptz`,
+  `ALTER TABLE studios ALTER COLUMN added_at SET DEFAULT now()`,
+];
+
+type BuzzGame = {
+  id: number;
+  name: string;
+  hypes?: number;
+  game_type?: number | { id: number };
+  category?: number;
+  first_release_date?: number;
+  involved_companies?: { developer?: boolean; company?: { id: number; name: string; logo?: { image_id?: string } } }[];
+};
 
 async function twitchToken(clientId: string, secret: string): Promise<string> {
   const params = new URLSearchParams({ client_id: clientId, client_secret: secret, grant_type: "client_credentials" });
@@ -157,6 +182,39 @@ export async function runIgdbPass(
   const threshold = minHypes();
   const now = Math.floor(Date.now() / 1000);
 
+  // 0. New studios with buzz: the developer of a heavily followed upcoming or just-released main game.
+  //    They join the tracked list (studios.tracked) and are processed below in this same run.
+  for (const sql of ENSURE_TRACKED) await client.query(sql);
+  const buzzing = await igdb<BuzzGame>(
+    "games",
+    `fields id,name,hypes,game_type,first_release_date,involved_companies.developer,` +
+      `involved_companies.company.id,involved_companies.company.name,involved_companies.company.logo.image_id; ` +
+      `where hypes >= ${studioMinHypes()} & (first_release_date >= ${now - 90 * 86400} | first_release_date = null); ` +
+      `sort hypes desc; limit 50;`,
+  );
+  for (const game of buzzing) {
+    if (summary.studiosAdded.length >= MAX_NEW_STUDIOS_PER_RUN) break;
+    if (!isMainGame(game as IgdbGame)) continue;
+    const developers = (game.involved_companies ?? []).filter((row) => row.developer && row.company?.id);
+    // Co-developed games are skipped: the score needs one accountable studio.
+    if (developers.length !== 1) continue;
+    const company = developers[0].company!;
+    const known = await client.query("SELECT 1 FROM studios WHERE igdb_id = $1 OR lower(name) = lower($2)", [
+      company.id,
+      company.name,
+    ]);
+    if (known.rows.length) continue;
+    const slug = slugify(company.name);
+    const logo = company.logo?.image_id ? `${IMG}/t_logo_med/${company.logo.image_id}.png` : null;
+    await client.query(
+      `INSERT INTO studios (slug, name, igdb_id, logo_url, tracked) VALUES ($1, $2, $3, $4, true)
+       ON CONFLICT (slug) DO UPDATE SET tracked = true, igdb_id = COALESCE(studios.igdb_id, EXCLUDED.igdb_id)`,
+      [slug, company.name, company.id, logo],
+    );
+    summary.studiosAdded.push(`${slug} (for ${game.name}, ${game.hypes} follows)`);
+    if (!input.studios.includes(slug)) input.studios.push(slug);
+  }
+
   for (const slug of input.studios) {
     const name = TRACKED_STUDIO_NAMES[slug];
     let studio = (
@@ -203,7 +261,7 @@ export async function runIgdbPass(
       "games",
       `fields id,name,slug,url,first_release_date,game_type,hypes,cover.image_id,platforms.abbreviation,` +
         `genres.name,involved_companies.company,involved_companies.developer,release_dates.date,release_dates.human; ` +
-        `where involved_companies.company = ${companyId} & (first_release_date >= ${now} | first_release_date = null); ` +
+        `where involved_companies.company = ${companyId} & (first_release_date >= ${now - 90 * 86400} | first_release_date = null); ` +
         `sort hypes desc; limit 50;`,
     );
 
@@ -241,6 +299,16 @@ export async function runIgdbPass(
           ]);
           if (match.igdb_id !== game.id) summary.gamesLinked += 1;
           if (!match.cover_url && cover) summary.coversFilled += 1;
+        }
+        // A window became an exact day (e.g. "2027" → "Feb 23, 2027"): store it.
+        if (!match.release_date && release.release_date && match.phase !== "locked") {
+          await client.query("UPDATE games SET release_date = $2, release_window = $3 WHERE id = $1", [
+            match.id,
+            release.release_date,
+            release.release_window,
+          ]);
+          (summary.datesFilled ??= []).push(`${match.slug}: ${release.release_date}`);
+          continue;
         }
         // Release date moved later by two weeks or more: record it, update the date.
         if (
