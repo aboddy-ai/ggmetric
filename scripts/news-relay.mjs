@@ -91,14 +91,16 @@ async function main() {
       url: `https://news.google.com/rss/search?q=${encodeURIComponent(`${query} after:${sinceDay}`)}&hl=en-US&gl=US&ceid=US:en`,
       wait: 1500,
     })),
-    // GDELT allows one request every 5 seconds; studio queries only, to keep the run short.
-    ...plan.studioQueries.map((query) => ({
+    // GDELT throttles hard (one request per 5+ seconds, often 429 from shared runners),
+    // so every studio goes into one OR query: a single request per run.
+    {
       outlet: "GDELT",
       url:
-        `https://api.gdeltproject.org/api/v2/doc/doc?query=${encodeURIComponent(`${query} sourcelang:english`)}` +
-        `&mode=artlist&format=rss&maxrecords=50&startdatetime=${sinceDay.replace(/-/g, "")}000000`,
-      wait: 6000,
-    })),
+        `https://api.gdeltproject.org/api/v2/doc/doc?query=${encodeURIComponent(
+          `(${plan.studioQueries.filter((query) => !query.includes("(")).join(" OR ")}) sourcelang:english`,
+        )}` + `&mode=artlist&format=rss&maxrecords=250&startdatetime=${sinceDay.replace(/-/g, "")}000000`,
+      wait: 0,
+    },
   ];
 
   const items = [];
