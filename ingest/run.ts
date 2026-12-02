@@ -4,6 +4,7 @@ import pg from "pg";
 import { hyperdriveUrl } from "@/lib/db";
 import { runIgdbPass, type IgdbSummary } from "./igdb";
 import { runOpenCriticPass, type OpenCriticSummary } from "./opencritic";
+import { loadRelay } from "./relay";
 import { proposeJudgment, skippedSources } from "./credentials";
 import { TRACKED_STUDIOS } from "./extract";
 import { collectSteamReviews, factSourceNotes, steamAppsFromArt, writeMeasuredFacts } from "./facts";
@@ -168,6 +169,25 @@ export async function runIngest(options: IngestOptions = {}): Promise<IngestResu
       since: window.since,
       until: window.until,
     });
+    // Merge headlines the GitHub relay fetched (sources that block Cloudflare).
+    try {
+      const relay = await loadRelay(client, window);
+      const seenUrls = new Set(collected.items.map((item) => item.url));
+      for (const item of relay.items) {
+        if (seenUrls.has(item.url)) continue;
+        seenUrls.add(item.url);
+        collected.items.push(item);
+      }
+      collected.feeds.push(...relay.feeds);
+    } catch (error) {
+      collected.feeds.push({
+        outlet: "Relay",
+        url: "github-actions:news-relay",
+        ok: false,
+        items: 0,
+        error: error instanceof Error ? error.message : "relay read failed",
+      });
+    }
     const clusters = buildClusters(collected.items, catalog, studios);
     const blocks = guardrailBlocks(clusters);
     const openSlugs = catalog.games
