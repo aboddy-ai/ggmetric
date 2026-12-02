@@ -134,6 +134,59 @@ export default async function MethodologyPage() {
       </section>
 
       <section>
+        <h2 className="font-display text-2xl font-bold">How a Game Is Called and Graded</h2>
+        <ol className="mt-3 flex max-w-3xl list-decimal flex-col gap-3 pl-5 text-sm leading-6">
+          <li>
+            <strong>Starting score.</strong> A newly tracked game is scored on the eight signals above from the
+            studio&apos;s record and the confirmed news on file. Every signal gets a written reason. This first score is the
+            game&apos;s official prediction. Games already released when GGMetric finds them get no prediction.
+          </li>
+          <li>
+            <strong>Updates.</strong> News moves the live score, within the caps in the auto-publish rules. A game with no
+            news is re-checked every 90 days, and every 30 days once its release is within four months. Re-checks never
+            change the official prediction.
+          </li>
+          <li>
+            <strong>Launch-day call.</strong> On release day the current score is saved as the launch-day call. It is the
+            number the game is graded against.
+          </li>
+          <li>
+            <strong>Lock.</strong> 180 days after release the game is graded with the Success Score and locked. The
+            outcome band is the band of that Success Score.
+          </li>
+        </ol>
+        <h3 className="mt-6 font-display text-lg font-bold">Where each Success Score part comes from</h3>
+        <ul className="mt-3 flex max-w-3xl flex-col gap-2 text-sm leading-6">
+          <li>
+            <strong>Critic reception:</strong> the OpenCritic average.
+          </li>
+          <li>
+            <strong>Owner reviews:</strong> the share of positive Steam user reviews.
+          </li>
+          <li>
+            <strong>Player retention:</strong> Steam concurrent players, sampled hourly from launch. The players at about
+            30 and 90 days are compared with the launch peak (the highest in the first 14 days). Keeping half of the peak
+            scores 100; keeping a quarter scores 50.
+          </li>
+          <li>
+            <strong>Commercial performance</strong> and <strong>studio aftermath:</strong> judged from the news on file
+            since release, each with a written reason. With no sequel or DLC greenlight, layoffs, cancelled DLC, leadership
+            exits, or closure, studio aftermath is 50 (no change).
+          </li>
+        </ul>
+        <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
+          A part with no data is left out and the others are re-weighted to fill its share, but only when critic or owner
+          reception is present and at least three parts are. Games not on Steam have their owner reviews and retention
+          judged from the news instead. If a game still can&apos;t be graded, it is retried for 60 more days and then
+          locked without a grade. Each locked game&apos;s page shows its parts, marked Measured or Judged from the news.
+        </p>
+        <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
+          Cancelled games keep their score history. A game is marked cancelled when its studio closes before release or
+          when confirmed news reports the cancellation, and its page links to that news.
+        </p>
+      </section>
+
+      <section>
         <h2 className="font-display text-2xl font-bold">Formulas</h2>
         <div className="mt-3 flex flex-col gap-2">
           {Object.entries(weights.formulas).map(([key, text]) => (
