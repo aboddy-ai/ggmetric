@@ -1,4 +1,13 @@
-import sharp from "sharp";
+// sharp is a native module and cannot run on Cloudflare Workers. Load it lazily and
+// skip it there, so pages fall back to the default palette instead of failing.
+async function loadSharp(): Promise<typeof import("sharp") | null> {
+  if (typeof navigator !== "undefined" && navigator.userAgent === "Cloudflare-Workers") return null;
+  try {
+    return (await import("sharp")).default;
+  } catch {
+    return null;
+  }
+}
 
 export type CoverPalette = {
   deep: string;
@@ -74,6 +83,11 @@ export async function coverPalette(url: string | null): Promise<CoverPalette | n
       return null;
     }
     const buffer = Buffer.from(await response.arrayBuffer());
+    const sharp = await loadSharp();
+    if (!sharp) {
+      cache.set(url, null);
+      return null;
+    }
     const { data, info } = await sharp(buffer)
       .resize(32, 48, { fit: "cover" })
       .removeAlpha()
