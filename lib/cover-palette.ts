@@ -1,6 +1,6 @@
 // sharp is a native module and cannot run on Cloudflare Workers. Load it lazily and
 // skip it there, so pages fall back to the default palette instead of failing.
-async function loadSharp(): Promise<typeof import("sharp") | null> {
+async function loadSharp(): Promise<typeof import("sharp").default | null> {
   if (typeof navigator !== "undefined" && navigator.userAgent === "Cloudflare-Workers") return null;
   try {
     return (await import("sharp")).default;
