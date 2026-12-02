@@ -38,6 +38,8 @@ export type FeedFetch = {
   error?: string;
 };
 
+const RELAY_OUTLETS = new Set(["Push Square", "Pure Xbox"]);
+
 const UA = "GGMetricBot/0.1 (news sweep; headlines and links only)";
 
 export async function fetchText(url: string): Promise<string> {
@@ -114,13 +116,12 @@ export async function collectFeeds(input: {
   gnewsKey?: string;
 }): Promise<{ items: FeedItem[]; feeds: FeedFetch[] }> {
   const fetchImpl = input.fetchText ?? fetchText;
-  const jobs = [
-    ...OUTLET_FEEDS.map((feed) => ({ outlet: feed.outlet, url: feed.url })),
-    ...sweepQueries(input.studios, input.openGameTitles).map((query) => ({
-      outlet: "Google News",
-      url: googleNewsUrl(query, input.since),
-    })),
-  ];
+  // Google News, Push Square and Pure Xbox block Cloudflare, so the GitHub relay fetches them
+  // (see ingest/relay.ts). The Worker reads the outlets that answer it directly.
+  const jobs = OUTLET_FEEDS.filter((feed) => !RELAY_OUTLETS.has(feed.outlet)).map((feed) => ({
+    outlet: feed.outlet,
+    url: feed.url,
+  }));
   const feeds: FeedFetch[] = [];
   const items: FeedItem[] = [];
   const seen = new Set<string>();
