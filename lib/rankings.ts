@@ -27,7 +27,8 @@ function byTitle(a: RankedGame, b: RankedGame) {
 export function splitRankings(games: RankedGame[]) {
   const locked = games.filter(isLockedGame);
   const open = games
-    .filter((game) => !isLockedGame(game) && game.flop_risk != null)
+    // Cancelled games leave the watch list and safest list; they return if the game is revived.
+    .filter((game) => !isLockedGame(game) && game.flop_risk != null && game.phase !== "cancelled")
     .sort((a, b) => (b.flop_risk ?? 0) - (a.flop_risk ?? 0) || byTitle(a, b));
   const graded: GradedGame[] = locked
     .filter((game) => game.predicted_band && game.outcome_band)
