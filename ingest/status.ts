@@ -15,7 +15,7 @@ export type DayState = "ok" | "degraded" | "down" | "none";
 /** Which code a stored problem belongs to. Problems never leave this file in their raw wording. */
 export function codeFor(problem: string): StatusCode {
   if (/crash|ingest run finished|no ingest run/i.test(problem)) return "ATLAS";
-  if (/headline|gnews|news relay|relay has not/i.test(problem)) return "BEACON";
+  if (/headline|gnews|news relay|relay has not|youtube|sentiment|twitch/i.test(problem)) return "BEACON";
   if (/steam|comet/i.test(problem)) return "COMET";
   if (/igdb|dossier/i.test(problem)) return "DRIFT";
   if (/claude|starting scores/i.test(problem)) return "ECHO";
