@@ -267,7 +267,11 @@ export function MonthCalendar({
           }
           const dayGames = byDate.get(cell) ?? [];
           const dayAnnouncements = announcementsByDate.get(cell) ?? [];
-          const dayServices = servicesByDate.get(cell) ?? [];
+          // A game that releases and joins a subscription the same day shows once, with the subscription badge.
+          const allServices = servicesByDate.get(cell) ?? [];
+          const releaseHrefs = new Set(dayGames.map((game) => `/games/${game.slug}`));
+          const dayServices = allServices.filter((item) => !releaseHrefs.has(item.href));
+          const badgesFor = (slug: string) => allServices.filter((item) => item.href === `/games/${slug}`);
           const note = marks[cell];
           const marked = note !== undefined;
           const isToday = cell === today;
@@ -317,7 +321,17 @@ export function MonthCalendar({
                     {game.cover ? (
                       <img src={game.cover} alt="" loading="lazy" className="hidden h-7 w-5 shrink-0 rounded-[2px] object-cover sm:block" />
                     ) : null}
-                    <span className="line-clamp-2 pl-1 sm:pl-0">{game.title}</span>
+                    <span className="flex min-w-0 flex-col pl-1 sm:pl-0">
+                      <span className="line-clamp-2">{game.title}</span>
+                      {badgesFor(game.slug).map((item) => (
+                        <span
+                          key={item.id}
+                          className={`mt-0.5 w-fit rounded-[2px] px-1 text-[8px] font-bold uppercase sm:text-[9px] ${SERVICE_TAG[item.service].cls}`}
+                        >
+                          {SERVICE_TAG[item.service].label} day one
+                        </span>
+                      ))}
+                    </span>
                   </Link>
                 ))}
                 {dayServices.map((item) => (
