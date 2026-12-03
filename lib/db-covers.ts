@@ -1,4 +1,4 @@
-import { dbCovers, dbLogos, hasCuratedArt, registerCovers, registerLogos } from "./artwork";
+import { dbCovers, dbLogos, hasCuratedArt, registerCovers, registerLogos, registerShots } from "./artwork";
 import { query } from "./db";
 
 const TTL_MS = 5 * 60 * 1000;
@@ -21,6 +21,14 @@ export async function loadDbCovers(): Promise<Record<string, string>> {
       "SELECT slug, logo_url FROM studios WHERE logo_url IS NOT NULL",
     );
     registerLogos(Object.fromEntries(logos.map((row) => [row.slug, row.logo_url])));
+    try {
+      const shots = await query<{ slug: string; screenshots: string[] }>(
+        "SELECT slug, screenshots FROM games WHERE cardinality(screenshots) > 0",
+      );
+      registerShots(Object.fromEntries(shots.map((row) => [row.slug, row.screenshots])));
+    } catch {
+      // The screenshots column is added by the first IGDB media run.
+    }
     loadedAt = Date.now();
   } catch {
     // No covers is a soft failure: pages fall back to the generated tile.
