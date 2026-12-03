@@ -27,6 +27,27 @@ export type MonthCalendarGame = {
   title: string;
   release_date: string;
   studio_name: string;
+  cover?: string | null;
+  /** Latest band (open games) or the outcome band (locked games). */
+  band?: string | null;
+  flop_risk?: number | null;
+  locked?: boolean;
+};
+
+/** A game whose window names a month but not a day. */
+export type MonthCalendarWindow = {
+  slug: string;
+  title: string;
+  month: string;
+  band?: string | null;
+  cover?: string | null;
+};
+
+const BAND_COLOR: Record<string, string> = {
+  Hit: "var(--hit)",
+  Solid: "var(--solid)",
+  Mixed: "var(--mixed)",
+  Flop: "var(--flop)",
 };
 
 export type MonthCalendarAnnouncement = {
@@ -44,10 +65,12 @@ export function MonthCalendar({
   today,
   games,
   announcements,
+  windows = [],
 }: {
   today: string;
   games: MonthCalendarGame[];
   announcements: MonthCalendarAnnouncement[];
+  windows?: MonthCalendarWindow[];
 }) {
   const todayParts = parseIso(today);
   const [year, setYear] = useState(todayParts.year);
@@ -90,6 +113,21 @@ export function MonthCalendar({
   }, [announcements]);
 
   const cells = useMemo(() => monthCells(year, month), [year, month]);
+  const monthKey = `${year}-${String(month).padStart(2, "0")}`;
+  const expected = windows.filter((item) => item.month === monthKey);
+  // The next twelve months, with how many releases (dated or month windows) each one holds.
+  const strip = useMemo(() => {
+    const out: { key: string; year: number; month: number; count: number }[] = [];
+    for (let i = 0; i < 12; i++) {
+      const d = new Date(Date.UTC(todayParts.year, todayParts.month - 1 + i, 1));
+      const key = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+      const count =
+        games.filter((game) => game.release_date.startsWith(key)).length + windows.filter((item) => item.month === key).length;
+      out.push({ key, year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, count });
+    }
+    return out;
+  }, [games, windows, todayParts.year, todayParts.month]);
+  const monthReleases = games.filter((game) => game.release_date.startsWith(monthKey)).length;
   const markedDays = Object.entries(marks).sort(([a], [b]) => a.localeCompare(b));
   const onCurrentMonth = year === todayParts.year && month === todayParts.month;
   const selectedMarked = selected != null && Object.prototype.hasOwnProperty.call(marks, selected);
@@ -151,9 +189,50 @@ export function MonthCalendar({
           </button>
         </div>
       </div>
-      <p className="mt-3 text-sm text-white/60">
-        A game title is a release date. A labeled line is a stored announcement on the day it happened.
-      </p>
+      <div className="mt-3 flex gap-1.5 overflow-x-auto pb-1">
+        {strip.map((item) => {
+          const active = item.year === year && item.month === month;
+          return (
+            <button
+              key={item.key}
+              type="button"
+              onClick={() => {
+                setYear(item.year);
+                setMonth(item.month);
+              }}
+              className={`flex min-w-14 shrink-0 flex-col items-center rounded-md border px-2 py-1.5 text-xs transition ${
+                active ? "border-[#5ee08a] bg-[#5ee08a]/15 text-white" : "border-white/10 text-white/60 hover:border-white/30"
+              }`}
+            >
+              <span className="font-semibold">{MONTHS[item.month - 1].slice(0, 3)}</span>
+              <span className={`text-[10px] ${item.count ? "font-bold text-[#5ee08a]" : "text-white/30"}`}>
+                {item.count ? `${item.count} game${item.count === 1 ? "" : "s"}` : "—"}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      {expected.length ? (
+        <div className="mt-3 rounded-md border border-dashed border-white/15 px-3 py-2 text-sm">
+          <span className="font-mono text-[10px] tracking-[0.16em] text-white/45 uppercase">Sometime this month</span>
+          <div className="mt-1.5 flex flex-wrap gap-2">
+            {expected.map((item) => (
+              <Link
+                key={item.slug}
+                href={`/games/${item.slug}`}
+                className="flex items-center gap-2 rounded border border-white/10 py-0.5 pr-2 pl-0.5 hover:border-[#5ee08a]"
+                style={{ borderLeft: `3px solid ${item.band ? BAND_COLOR[item.band] : "rgba(255,255,255,.2)"}` }}
+              >
+                {item.cover ? <img src={item.cover} alt="" className="h-6 w-[18px] rounded-[2px] object-cover" /> : null}
+                <span className="font-semibold">{item.title}</span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      ) : null}
+      {monthReleases === 0 && expected.length === 0 ? (
+        <p className="mt-3 text-sm text-white/50">No tracked releases land on a day this month.</p>
+      ) : null}
 
       <div className="mt-4 grid grid-cols-7">
         {WEEKDAYS.map((day) => (
@@ -191,9 +270,9 @@ export function MonthCalendar({
                   showDay(cell);
                 }
               }}
-              className={`relative flex max-h-24 min-h-16 cursor-pointer flex-col border-b border-r border-white/10 p-1 text-left sm:max-h-36 sm:min-h-24 sm:p-1.5 ${
+              className={`relative flex max-h-28 min-h-16 cursor-pointer flex-col border-b border-r border-white/10 p-1 text-left transition hover:bg-white/[0.06] sm:max-h-40 sm:min-h-28 sm:p-1.5 ${
                 excited ? "z-10" : ""
-              } ${isSelected ? "ring-2 ring-inset ring-primary" : ""} ${marked ? "bg-primary/15" : "bg-card"}`}
+              } ${isSelected ? "ring-2 ring-inset ring-primary" : ""} ${marked ? "bg-primary/15" : isToday ? "bg-[#5ee08a]/[0.07]" : cell < today ? "bg-card/60" : "bg-card"}`}
             >
               {excited ? <HandCircle /> : null}
               <div className="relative z-0 flex shrink-0 items-center justify-between gap-1">
@@ -208,11 +287,17 @@ export function MonthCalendar({
                   <Link
                     key={game.slug}
                     href={`/games/${game.slug}`}
-                    title={`${game.title} · ${game.studio_name}`}
+                    title={`${game.title} · ${game.studio_name}${game.flop_risk != null && !game.locked ? ` · Flop Risk ${Math.round(game.flop_risk)}` : ""}${game.locked && game.band ? ` · Landed ${game.band}` : ""}`}
                     onClick={(event) => event.stopPropagation()}
-                    className="text-[10px] leading-tight font-medium text-white hover:text-[#5ee08a] sm:text-xs"
+                    className={`flex items-center gap-1.5 rounded-sm bg-white/[0.04] py-0.5 pr-1 text-[10px] leading-tight font-medium text-white hover:text-[#5ee08a] sm:text-xs ${
+                      cell < today ? "opacity-60" : ""
+                    }`}
+                    style={{ borderLeft: `3px solid ${game.band ? BAND_COLOR[game.band] : "rgba(255,255,255,.2)"}` }}
                   >
-                    {game.title}
+                    {game.cover ? (
+                      <img src={game.cover} alt="" loading="lazy" className="hidden h-7 w-5 shrink-0 rounded-[2px] object-cover sm:block" />
+                    ) : null}
+                    <span className="line-clamp-2 pl-1 sm:pl-0">{game.title}</span>
                   </Link>
                 ))}
                 {dayAnnouncements.map((item) => (
