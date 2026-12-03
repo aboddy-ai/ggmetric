@@ -29,6 +29,7 @@ export function summarizeForHealth(result: unknown, error?: string) {
     baselines?: Pass;
     lifecycle?: Pass & { lockFailed?: string[] };
     dossiers?: Pass;
+    sentiment?: Pass;
   };
   const problems: string[] = [];
   if (!r.fetchedItems) problems.push("No headlines were collected.");
@@ -45,6 +46,7 @@ export function summarizeForHealth(result: unknown, error?: string) {
     "Starting scores": r.baselines,
     Lifecycle: r.lifecycle,
     "Studio dossiers": r.dossiers,
+    "YouTube sentiment": r.sentiment,
   })) {
     if (pass && pass.ok === false) problems.push(`${name} failed: ${pass.error ?? "unknown error"}`);
   }
@@ -59,6 +61,7 @@ export function summarizeForHealth(result: unknown, error?: string) {
     dossiers: all.dossiers,
     studioScores: all.studioScores,
     discord: all.discord,
+    sentiment: all.sentiment,
     indexNow: all.indexNow,
     lifecycle: all.lifecycle,
   };
