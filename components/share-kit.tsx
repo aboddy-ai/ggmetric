@@ -23,19 +23,27 @@ export function ShareKit({ path, title, post }: { path: string; title: string; p
   function text(kind: Kind): string {
     const origin = window.location.origin;
     const url = `${origin}${path}`;
+    // Embeds carry campaign tags so Analytics can tell badge and forum visits apart from search.
+    const embedUrl = `${url}?utm_source=${kind}&utm_medium=embed&utm_campaign=badge`;
     const badge = `${origin}/badge/${slug}`;
     const alt = `${title} GGMetric Flop Risk`;
     if (kind === "post") return post.replaceAll("{url}", url);
     if (kind === "link") return url;
-    if (kind === "html") return `<a href="${url}"><img src="${badge}" alt="${alt}" height="20"></a>`;
-    if (kind === "markdown") return `[![${alt}](${badge})](${url})`;
-    return `[url=${url}][img]${badge}[/img][/url]`;
+    if (kind === "html") return `<a href="${embedUrl}"><img src="${badge}" alt="${alt}" height="20"></a>`;
+    if (kind === "markdown") return `[![${alt}](${badge})](${embedUrl})`;
+    return `[url=${embedUrl}][img]${badge}[/img][/url]`;
   }
 
   async function copy(kind: Kind) {
     try {
       await navigator.clipboard.writeText(text(kind));
       setNote(`${LABELS[kind]} copied`);
+      // Google Analytics event: which game people take into arguments, and how.
+      (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag?.("event", "share", {
+        method: kind,
+        content_type: "game",
+        item_id: slug,
+      });
     } catch {
       setNote("Copy failed. Select the text and copy it.");
     }
