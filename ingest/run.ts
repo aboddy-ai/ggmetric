@@ -6,7 +6,8 @@ import { runIgdbPass, type IgdbSummary } from "./igdb";
 import { runOpenCriticPass, type OpenCriticSummary } from "./opencritic";
 import { loadRelay } from "./relay";
 import { runBaselinePass, runBaselineRecheck, type BaselineSummary } from "./baseline";
-import { cancelGamesOfClosedStudios } from "./cancellations";
+import { cancelGamesOfClosedStudios, ENSURE_CANCEL_REASON, reviveGamesOfReopenedStudios } from "./cancellations";
+import { pingIndexNow } from "./indexnow";
 import { runLifecycle, type LifecycleSummary } from "./lifecycle";
 import { verifyClusters, type VerifySummary } from "./verify";
 import { proposeJudgment, skippedSources } from "./credentials";
@@ -73,6 +74,8 @@ export type IngestResult = {
   baselines?: BaselineSummary;
   rechecks?: BaselineSummary;
   cancelled?: string[];
+  revived?: string[];
+  indexNow?: number;
   lifecycle?: LifecycleSummary;
   factNotes: string[];
   factsRead: number;
@@ -256,6 +259,7 @@ export async function runIngest(options: IngestOptions = {}): Promise<IngestResu
 
     const officialBefore = await loadOfficialPredictions(client);
     await ensureIngestRuns(client);
+    await client.query(ENSURE_CANCEL_REASON);
     await client.query("BEGIN");
     try {
       const written = await writeClusters(client, clusters, catalog);
@@ -325,6 +329,11 @@ export async function runIngest(options: IngestOptions = {}): Promise<IngestResu
       } catch {
         result.cancelled = [];
       }
+      try {
+        result.revived = await reviveGamesOfReopenedStudios(client);
+      } catch {
+        result.revived = [];
+      }
       // Starting scores for open games without one (usually games IGDB just added).
       try {
         result.baselines = await runBaselinePass(client, { studios });
@@ -374,6 +383,12 @@ export async function runIngest(options: IngestOptions = {}): Promise<IngestResu
           locked: [],
           lockFailed: [],
         };
+      }
+      // Tell Bing and other IndexNow engines which pages changed, so new scores get crawled fast.
+      try {
+        result.indexNow = await pingIndexNow(client);
+      } catch {
+        result.indexNow = 0;
       }
       return result;
     } catch (error) {
