@@ -10,6 +10,8 @@ import { codeFor, dailyStates, hourlyDayState } from "./status";
 import { wikidataDate } from "./dossier";
 import { discordLine } from "./discord";
 import { sentimentReason, sentimentValue } from "./sentiment";
+import { diffLists, storeTitle } from "./gamepass";
+import { gamePassEntry } from "../lib/gamepass";
 import { buildClusters, classifyItem, classifyType, matchSubject, showcaseMatchesArticleDate, TRACKED_STUDIOS } from "./extract";
 import { applySignals, planScore } from "./objective";
 import { parseFeed } from "./rss";
@@ -815,5 +817,56 @@ describe("public sentiment", () => {
     assert.match(reason, /2,000,000 views, 4\.0% liked/);
     assert.match(reason, /13% were culture-war arguments and were left out/);
     assert.match(reason, /1,200 watching live/);
+  });
+});
+
+describe("game pass", () => {
+  const prior = (rows: [string, Partial<{ in_catalog: boolean; coming: boolean; leaving: boolean; leftBefore: boolean }>][]) =>
+    new Map(rows.map(([id, row]) => [id, { in_catalog: false, coming: false, leaving: false, leftBefore: false, ...row }]));
+  const lists = { console: ["A", "B", "R"], pc: ["B"], soon: ["N"], leaving: ["B"], recent: [] as string[] };
+  it("treats the first look as the starting point, not 600 new games", () => {
+    const changes = diffLists(lists, new Map(), true);
+    assert.deepEqual(changes.find((c) => c.storeId === "A")?.events, []);
+    assert.deepEqual(changes.find((c) => c.storeId === "N")?.events, ["announced"]);
+  });
+  it("marks adds, departures, leaving, and returns", () => {
+    const changes = diffLists(
+      lists,
+      prior([["A", { in_catalog: true }], ["B", { in_catalog: true }], ["G", { in_catalog: true }], ["R", { leftBefore: true }]]),
+      false,
+    );
+    const by = (id: string) => changes.find((c) => c.storeId === id)?.events;
+    assert.deepEqual(by("A"), []);
+    assert.deepEqual(by("B"), ["leaving"]);
+    assert.deepEqual(by("G"), ["left"]);
+    assert.deepEqual(by("R"), ["returned"]);
+    assert.deepEqual(by("N"), ["announced"]);
+    assert.deepEqual(changes.find((c) => c.storeId === "B")?.platforms, ["Console", "PC"]);
+  });
+  it("reads Microsoft's placeholder date as no date", () => {
+    const title = storeTitle({
+      ProductId: "X",
+      LocalizedProperties: [{ ProductTitle: "Game™", DeveloperName: "Dev", Images: [{ ImagePurpose: "Poster", Uri: "//img/x" }] }],
+      MarketProperties: [{ OriginalReleaseDate: "9998-12-30T00:00:00Z" }],
+    });
+    assert.equal(title?.releaseDate, null);
+    assert.equal(title?.poster, "https://img/x?w=600");
+  });
+  it("labels day-one, returning, and grading dates", () => {
+    const base = {
+      store_id: "X", title: "G", developer: null, publisher: null, poster_url: null, in_catalog: false, coming: true,
+      leaving: false, platforms: [], since: null, coming_since: null, leaving_since: null, returned: false, left_before: false,
+      slug: "g", phase: "announced", flop_risk: 30, band: "Solid", outcome_band: null, success_score: null,
+    };
+    const dayOne = gamePassEntry({ ...base, release_date: "2027-02-23" }, "2026-12-03");
+    assert.deepEqual(dayOne.tags, ["Day One"]);
+    assert.equal(dayOne.month, "2027-02");
+    assert.equal(dayOne.score.kind, "call");
+    const back = gamePassEntry(
+      { ...base, coming: false, in_catalog: true, since: "2026-12-01", returned: true, release_date: "2019-05-01", phase: "post_launch", flop_risk: null, band: null },
+      "2026-12-03",
+    );
+    assert.deepEqual(back.tags, ["Returning"]);
+    assert.deepEqual(back.score, { kind: "pending", until: null });
   });
 });
