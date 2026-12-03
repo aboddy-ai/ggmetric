@@ -10,7 +10,7 @@ import { EVENT_TYPES, type Cluster, type EventType } from "./types";
  */
 
 /** Events that can move a Flop Risk and need the most care. */
-export const HIGH_IMPACT: ReadonlySet<EventType> = new Set(["shutdown", "cancellation", "layoffs", "departure", "delay", "acquisition"]);
+export const HIGH_IMPACT: ReadonlySet<EventType> = new Set(["shutdown", "cancellation", "revival", "layoffs", "departure", "delay", "acquisition"]);
 
 export type VerifyDrop = { headline: string; type: string; studio: string; reason: string };
 export type VerifySummary = {
@@ -64,6 +64,7 @@ async function askClaude(candidates: { cluster: Cluster; studioName: string; gam
     `previews, deals, and headlines where the studio or game is only mentioned in passing. If it is a real event ` +
     `but the type is wrong, give the right type. Use "cancellation" only when a specific game itself was cancelled ` +
     `(not an event, a pre-order, or a rumor); use "shutdown" when a whole studio closes. ` +
+    `Use "revival" only when a game that was cancelled is confirmed back in development (not a rumor or a wish). ` +
     `Allowed types: ${EVENT_TYPES.join(", ")}.\n\n` +
     `Return only a JSON array, one object per item: {"i": number, "keep": boolean, "type": string or null, ` +
     `"reason": short string}. No other text.\n\n${list}`;
@@ -132,12 +133,12 @@ export async function verifyClusters(
       return;
     }
     const type = (EVENT_TYPES as readonly string[]).includes(verdict.type ?? "") ? (verdict.type as EventType) : cluster.type;
-    if (type === "cancellation" && !cluster.game) {
+    if ((type === "cancellation" || type === "revival") && !cluster.game) {
       summary.dropped.push({
         headline: cluster.headline,
         type,
         studio: cluster.studio,
-        reason: "cancellation that names no tracked game",
+        reason: `${type} that names no tracked game`,
       });
       return;
     }
