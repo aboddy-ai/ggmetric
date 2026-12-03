@@ -9,6 +9,7 @@ import { findExisting, titleKey } from "./dedupe";
 import { codeFor, dailyStates, hourlyDayState } from "./status";
 import { wikidataDate } from "./dossier";
 import { discordLine } from "./discord";
+import { sentimentReason, sentimentValue } from "./sentiment";
 import { buildClusters, classifyItem, classifyType, matchSubject, showcaseMatchesArticleDate, TRACKED_STUDIOS } from "./extract";
 import { applySignals, planScore } from "./objective";
 import { parseFeed } from "./rss";
@@ -780,5 +781,39 @@ describe("discord feed", () => {
       "https://ggmetric.com",
     );
     assert.equal(line, "**Fable**: Flop Risk 45 → **52** (Mixed) — Studio head left.\n<https://ggmetric.com/games/fable/snapshots/2026-12-04>");
+  });
+});
+
+describe("public sentiment", () => {
+  const video = (views: number, likes: number) => ({ id: "aaaaaaaaaaa", views, likes, comments: 0 });
+  it("reads a well-liked trailer with happy comments as low risk, pulled toward neutral", () => {
+    const value = sentimentValue({
+      videos: [video(1_000_000, 50_000)],
+      verdict: { positive: 30, negative: 5, neutral: 5, cultureWar: 10, summary: "" },
+      twitchViewers: null,
+    });
+    assert.ok(value != null && value < 3 && value > 0.5, `got ${value}`);
+  });
+  it("ignores culture-war comments and treats a cold trailer as higher risk", () => {
+    const value = sentimentValue({
+      videos: [video(500_000, 4_000)],
+      verdict: { positive: 2, negative: 15, neutral: 3, cultureWar: 40, summary: "" },
+      twitchViewers: 0,
+    });
+    assert.ok(value != null && value > 6.5, `got ${value}`);
+  });
+  it("needs real views to say anything", () => {
+    assert.equal(sentimentValue({ videos: [video(200, 20)], verdict: null, twitchViewers: null }), null);
+  });
+  it("explains itself, including what was left out", () => {
+    const reason = sentimentReason({
+      videos: [video(2_000_000, 80_000)],
+      verdict: { positive: 20, negative: 10, neutral: 5, cultureWar: 5, summary: "" },
+      twitchViewers: 1200,
+      value: 3.1,
+    });
+    assert.match(reason, /2,000,000 views, 4\.0% liked/);
+    assert.match(reason, /13% were culture-war arguments and were left out/);
+    assert.match(reason, /1,200 watching live/);
   });
 });
