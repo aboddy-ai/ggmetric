@@ -20,9 +20,10 @@ import { citationLine } from "@/lib/citation";
 import { isUpcomingLaunch } from "@/lib/highlights";
 import { highlightOutletAllowed } from "@/lib/outlets";
 import { addMonths, bandsOff, bandsOffLabel, formatLongUtc, formatNumber, formatPrecision, gameAnswer, isLaunchDayCall, snapshotKindLabel } from "@/lib/format";
-import { gameArt } from "@/lib/artwork";
 import { getCancellationReason, getGamePage, getGameVideos, getSuccessBreakdown } from "@/lib/queries";
 import { TrailerStrip } from "@/components/trailer-strip";
+import { GameFaq } from "@/components/game-faq";
+import { ShareKit } from "@/components/share-kit";
 import { SuccessBreakdown } from "@/components/success-breakdown";
 import { listStoreLinks, listViewerCounts } from "@/lib/site-pages";
 import { assessGame, confidenceRange } from "@/lib/red-flags";
@@ -30,6 +31,7 @@ import { bandFromFlopRisk } from "@/lib/scoring";
 import { LEGACY_GAME_SLUGS, snapshotKeyById } from "@/lib/snapshot-link";
 import { buildScoreTimeline } from "@/lib/score-timeline";
 import {
+  gameFaq,
   confirmedGameHighlights,
   gameIsIndexable,
   gameStructuredData,
@@ -83,7 +85,8 @@ export async function generateMetadata({
       ),
       sources: uniqueSourceCount(data.sourceGroups),
     }),
-    image: gameArt(data.game.slug)?.cover ?? null,
+    // The score card (opengraph-image) is what shows when a link is pasted into an argument.
+    image: `/games/${data.game.slug}/opengraph-image`,
   });
 }
 
@@ -163,6 +166,43 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
     outcome: lock?.band ?? null,
     lockLabel,
   });
+  const signalNames = { ...data.usedVersion?.weights.signalMeta, ...data.latestVersion?.weights.signalMeta } as Record<
+    string,
+    { name: string } | undefined
+  >;
+  const topRisks = data.signals
+    .filter((signal) => signal.value != null && signal.value >= 6)
+    .sort((a, b) => (b.value ?? 0) - (a.value ?? 0))
+    .slice(0, 2)
+    .map((signal) => signalNames[signal.signal]?.name)
+    .filter((name): name is string => Boolean(name));
+  const released = game.release_date != null && game.release_date.slice(0, 10) <= today;
+  const faq = gameFaq({
+    title: game.title,
+    answer,
+    cancelled: isCancelledPhase(game.phase),
+    cancelReason: cancelReason?.headline ?? null,
+    flopRisk: closed ? (prediction?.flop_risk ?? null) : shownRisk,
+    band: shownBand,
+    closed,
+    outcome: lock?.band ?? null,
+    topRisks,
+    released,
+    releaseLabel: game.release_date ? formatPrecision(game.release_date, "day") : null,
+    releaseWindow: game.release_window,
+    asOf: formatPrecision(today, "day"),
+    studioName: game.studio_name,
+    publisherName: game.publisher_name,
+    platforms: game.platforms,
+  });
+  const sharePost =
+    shownRisk == null || !shownBand
+      ? `${game.title} on GGMetric: score history, studio record, and news. {url}`
+      : isCancelledPhase(game.phase)
+        ? `${game.title} is cancelled. GGMetric's last Flop Risk was ${shownRisk} (${shownBand}). Full record: {url}`
+        : closed && lock?.band
+          ? `${game.title} closed as ${lock.band}. GGMetric called ${prediction?.band ?? "it"} at Flop Risk ${prediction?.flop_risk ?? shownRisk}. Receipts: {url}`
+          : `${game.title}: GGMetric Flop Risk ${shownRisk}/100 (${shownBand}) as of ${formatPrecision(today, "day")}.${topRisks.length ? ` Biggest risks: ${topRisks.join(", ")}.` : ""} Why: {url}`;
   const snapshotKeys = snapshotKeyById(
     data.snapshots.map((snapshot) => ({ id: snapshot.id, createdAt: snapshot.created_at })),
   );
@@ -453,6 +493,10 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
         )}
       </section>
 
+      <GameFaq items={faq} />
+
+      <ShareKit path={`/games/${game.slug}`} title={game.title} post={sharePost} />
+
       <EverywhereHub buy={storeLinks} viewers={viewerCounts} />
     </div>
   );
@@ -484,6 +528,7 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
           today,
           flopRisk: reading?.flop_risk ?? null,
           successScore: reading?.success_score ?? null,
+          faq,
         })}
       />
       <p className="mb-4 text-xs text-muted-foreground">
