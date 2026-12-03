@@ -68,14 +68,15 @@ export default async function AwardPeriodPage({ params }: { params: Promise<{ pe
         </h1>
         <p className="mt-3 text-base leading-7 text-white/85">{writeUp(period)}</p>
       </header>
-      <AwardSpot kind="flop" winner={period.biggestFlop} cancelled={cancelled} />
-      <AwardSpot kind="safe" winner={period.safestBet} cancelled={cancelled} />
+      <AwardSpot kind="flop" winner={period.biggestFlop} cancelled={cancelled} periodKey={period.period.key} />
+      <AwardSpot kind="safe" winner={period.safestBet} cancelled={cancelled} periodKey={period.period.key} />
       <section className="text-sm leading-6 text-muted-foreground">
         <h2 className="text-lg font-bold text-white">How These Are Picked</h2>
         <p className="mt-1">
-          Safest Bet is the lowest launch-day Flop Risk among games that launched in the period. Biggest Flop is the
-          widest miss between the call and the outcome among games whose outcome locked in the period. Winners freeze
-          when the period ends and never change.{" "}
+          Only games released in the period whose final score (90 days after release) also landed in the period can
+          win. Biggest Flop goes to the worst finish among those that ended Mixed or Flop, then the biggest miss on
+          the call. Safest Bet goes to the lowest launch-day Flop Risk among those that ended Hit or Solid. Winners
+          freeze when the period ends and never change.{" "}
           <Link href="/awards" className="text-[#5ee08a] hover:underline">See the open awards</Link>.
         </p>
       </section>
