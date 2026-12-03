@@ -21,7 +21,8 @@ import { citationLine } from "@/lib/citation";
 import { isUpcomingLaunch } from "@/lib/highlights";
 import { highlightOutletAllowed } from "@/lib/outlets";
 import { bandsOff, bandsOffLabel, formatLongUtc, formatNumber, formatPrecision, gameAnswer, isLaunchDayCall, snapshotKindLabel } from "@/lib/format";
-import { getCancellationReason, getGamePage, getGameVideos, getSuccessBreakdown } from "@/lib/queries";
+import { getCancellationReason, getGamePage, getGameTrivia, getGameVideos, getSuccessBreakdown } from "@/lib/queries";
+import { gameTrivia } from "@/lib/game-trivia";
 import { TrailerStrip } from "@/components/trailer-strip";
 import { GameFaq } from "@/components/game-faq";
 import { ShareKit } from "@/components/share-kit";
@@ -223,6 +224,43 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
     .map((signal) => signalNames[signal.signal]?.name)
     .filter((name): name is string => Boolean(name));
   const released = game.release_date != null && game.release_date.slice(0, 10) <= today;
+  const triviaFacts = await getGameTrivia(game.id).catch(() => null);
+  const topSignal = data.signals
+    .filter((signal) => signal.value != null)
+    .sort((a, b) => (b.value ?? 0) - (a.value ?? 0))[0];
+  const delayEvents = data.events
+    .filter((event) => event.type === "delay" && event.game_slug === game.slug && event.status === "confirmed")
+    .sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
+  const trivia = triviaFacts
+    ? gameTrivia({
+        title: game.title,
+        studioName: game.studio_name,
+        stage,
+        today,
+        flopRisk: shownRisk,
+        band: shownBand,
+        devStart: game.dev_start,
+        releaseDate: releaseDay,
+        delays: { count: delayEvents.length, latest: delayEvents[0]?.headline ?? null },
+        directors: [...new Set(data.roles.filter((role) => /director/i.test(role.title)).map((role) => role.person_name))],
+        topRisk: topSignal
+          ? { name: signalNames[topSignal.signal]?.name ?? topSignal.signal, value: topSignal.value ?? 0, reason: topSignal.reason }
+          : null,
+        rank: data.rank ? { rank: data.rank.risk_rank, of: data.rank.scored_count } : null,
+        studio: {
+          founded: triviaFacts.founded,
+          location: triviaFacts.location ?? game.studio_location,
+          graded: triviaFacts.graded,
+          last: triviaFacts.last,
+        },
+        services: { gamePass: triviaFacts.gamePass, psPlus: triviaFacts.psPlus },
+        critic: critic?.value ?? null,
+        players: steam ? { value: steam.pct, from: "Steam" } : players && players.count >= 10 ? { value: players.value, from: "IGDB" } : null,
+        steamPeak,
+        read: read?.band ?? null,
+        lockLabel,
+      })
+    : [];
   const faq = gameFaq({
     title: game.title,
     answer,
@@ -234,6 +272,7 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
     outcome: lock?.band ?? null,
     topRisks,
     released,
+    trivia,
     landing: stage === "landing" ? { band: read?.band ?? null, basis: read?.basis ?? null, callBand: callView?.band ?? null, lockLabel } : null,
     releaseLabel: game.release_date ? formatPrecision(game.release_date, "day") : null,
     releaseWindow: game.release_window,
