@@ -1,5 +1,12 @@
 import type { QueryResult, QueryResultRow } from "pg";
-import { bandFromSuccess, SUCCESS_WEIGHTS, WEIGHT_VERSIONS, type SuccessKey } from "../lib/scoring";
+import {
+  bandFromSuccess,
+  CURRENT_WEIGHT_VERSION,
+  LOCK_AFTER_DAYS,
+  SUCCESS_WEIGHTS,
+  WEIGHT_VERSIONS,
+  type SuccessKey,
+} from "../lib/scoring";
 import { normalize } from "./text";
 
 /**
@@ -17,7 +24,7 @@ type Db = {
 };
 
 const DAY = 86_400_000;
-export const LOCK_DAYS = 180;
+export const LOCK_DAYS = LOCK_AFTER_DAYS;
 /** Retaining this share of the launch peak scores 100 for Player Retention. */
 const RETENTION_FULL_MARKS = 0.5;
 const MAX_LOCKS_PER_RUN = 3;
@@ -313,6 +320,8 @@ async function lockGames(db: Db, today: string, summary: LifecycleSummary) {
     await db.query<{ id: string; slug: string; title: string; release_date: string; studio_id: string }>(
       `SELECT g.id, g.slug, g.title, g.release_date::text, g.studio_id FROM games g
        WHERE g.phase = 'post_launch' AND g.release_date IS NOT NULL AND g.release_date <= $1::date - ${LOCK_DAYS}
+         -- Back-catalog games wait two days after they're added, so the hourly Steam job can fetch their reviews first.
+         AND (g.catalog_added_at IS NULL OR g.catalog_added_at < now() - interval '2 days')
          AND NOT EXISTS (SELECT 1 FROM score_snapshots s WHERE s.game_id = g.id AND s.kind = 'lock')
        ORDER BY g.release_date LIMIT ${MAX_LOCKS_PER_RUN}`,
       [today],
@@ -330,8 +339,9 @@ async function lockGames(db: Db, today: string, summary: LifecycleSummary) {
       ).rows[0];
       const metric = async (name: string) =>
         (
-          await db.query<{ value: string; as_of: string | null }>(
-            `SELECT value::text, as_of::text FROM metrics WHERE game_id = $1 AND metric = $2 ORDER BY as_of DESC NULLS LAST LIMIT 1`,
+          await db.query<{ value: string; as_of: string | null; outlet: string | null }>(
+            `SELECT m.value::text, m.as_of::text, src.outlet FROM metrics m LEFT JOIN sources src ON src.id = m.source_id
+             WHERE m.game_id = $1 AND m.metric = $2 ORDER BY m.as_of DESC NULLS LAST LIMIT 1`,
             [game.id, name],
           )
         ).rows[0];
@@ -340,7 +350,7 @@ async function lockGames(db: Db, today: string, summary: LifecycleSummary) {
       const critic = await metric("critic_avg");
       if (critic) {
         components.critic_reception = Math.min(100, Number(critic.value));
-        reasons.critic_reception = { reason: `OpenCritic average ${critic.value}.`, basis: "measured" };
+        reasons.critic_reception = { reason: `Critic average ${critic.value} (${critic.outlet ?? "OpenCritic"}).`, basis: "measured" };
       }
       const owners = await metric("owner_review_pct");
       if (owners) {
@@ -421,7 +431,7 @@ async function lockGames(db: Db, today: string, summary: LifecycleSummary) {
       const snap = await db.query<{ id: string }>(
         `INSERT INTO score_snapshots (game_id, kind, flop_risk, success_score, band, change_note, is_official_prediction, weight_version_id)
          VALUES ($1, 'lock', $2, $3, $4, $5, false, $6) RETURNING id`,
-        [game.id, call?.flop_risk ?? null, graded?.score ?? null, outcome, note, call?.weight_version_id ?? "v1"],
+        [game.id, call?.flop_risk ?? null, graded?.score ?? null, outcome, note, call?.weight_version_id ?? CURRENT_WEIGHT_VERSION],
       );
       for (const [k, v] of Object.entries(reasons)) {
         const value = components[k as SuccessKey];
