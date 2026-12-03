@@ -182,7 +182,9 @@ export default async function MethodologyPage() {
         </p>
         <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
           Cancelled games keep their score history. A game is marked cancelled when its studio closes before release or
-          when confirmed news reports the cancellation, and its page links to that news.
+          when confirmed news reports the cancellation, and its page links to that news. Cancelled games leave the open
+          lists (Biggest Open Risk, Safest Open Bet, the watch list). If confirmed news says the game is back in
+          development, or its studio reopens, it returns to those lists on the next run.
         </p>
       </section>
 
