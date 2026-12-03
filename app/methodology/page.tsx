@@ -86,7 +86,7 @@ export default async function MethodologyPage() {
         <h1 className="text-4xl font-extrabold tracking-tight">Methodology</h1>
         <p className="mt-2 max-w-3xl text-white/65">
           Every game gets a Flop Risk from 0 to 100: eight signals, each scored 0–10, times their weights. Lower is safer.
-          The AI fills in the signals from sourced news; the math and the rules below decide the number.
+          We score the signals from sourced news, and the math and rules below decide the number.
         </p>
         <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <Tile value="8" label="Signals" note="Weighted, 0–10 each" />
@@ -185,7 +185,7 @@ export default async function MethodologyPage() {
       <section id="signals">
         <SectionTitle kicker={weights.title}>The Eight Signals</SectionTitle>
         <p className="mt-1 max-w-3xl text-sm text-white/60">
-          Objective signals move by fixed formulas when confirmed news lands. Judgment signals are the AI&apos;s read of
+          Objective signals move by fixed formulas when confirmed news lands. Judgment signals are our read of
           the news and can move at most 2 points per update. Public Sentiment is measured and weighted lowest.
         </p>
         <ul className="mt-4 flex flex-col gap-2">
@@ -291,7 +291,7 @@ export default async function MethodologyPage() {
           <Panel title="How Public Sentiment Is Measured">
             <p>
               Every 3 days: views and likes on each open game&apos;s official trailers, and the top YouTube comments.
-              Claude sorts each comment as positive or negative about the game, neutral, or a culture-war argument that
+              We sort each comment as positive or negative about the game, neutral, or a culture-war argument that
               isn&apos;t about the game. Culture-war comments are left out. Live Twitch viewers are kept as context.
             </p>
             <p className="mt-2">
