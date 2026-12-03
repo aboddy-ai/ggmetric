@@ -1,5 +1,6 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { Client, Pool, types } from "pg";
+import { voiceRows } from "./voice";
 
 types.setTypeParser(1082, (value) => value);
 types.setTypeParser(1114, (value) => value);
@@ -40,11 +41,11 @@ export async function query<T extends Record<string, unknown>>(
     await client.connect();
     try {
       const result = await client.query(text, params);
-      return result.rows as T[];
+      return voiceRows(result.rows as T[]);
     } finally {
       await client.end();
     }
   }
   const result = await localPool().query(text, params);
-  return result.rows as T[];
+  return voiceRows(result.rows as T[]);
 }
