@@ -2990,10 +2990,33 @@ export function hasCuratedArt(slug: string): boolean {
   return slug in GAME_ART;
 }
 
-export function gameArt(slug: string): GameArtSet | null {
+function ownArt(slug: string): GameArtSet | null {
   const shots = shotStore.__GG_SHOTS?.[slug] ?? [];
   const curated = GAME_ART[slug];
   if (curated) return curated.shots.length || !shots.length ? curated : { ...curated, shots };
   const cover = coverStore.__GG_COVERS?.[slug];
   return cover ? { cover, hero: cover, shots } : null;
+}
+
+/**
+ * The base game a DLC, expansion or edition belongs to, by slug: "ghost-of-yotei-echoes-of-sekigahara" belongs to
+ * "ghost-of-yotei". The longest matching slug wins; a parent must be at least two words or eight letters, so short
+ * titles don't swallow unrelated games.
+ */
+export function parentArtSlug(slug: string, known: Iterable<string>): string | null {
+  let best: string | null = null;
+  for (const candidate of known) {
+    if (candidate === slug || !slug.startsWith(`${candidate}-`)) continue;
+    if (!candidate.includes("-") && candidate.length < 8) continue;
+    if (!best || candidate.length > best.length) best = candidate;
+  }
+  return best;
+}
+
+/** A game's own art, or its base game's art until IGDB has a cover for it. */
+export function gameArt(slug: string): GameArtSet | null {
+  const own = ownArt(slug);
+  if (own) return own;
+  const parent = parentArtSlug(slug, [...Object.keys(GAME_ART), ...Object.keys(coverStore.__GG_COVERS ?? {})]);
+  return parent ? ownArt(parent) : null;
 }
