@@ -1017,10 +1017,11 @@ export async function loadHeroFacts(): Promise<HeroFacts> {
          LIMIT 1
        ) pred ON true
        LEFT JOIN LATERAL (
+         -- Our call: the official prediction made in the 90 days before release (a launch-day call if none).
          SELECT flop_risk FROM score_snapshots
-         WHERE game_id = g.id AND kind = 'launch'
-           AND (g.release_date IS NULL OR created_at >= g.release_date - 45)
-         ORDER BY created_at
+         WHERE game_id = g.id AND is_official_prediction AND flop_risk IS NOT NULL
+           AND (g.release_date IS NULL OR created_at >= g.release_date - 90)
+         ORDER BY (g.release_date IS NULL OR created_at < g.release_date + 1) DESC, created_at DESC
          LIMIT 1
        ) launch ON true
        LEFT JOIN LATERAL (
@@ -1234,10 +1235,10 @@ async function loadAwardGames(): Promise<{ games: AwardGame[]; rows: AwardRow[] 
      JOIN studios s ON s.id = g.studio_id
      JOIN LATERAL (
        SELECT flop_risk, created_at FROM score_snapshots
-       WHERE game_id = g.id AND kind = 'launch'
-         -- A "launch" call saved months before release (case-file import) is not the launch-day call.
-         AND (g.release_date IS NULL OR created_at >= g.release_date - 45)
-       ORDER BY created_at
+       WHERE game_id = g.id AND is_official_prediction AND flop_risk IS NOT NULL
+         -- Our call: made in the 90 days before release. A launch-day call stands in when there was none.
+         AND (g.release_date IS NULL OR created_at >= g.release_date - 90)
+       ORDER BY (g.release_date IS NULL OR created_at < g.release_date + 1) DESC, created_at DESC
        LIMIT 1
      ) launch ON true
      LEFT JOIN LATERAL (
