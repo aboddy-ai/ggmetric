@@ -77,6 +77,9 @@ export default async function HomePage() {
     today,
   );
   const record = splitRankings(games);
+  const byRisk = [...open].sort((x, y) => (y.flop_risk ?? 0) - (x.flop_risk ?? 0) || x.title.localeCompare(y.title));
+  const riskiest = byRisk.slice(0, 12);
+  const safest = [...byRisk].reverse().slice(0, 12);
   const matchRate = bandMatchRate(record.calledIt.length, record.graded.length);
   const slides = buildHeroSlides(facts, today);
   const highlights = selectHighlights(facts.events, today);
@@ -88,8 +91,8 @@ export default async function HomePage() {
     }),
   );
   const [rankedWash, openWash] = await Promise.all([
-    sectionWash(scored[0]?.slug),
-    sectionWash(open[0]?.slug),
+    sectionWash(riskiest[0]?.slug),
+    sectionWash(safest[0]?.slug),
   ]);
 
   if (studios.length === 0 && games.length === 0 && heroSlides.length === 0) {
@@ -115,13 +118,18 @@ export default async function HomePage() {
 
       <section data-home-band="prelaunch" className="relative left-1/2 w-[100vw] max-w-[100vw] -translate-x-1/2 bg-[#141414] py-8">
         <div className="mx-auto w-full max-w-7xl px-4">
-        <h2 className="text-2xl font-extrabold tracking-tight">Pre-launch calls</h2>
-        <p className="mt-1 mb-3 text-sm text-muted-foreground">Countdown to the stored release date.</p>
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <h2 className="text-2xl font-extrabold tracking-tight">Coming Up</h2>
+          <Link href="/calendar" className="text-sm font-semibold text-[#5ee08a] hover:underline">
+            Full calendar →
+          </Link>
+        </div>
+        <p className="mt-1 mb-3 text-sm text-muted-foreground">The next games out, with the call we&apos;re making before launch.</p>
         {calls.length === 0 ? (
           <p className="text-sm text-muted-foreground">No open game has a release date still ahead.</p>
         ) : (
           <div className="grid gap-3 lg:grid-cols-3">
-            {calls.map((game) => (
+            {calls.slice(0, 3).map((game) => (
               <Link
                 key={game.slug}
                 href={`/games/${game.slug}`}
@@ -157,7 +165,7 @@ export default async function HomePage() {
 
       <section>
         <div className="flex flex-wrap items-baseline gap-3">
-          <h2 className="text-2xl font-extrabold tracking-tight">Track record</h2>
+          <h2 className="text-2xl font-extrabold tracking-tight">Our Track Record</h2>
           <span className="text-xs font-semibold tracking-[0.14em] text-white/50 uppercase">Hindsight</span>
         </div>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-white/80">
@@ -166,16 +174,16 @@ export default async function HomePage() {
             : `${record.calledIt.length} of ${record.graded.length} graded games landed on the call band${matchRate ? `, a band-match rate of ${matchRate}` : ""}. ${record.misses.length} landed worse. ${record.better.length} landed better.`}
         </p>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-white/60">
-          Locked results are hindsight, scored from case files after the fact. They are not pre-launch calls.
+          Most graded games so far are hindsight, scored from case files after they shipped. Calls made before launch are the real test.
         </p>
         <p className="mt-3">
-          <Link href="/track-record" className="text-sm font-semibold text-[#5ee08a] hover:underline">
-            Full track record
+          <Link href="/receipts" className="text-sm font-semibold text-[#5ee08a] hover:underline">
+            See the receipts →
           </Link>
         </p>
       </section>
 
-      <Shelf id="studios" title="Studios" note="The case-file studios on this scoreboard.">
+      <Shelf id="studios" title="Studios" note="The studios we track, with their latest games.">
         {studios.length === 0 ? (
           <p className="text-sm text-muted-foreground">No studios are in the database yet.</p>
         ) : (
@@ -225,27 +233,39 @@ export default async function HomePage() {
 
       <CoverBand
         id="ranked"
-        title="Ranked by Flop Risk"
-        note="Highest risk first. Open games show the latest read. Lower is safer."
+        title="Biggest Open Risks"
+        note="Games still in development, highest Flop Risk first. Lower is safer."
         cover={rankedWash.cover}
         wash={rankedWash.wash}
       >
-        {scored.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No scored games are in the database yet.</p>
+        {riskiest.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No open game has a Flop Risk yet.</p>
         ) : (
-          <GameRow games={scored} ranked />
+          <>
+            <GameRow games={riskiest} ranked />
+            <p className="mt-3">
+              <Link href="/rankings" className="text-sm font-semibold text-[#5ee08a] hover:underline">
+                Full rankings →
+              </Link>
+            </p>
+          </>
         )}
       </CoverBand>
 
       <Shelf
-        title="Major highlights"
+        title="Major Highlights"
         note="Layoffs, leads leaving, delays, restarts, live-service pivots, acquisitions, sales, closures, and launches. Newest first."
       >
+        <p className="-mt-1 mb-3">
+          <Link href="/highlights" className="text-sm font-semibold text-[#5ee08a] hover:underline">
+            All highlights →
+          </Link>
+        </p>
         {highlights.length === 0 ? (
           <p className="text-sm text-muted-foreground">No major highlights are on file yet.</p>
         ) : (
           <ArrowSlider label="highlights">
-            {highlights.map((item) => {
+            {highlights.slice(0, 10).map((item) => {
               const scoredGame = item.gameSlug ? games.find((game) => game.slug === item.gameSlug) : null;
               return (
               <Link
@@ -290,19 +310,12 @@ export default async function HomePage() {
 
       <CoverBand
         id="open"
-        title="Still open"
-        note="Latest Flop Risk. The outcome is not locked."
+        title="Safest Bets"
+        note="Games still in development, lowest Flop Risk first."
         cover={openWash.cover}
         wash={openWash.wash}
       >
-        <p className="mb-3 text-sm leading-6 text-white/85">
-          Release dates are on the{" "}
-          <Link href="/calendar" className="font-semibold text-[#5ee08a] hover:underline">
-            calendar
-          </Link>
-          .
-        </p>
-        {open.length ? <GameRow games={open} /> : <p className="text-sm text-muted-foreground">No scored game is still open.</p>}
+        {safest.length ? <GameRow games={safest} ranked /> : <p className="text-sm text-muted-foreground">No scored game is still open.</p>}
       </CoverBand>
 
       {unscored.length ? (
