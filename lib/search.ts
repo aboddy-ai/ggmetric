@@ -82,6 +82,8 @@ export function gameFaq(input: {
   released: boolean;
   /** Out and inside the grading window: the early read and our call. */
   landing?: { band: string | null; basis: string | null; callBand: string | null; lockLabel: string | null } | null;
+  /** Fact and fun questions from lib/game-trivia, placed after the two headline questions. */
+  trivia?: FaqItem[];
   releaseLabel: string | null;
   releaseWindow: string | null;
   asOf: string;
@@ -127,7 +129,8 @@ export function gameFaq(input: {
   return [
     { q: releasedNow ? (input.closed ? `Was ${t} good?` : `Is ${t} good?`) : `Is ${t} going to be good?`, a: input.answer },
     { q: releasedNow ? `Did ${t} flop?` : `Is ${t} going to flop?`, a: flop },
-    { q: `When does ${t} come out?`, a: when },
+    ...(input.trivia ?? []),
+    { q: releasedNow ? `When did ${t} come out?` : `When does ${t} come out?`, a: when },
     { q: `Has ${t} been cancelled?`, a: cancelled },
     { q: `Who is making ${t}?`, a: maker },
   ];
