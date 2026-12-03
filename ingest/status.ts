@@ -19,7 +19,7 @@ export function codeFor(problem: string): StatusCode {
   if (/steam|comet|game pass|playstation plus/i.test(problem)) return "COMET";
   if (/igdb|dossier/i.test(problem)) return "DRIFT";
   if (/claude|starting scores/i.test(problem)) return "ECHO";
-  if (/lifecycle|opencritic/i.test(problem)) return "FORGE";
+  if (/lifecycle|opencritic|reception/i.test(problem)) return "FORGE";
   if (/database/i.test(problem)) return "GATE";
   return "ATLAS";
 }
