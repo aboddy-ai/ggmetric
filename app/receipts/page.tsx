@@ -3,28 +3,57 @@ import Link from "next/link";
 import { JsonLd } from "@/components/json-ld";
 import { ScoreRing } from "@/components/score-ring";
 import { bandsOff, bandsOffLabel, formatLongUtc, formatPrecision } from "@/lib/format";
-import { crumbGraph, pageMeta, siteOrigin } from "@/lib/search";
+import { listGames } from "@/lib/queries";
+import { bandMatchRate, splitRankings } from "@/lib/rankings";
+import { crumbGraph, datasetStructuredData, pageMeta, siteOrigin } from "@/lib/search";
 import { listLiveCalls, listScoreMoves } from "@/lib/seo-queries";
+import { listUnscoredLocked } from "@/lib/site-pages";
 
 export const dynamic = "force-dynamic";
 
 const DESCRIPTION =
-  "GGMetric's dated calls: every score move with the news behind it, and every game graded against the call made before it shipped.";
+  "GGMetric's track record: the band-match rate, every call made before launch, every graded game, and every big score move with the news behind it.";
 
 export const metadata: Metadata = pageMeta({
-  title: "Receipts: Every GGMetric Call, Dated · GGMetric",
+  title: "Receipts: Every GGMetric Call, Dated and Graded · GGMetric",
   description: DESCRIPTION,
   path: "/receipts",
 });
 
-export default async function ReceiptsPage() {
-  const [calls, moves] = await Promise.all([
+const BAND_COLOR: Record<string, string> = { Hit: "var(--hit)", Solid: "var(--solid)", Mixed: "var(--mixed)", Flop: "var(--flop)" };
+
+const FILTERS = [
+  { key: "all", label: "All" },
+  { key: "called", label: "Called It" },
+  { key: "missed", label: "Biggest Misses" },
+  { key: "better", label: "Landed Better" },
+] as const;
+
+type FilterKey = (typeof FILTERS)[number]["key"];
+
+export default async function ReceiptsPage({ searchParams }: { searchParams: Promise<{ show?: string }> }) {
+  const { show } = await searchParams;
+  const filter: FilterKey = FILTERS.some((item) => item.key === show) ? (show as FilterKey) : "all";
+  const [games, unscored, calls, moves] = await Promise.all([
+    listGames(),
+    listUnscoredLocked(),
     listLiveCalls().catch(() => []),
     listScoreMoves({ days: 90, minDelta: 5, limit: 40 }).catch(() => []),
   ]);
+  const split = splitRankings(games);
+  const total = split.graded.length;
+  const rate = bandMatchRate(split.calledIt.length, total);
+  const liveSlugs = new Set(calls.map((call) => call.slug));
+  const liveGraded = split.graded.filter((game) => liveSlugs.has(game.slug)).length;
+  const parts = [
+    { key: "called", label: "Called it", n: split.calledIt.length, color: "#3bd671" },
+    { key: "better", label: "Landed better", n: split.better.length, color: "#5aa9ff" },
+    { key: "missed", label: "Landed worse", n: split.misses.length, color: "#ff5c5c" },
+  ];
+  const list = filter === "called" ? split.calledIt : filter === "missed" ? split.misses : filter === "better" ? split.better : split.graded;
   const ups = moves.filter((move) => (move.delta ?? 0) > 0).length;
   const downs = moves.filter((move) => (move.delta ?? 0) < 0).length;
-  const matched = calls.filter((call) => bandsOff(call.calledBand, call.outcome) === 0).length;
+
   return (
     <article className="mx-auto flex max-w-3xl flex-col gap-8">
       <JsonLd
@@ -33,32 +62,84 @@ export default async function ReceiptsPage() {
           { name: "Receipts", path: "/receipts" },
         ])}
       />
-      <header className="flex items-end justify-between gap-4">
-        <h1 className="text-4xl font-extrabold tracking-tight">Receipts</h1>
-        <Link href="/feed.xml" className="text-sm font-semibold text-[#5ee08a] hover:underline">
-          RSS feed →
-        </Link>
+      <JsonLd
+        data={datasetStructuredData({
+          origin: siteOrigin(),
+          name: "GGMetric track record",
+          description: DESCRIPTION,
+          path: "/receipts",
+          variables: ["Flop Risk", "Call band", "Outcome band", "Bands off"],
+        })}
+      />
+      <header>
+        <div className="flex items-end justify-between gap-4">
+          <div>
+            <p className="font-mono text-[11px] tracking-[0.16em] text-[#5ee08a] uppercase">Track record</p>
+            <h1 className="text-4xl font-extrabold tracking-tight">Receipts</h1>
+          </div>
+          <Link href="/feed.xml" className="text-sm font-semibold text-[#5ee08a] hover:underline">
+            RSS feed →
+          </Link>
+        </div>
+        <p className="mt-2 text-base leading-7 text-white/75">
+          Every score has a date, a permanent link, and the news that moved it. We never edit a score after the fact; a
+          correction is a new entry. Misses stay right next to the hits.
+        </p>
       </header>
-      <p className="-mt-4 text-base leading-7 text-white/85">
-        Every score has a date, a permanent link, and the news that moved it. Scores are never edited after the fact;
-        a correction is a new entry. Misses stay next to the hits.
-      </p>
 
-      <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Tile label="Called before launch" value={calls.length} color="#5ee08a" />
-        <Tile label="Landed on the call" value={matched} color="#3bd671" />
-        <Tile label="Big jumps, 90 days" value={ups} color="#ff5c5c" />
-        <Tile label="Big drops, 90 days" value={downs} color="#5aa9ff" />
+      <section id="scorecard" className="rounded-lg border border-white/10 px-5 py-5">
+        {total === 0 ? (
+          <p className="text-base text-white/80">No locked game has both a launch-day call and an outcome yet.</p>
+        ) : (
+          <>
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <div className="text-5xl font-extrabold tabular-nums text-[#3bd671]">{rate}</div>
+                <div className="mt-1 text-sm text-white/60">band-match rate across {total} graded games</div>
+              </div>
+              <div className="text-right text-sm text-white/60">
+                <div>
+                  <span className="font-bold text-white">{calls.length}</span> called before launch
+                </div>
+                <div>
+                  <span className="font-bold text-white">{total - liveGraded}</span> graded in hindsight
+                </div>
+              </div>
+            </div>
+            <div className="mt-4 flex h-4 overflow-hidden rounded-full bg-white/10">
+              {parts.map((part) =>
+                part.n ? (
+                  <span key={part.label} title={`${part.label}: ${part.n}`} style={{ width: `${(part.n / total) * 100}%`, background: part.color }} />
+                ) : null,
+              )}
+            </div>
+            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+              {parts.map((part) => (
+                <Link key={part.label} href={`/receipts?show=${part.key}#graded`} className="flex items-center gap-1.5 hover:underline">
+                  <span className="inline-block size-2.5 rounded-sm" style={{ background: part.color }} />
+                  <span className="text-white/80">{part.label}</span>
+                  <span className="font-bold tabular-nums" style={{ color: part.color }}>
+                    {part.n}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </>
+        )}
+        <p className="mt-4 border-t border-white/10 pt-3 text-xs leading-5 text-white/50">
+          Hindsight grades were scored from case files after the game shipped. Calls made before launch are the real test.
+          Games are graded 90 days after release.
+        </p>
       </section>
 
-      <section className="rounded-lg border border-white/10">
+      <section id="called-before-launch" className="rounded-lg border border-white/10">
         <div className="flex items-baseline justify-between border-b border-white/10 px-5 py-3">
           <h2 className="text-lg font-extrabold tracking-tight">Called Before Launch</h2>
           <span className="text-sm text-white/50">No hindsight</span>
         </div>
         {calls.length === 0 ? (
           <p className="px-5 py-4 text-sm text-white/60">
-            No game called before launch has locked yet. The first ones lock 90 days after release.
+            No game we called before launch has been graded yet. The first ones are graded 90 days after release.
           </p>
         ) : (
           <ul className="divide-y divide-white/10">
@@ -90,10 +171,98 @@ export default async function ReceiptsPage() {
         )}
       </section>
 
-      <section className="rounded-lg border border-white/10">
-        <div className="flex items-baseline justify-between border-b border-white/10 px-5 py-3">
+      {total > 0 ? (
+        <section id="graded" className="scroll-mt-20 rounded-lg border border-white/10">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-5 py-3">
+            <h2 className="text-lg font-extrabold tracking-tight">Graded Games</h2>
+            <div className="flex flex-wrap gap-1.5">
+              {FILTERS.map((item) => (
+                <Link
+                  key={item.key}
+                  href={item.key === "all" ? "/receipts#graded" : `/receipts?show=${item.key}#graded`}
+                  scroll={false}
+                  className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold transition ${
+                    filter === item.key ? "border-[#5ee08a] bg-[#5ee08a]/15 text-[#5ee08a]" : "border-white/15 text-white/60 hover:border-white/40"
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </div>
+          </div>
+          {list.length === 0 ? (
+            <p className="px-5 py-4 text-sm text-white/60">No graded game fits this filter.</p>
+          ) : (
+            <ul className="divide-y divide-white/10">
+              {list.map((game) => {
+                const isLive = liveSlugs.has(game.slug);
+                const off = game.bands_off;
+                return (
+                  <li key={game.slug} className="flex items-center gap-4 px-5 py-3">
+                    {game.flop_risk != null ? (
+                      <ScoreRing size="compact" value={game.flop_risk} caption="FLOP RISK" band={game.predicted_band} />
+                    ) : null}
+                    <div className="min-w-0 flex-1">
+                      <Link href={`/games/${game.slug}`} className="font-bold hover:text-[#5ee08a]">
+                        {game.title}
+                      </Link>
+                      <div className="text-xs text-white/50">
+                        <Link href={`/studios/${game.studio_slug}`} className="hover:text-[#5ee08a]">
+                          {game.studio_name}
+                        </Link>
+                      </div>
+                    </div>
+                    <div className="text-right text-sm">
+                      <div>
+                        <span style={{ color: BAND_COLOR[game.predicted_band ?? ""] }}>{game.predicted_band}</span>
+                        <span className="text-white/40"> → </span>
+                        <span className="font-bold" style={{ color: BAND_COLOR[game.outcome_band ?? ""] }}>
+                          {game.outcome_band}
+                        </span>
+                      </div>
+                      <div className={`text-xs ${off === 0 ? "text-[#3bd671]" : off > 0 ? "text-[#ff5c5c]" : "text-[#5aa9ff]"}`}>
+                        {off === 0 ? "Called it" : bandsOffLabel(off)}
+                      </div>
+                    </div>
+                    <span
+                      className={`hidden rounded px-2 py-0.5 font-mono text-[10px] font-bold tracking-[0.15em] sm:inline ${
+                        isLive ? "bg-[#3bd671] text-black" : "bg-white/10 text-white/60"
+                      }`}
+                    >
+                      {isLive ? "LIVE" : "HINDSIGHT"}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {unscored.length > 0 ? (
+            <div className="border-t border-white/10 px-5 py-4">
+              <p className="text-sm font-semibold">Graded Without a Call</p>
+              <p className="mt-0.5 text-xs text-white/50">No Flop Risk was on file before launch, so these are left out of the rate.</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {unscored.map((game) => (
+                  <Link
+                    key={game.slug}
+                    href={`/games/${game.slug}`}
+                    className="rounded border border-white/10 px-2.5 py-1 text-sm hover:border-[#5ee08a] hover:text-[#5ee08a]"
+                  >
+                    {game.title}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+
+      <section id="moves" className="rounded-lg border border-white/10">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-white/10 px-5 py-3">
           <h2 className="text-lg font-extrabold tracking-tight">Biggest Score Moves</h2>
-          <span className="text-sm text-white/50">5+ points, last 90 days</span>
+          <span className="text-sm text-white/50">
+            5+ points, last 90 days · <span className="text-[#ff5c5c]">{ups} up</span> ·{" "}
+            <span className="text-[#5aa9ff]">{downs} down</span>
+          </span>
         </div>
         {moves.length === 0 ? (
           <p className="px-5 py-4 text-sm text-white/60">No score moved 5 points or more in the last 90 days.</p>
@@ -131,23 +300,13 @@ export default async function ReceiptsPage() {
         )}
       </section>
 
-      <p className="text-sm text-white/60">
-        Older and hindsight-graded games are on the{" "}
-        <Link href="/track-record" className="text-[#5ee08a] hover:underline">Track Record</Link> and{" "}
-        <Link href="/rankings" className="text-[#5ee08a] hover:underline">Rankings</Link>. System health is on{" "}
-        <Link href="/data-health" className="text-[#5ee08a] hover:underline">Data Health</Link>.
-      </p>
+      <section id="coming-soon" className="rounded-lg border border-dashed border-white/15 px-5 py-4">
+        <h2 className="text-lg font-extrabold tracking-tight">Coming Soon: Us vs. Them</h2>
+        <p className="mt-1 text-sm leading-6 text-white/60">
+          Next to our calls we&apos;ll put the critics&apos; average from each big outlet and the public predictions made
+          by well-known pundits, once enough of them are on file to compare fairly.
+        </p>
+      </section>
     </article>
-  );
-}
-
-function Tile({ label, value, color }: { label: string; value: number; color: string }) {
-  return (
-    <div className="rounded-lg border border-white/10 px-4 py-3">
-      <div className="text-3xl font-extrabold tabular-nums" style={{ color }}>
-        {value}
-      </div>
-      <div className="mt-1 text-xs font-semibold text-white/70">{label}</div>
-    </div>
   );
 }
