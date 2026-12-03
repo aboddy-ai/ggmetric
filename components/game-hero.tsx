@@ -32,6 +32,8 @@ export async function GameHero({
   gapLabel,
   cancelled = false,
   cancelReason = null,
+  summary = null,
+  statusLabel = null,
 }: {
   slug: string;
   title: string;
@@ -51,6 +53,9 @@ export async function GameHero({
   cancelled?: boolean;
   /** The highlight that explains why the game was cancelled. */
   cancelReason?: { headline: string; date: string | null; href: string } | null;
+  /** Replaces the score block for games that aren't cancelled: our call and how it's landing. */
+  summary?: React.ReactNode;
+  statusLabel?: string | null;
 }) {
   const art = gameArt(slug);
   const result = closed ? outcome : predictedBand;
@@ -115,7 +120,7 @@ export async function GameHero({
                 <span className="rounded-sm bg-white/10 px-2 py-1 text-xs text-white/80">{releaseWindow}</span>
               ) : null}
               <span className="rounded-sm bg-primary px-2 py-1 text-xs font-semibold text-primary-foreground">
-                {cancelled ? "Cancelled" : closed ? "Closed" : "Open"}
+                {statusLabel ?? (cancelled ? "Cancelled" : closed ? "Closed" : "Open")}
               </span>
             </div>
 
@@ -142,6 +147,8 @@ export async function GameHero({
                   </p>
                 </div>
               </div>
+            ) : summary ? (
+              summary
             ) : closed && outcome ? (
               <div className="mt-6 flex flex-wrap items-end gap-6">
                 <div>
