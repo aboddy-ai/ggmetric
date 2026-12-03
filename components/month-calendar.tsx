@@ -306,7 +306,7 @@ export function MonthCalendar({
                 {isToday ? <span className="text-[9px] font-semibold text-[#5ee08a]">Today</span> : null}
                 {marked && !isToday ? <span className="size-1.5 shrink-0 rounded-full bg-primary" aria-hidden /> : null}
               </div>
-              <div className="relative z-0 mt-1 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto">
+              <div className="relative z-0 mt-1 scroll-slim flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto">
                 {dayGames.map((game) => (
                   <Link
                     key={game.slug}
