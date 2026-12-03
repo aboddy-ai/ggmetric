@@ -78,11 +78,29 @@ const SHOCKS: Shock[] = [
   { label: "Engine switch", signal: "dev_turmoil", step: 1, why: "engine switch +1" },
   { label: "Layoffs", signal: "dev_turmoil", step: 1, why: "confirmed layoff +1" },
   { label: "Creative lead quits", signal: "veteran_exodus", step: 2, why: "1 of 5 tracked leads, 10 ÷ 5" },
-  { label: "Live-service mandate", signal: "publisher_interference", step: 2, why: "judged at the next re-check, shown at +2" },
-  { label: "Trailer ratioed", signal: "public_sentiment", step: 2, why: "measured, max 2 per run" },
-  { label: "Trailer loved", signal: "public_sentiment", step: -2, why: "measured, max 2 per run" },
+  { label: "Studio head leaves", signal: "veteran_exodus", step: 2, why: "1 of 5 tracked leads, 10 ÷ 5" },
+  { label: "Live-service mandate", signal: "publisher_interference", step: 2, why: "judged, at most 2 per update" },
+  { label: "Forced release date", signal: "publisher_interference", step: 2, why: "judged, at most 2 per update" },
+  { label: "Loot boxes added", signal: "publisher_interference", step: 1, why: "judged, at most 2 per update" },
+  { label: "Handed to a new team", signal: "team_genre_fit", step: 2, why: "judged at the next re-check" },
+  { label: "Big tone shift", signal: "franchise_drift", step: 2, why: "judged, at most 2 per update" },
+  { label: "Lore rewritten", signal: "franchise_drift", step: 1, why: "judged, at most 2 per update" },
+  { label: "Marketing leads with talking points", signal: "messaging_over_story", step: 2, why: "judged, at most 2 per update" },
   { label: "Devs insult fans", signal: "audience_stance", step: 2, why: "judged, at most 2 per update" },
-  { label: "Original lead returns", signal: "veteran_exodus", step: -2, why: "judged at the next re-check, shown at −2" },
+  { label: "Trailer ratioed", signal: "public_sentiment", step: 2, why: "measured, at most 2 per run" },
+  { label: "Gameplay reveal flops", signal: "public_sentiment", step: 1, why: "measured, at most 2 per run" },
+  { label: "Trailer loved", signal: "public_sentiment", step: -2, why: "measured, at most 2 per run" },
+  { label: "Gameplay demo wows", signal: "public_sentiment", step: -1, why: "measured, at most 2 per run" },
+  { label: "Original lead returns", signal: "veteran_exodus", step: -2, why: "judged at the next re-check" },
+  { label: "Veteran director hired", signal: "team_genre_fit", step: -2, why: "judged at the next re-check" },
+  { label: "Release date locked in", signal: "dev_turmoil", step: -1, why: "judged at the next re-check" },
+  { label: "Went gold early", signal: "dev_turmoil", step: -2, why: "judged at the next re-check" },
+  { label: "Publisher backs off", signal: "publisher_interference", step: -2, why: "judged, at most 2 per update" },
+  { label: "Monetization pulled", signal: "publisher_interference", step: -1, why: "judged, at most 2 per update" },
+  { label: "Back to its roots", signal: "franchise_drift", step: -2, why: "judged, at most 2 per update" },
+  { label: "Story-first showcase", signal: "messaging_over_story", step: -2, why: "judged, at most 2 per update" },
+  { label: "Devs listen to feedback", signal: "audience_stance", step: -2, why: "judged, at most 2 per update" },
+  { label: "Community playtest goes well", signal: "audience_stance", step: -1, why: "judged, at most 2 per update" },
 ];
 
 const clamp = (n: number) => Math.round(Math.min(10, Math.max(0, n)) * 10) / 10;
@@ -270,22 +288,28 @@ export function MethodLab() {
           </button>
         </div>
         <p className="mt-1 text-xs text-white/50">
-          Each button is a confirmed headline. Delays, restarts, engine switches, layoffs, departures and trailer reads move by fixed rules; judged signals show the most one update can move.
+          Each button is a confirmed headline. Delays, restarts, engine switches, layoffs, departures and trailer reads move by fixed rules. The rest are judgment calls, shown at the most one update can move.
         </p>
-        <div className="mt-3 flex flex-wrap gap-2">
-          {SHOCKS.map((item) => (
-            <button
-              key={item.label}
-              type="button"
-              onClick={() => shock(item)}
-              className={`rounded-md border px-3 py-1.5 text-sm transition ${
-                item.step < 0 ? "border-[#5ee08a]/40 text-[#5ee08a] hover:bg-[#5ee08a]/10" : "border-[#ff6b6b]/40 text-[#ff8a8a] hover:bg-[#ff6b6b]/10"
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
+        {[
+          { title: "Bad News", items: SHOCKS.filter((item) => item.step > 0), tone: "border-[#ff6b6b]/40 text-[#ff8a8a] hover:bg-[#ff6b6b]/10" },
+          { title: "Good News", items: SHOCKS.filter((item) => item.step < 0), tone: "border-[#5ee08a]/40 text-[#5ee08a] hover:bg-[#5ee08a]/10" },
+        ].map((group) => (
+          <div key={group.title} className="mt-3">
+            <p className="font-mono text-[10px] tracking-[0.16em] text-white/45 uppercase">{group.title}</p>
+            <div className="mt-1.5 flex flex-wrap gap-2">
+              {group.items.map((item) => (
+                <button
+                  key={item.label}
+                  type="button"
+                  onClick={() => shock(item)}
+                  className={`rounded-md border px-3 py-1.5 text-sm transition ${group.tone}`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
         {log.length ? (
           <ul className="mt-3 flex flex-col gap-1 font-mono text-xs text-white/70">
             {log.map((line, index) => (
