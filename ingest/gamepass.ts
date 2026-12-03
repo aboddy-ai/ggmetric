@@ -23,7 +23,7 @@ export const GP_LISTS = {
   recent: "f13cf6b4-57e6-4459-89df-6aec18cf0538",
 } as const;
 
-const MAX_NEW_GAMES = 15;
+const MAX_NEW_GAMES = 60;
 const SYNC_EVERY_HOURS = 20;
 
 export const ENSURE_GAMEPASS = [
@@ -101,11 +101,15 @@ export function storeTitle(product: StoreProduct): StoreTitle | null {
   const raw = product.MarketProperties?.[0]?.OriginalReleaseDate?.slice(0, 10) ?? null;
   const releaseDate = raw && !raw.startsWith("9998") && !raw.startsWith("1753") ? raw : null;
   const image =
-    local.Images?.find((row) => row.ImagePurpose === "Poster") ?? local.Images?.find((row) => row.ImagePurpose === "BoxArt");
+    local.Images?.find((row) => row.ImagePurpose === "Poster") ??
+    local.Images?.find((row) => row.ImagePurpose === "BoxArt") ??
+    local.Images?.find((row) => row.ImagePurpose === "TitledHeroArt") ??
+    local.Images?.find((row) => row.ImagePurpose !== "Logo" && row.ImagePurpose !== "Screenshot") ??
+    local.Images?.[0];
   const uri = image?.Uri ?? null;
   return {
     storeId: product.ProductId,
-    title: local.ProductTitle.replace(/\s+/g, " ").trim(),
+    title: local.ProductTitle.replace(/[™®©]/g, "").replace(/\s+/g, " ").trim(),
     developer: local.DeveloperName?.trim() || null,
     publisher: local.PublisherName?.trim() || null,
     releaseDate,
@@ -276,7 +280,7 @@ export async function runGamePassSync(db: Db, today: string, options: { force?: 
     const wanted = [...new Set([...lists.soon, ...lists.leaving, ...lists.recent, ...moved])];
     const stale = (
       await db.query<{ store_id: string }>(
-        `SELECT store_id FROM gp_titles WHERE store_id = ANY($1::text[]) AND updated_at > now() - interval '7 days'`,
+        `SELECT store_id FROM gp_titles WHERE store_id = ANY($1::text[]) AND updated_at > now() - interval '7 days' AND poster_url IS NOT NULL`,
         [wanted],
       )
     ).rows.map((row) => row.store_id);
