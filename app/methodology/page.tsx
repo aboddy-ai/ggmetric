@@ -187,6 +187,15 @@ export default async function MethodologyPage() {
           lists (Biggest Open Risk, Safest Open Bet, the watch list). If confirmed news says the game is back in
           development, or its studio reopens, it returns to those lists on the next run.
         </p>
+        <h3 className="mt-6 font-display text-lg font-bold">How Public Sentiment is measured</h3>
+        <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
+          Every 3 days, for each open game with official trailers: views and likes on the trailers, and the top YouTube
+          comments. Claude sorts each comment as positive or negative about the game, neutral, or a culture-war
+          argument that isn&apos;t about the game. Culture-war comments are left out. Live Twitch viewers are recorded
+          as context. The result is pulled 30% back toward neutral, moves at most 2 points per run, and Public
+          Sentiment keeps the lowest weight of the eight signals, so social noise can nudge a score but never drive it.
+          The first measurement replaces the AI-drafted starting value.
+        </p>
       </section>
 
       <section>
