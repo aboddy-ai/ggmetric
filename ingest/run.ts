@@ -4,10 +4,14 @@ import pg from "pg";
 import { hyperdriveUrl } from "@/lib/db";
 import { runIgdbPass, type IgdbSummary } from "./igdb";
 import { runOpenCriticPass, type OpenCriticSummary } from "./opencritic";
-import { loadRelay } from "./relay";
+import { keepHeadlines, loadRelay } from "./relay";
+import { ensureCurrentWeightVersion } from "./versions";
 import { runBaselinePass, runBaselineRecheck, type BaselineSummary } from "./baseline";
 import { cancelGamesOfClosedStudios, ENSURE_CANCEL_REASON, reviveGamesOfReopenedStudios } from "./cancellations";
 import { pingIndexNow } from "./indexnow";
+import { ENSURE_DOSSIER, runDossierPass, type DossierSummary } from "./dossier";
+import { refreshStudioScores } from "./studio-scores";
+import { postToDiscord } from "./discord";
 import { runLifecycle, type LifecycleSummary } from "./lifecycle";
 import { verifyClusters, type VerifySummary } from "./verify";
 import { proposeJudgment, skippedSources } from "./credentials";
@@ -75,6 +79,9 @@ export type IngestResult = {
   rechecks?: BaselineSummary;
   cancelled?: string[];
   revived?: string[];
+  dossiers?: DossierSummary;
+  studioScores?: string[];
+  discord?: number | string;
   indexNow?: number;
   lifecycle?: LifecycleSummary;
   factNotes: string[];
@@ -184,6 +191,8 @@ export async function runIngest(options: IngestOptions = {}): Promise<IngestResu
       since: window.since,
       until: window.until,
     });
+    // Keep this run's headlines for grading later (the lock step reads them 90 days after launch).
+    await keepHeadlines(client, collected.items).catch(() => 0);
     // Merge headlines the GitHub relay fetched (sources that block Cloudflare).
     try {
       const relay = await loadRelay(client, window);
@@ -260,6 +269,8 @@ export async function runIngest(options: IngestOptions = {}): Promise<IngestResu
     const officialBefore = await loadOfficialPredictions(client);
     await ensureIngestRuns(client);
     await client.query(ENSURE_CANCEL_REASON);
+    await ensureCurrentWeightVersion(client);
+    for (const sql of ENSURE_DOSSIER) await client.query(sql);
     await client.query("BEGIN");
     try {
       const written = await writeClusters(client, clusters, catalog);
@@ -371,7 +382,9 @@ export async function runIngest(options: IngestOptions = {}): Promise<IngestResu
           fetches: 0,
         };
       }
-      // Phases, launch-day calls, Steam data, and 180-day locks (after OpenCritic so locks see fresh scores).
+      // Studio dossiers: history, people, owners and back catalog for studios without a case file.
+      result.dossiers = await runDossierPass(client, window.until);
+      // Phases, launch-day calls, Steam data, and 90-day locks (after OpenCritic so locks see fresh scores).
       try {
         result.lifecycle = await runLifecycle(client, window.until);
       } catch (error) {
@@ -383,6 +396,16 @@ export async function runIngest(options: IngestOptions = {}): Promise<IngestResu
           locked: [],
           lockFailed: [],
         };
+      }
+      try {
+        result.studioScores = await refreshStudioScores(client, window.until);
+      } catch {
+        result.studioScores = [];
+      }
+      try {
+        result.discord = await postToDiscord(client);
+      } catch (error) {
+        result.discord = error instanceof Error ? error.message : "Discord post failed";
       }
       // Tell Bing and other IndexNow engines which pages changed, so new scores get crawled fast.
       try {
