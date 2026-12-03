@@ -2979,13 +2979,21 @@ export function dbLogo(slug: string): string | null {
   return logoStore.__GG_LOGOS?.[slug] ?? null;
 }
 
+const shotStore = globalThis as unknown as { __GG_SHOTS?: Record<string, string[]> };
+
+/** Screenshots the ingest saved from IGDB (games.screenshots). Hand-picked shots in GAME_ART win. */
+export function registerShots(map: Record<string, string[]>): void {
+  shotStore.__GG_SHOTS = { ...(shotStore.__GG_SHOTS ?? {}), ...map };
+}
+
 export function hasCuratedArt(slug: string): boolean {
   return slug in GAME_ART;
 }
 
 export function gameArt(slug: string): GameArtSet | null {
+  const shots = shotStore.__GG_SHOTS?.[slug] ?? [];
   const curated = GAME_ART[slug];
-  if (curated) return curated;
+  if (curated) return curated.shots.length || !shots.length ? curated : { ...curated, shots };
   const cover = coverStore.__GG_COVERS?.[slug];
-  return cover ? { cover, hero: cover, shots: [] } : null;
+  return cover ? { cover, hero: cover, shots } : null;
 }
