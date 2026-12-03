@@ -413,15 +413,18 @@ function GameRow({ games, ranked = false }: { games: GameRow[]; ranked?: boolean
                   {label}
                 </div>
                 <div className="h-4 truncate text-[10px] font-semibold tracking-[0.12em] text-white/45">
-                  {closed ? bandsOffLabel(bandsOff(game.predicted_band, game.outcome_band) ?? 0) : ""}
+                  {closed && game.predicted_band
+                    ? `Called ${game.predicted_band} · ${bandsOffLabel(bandsOff(game.predicted_band, game.outcome_band) ?? 0)}`
+                    : ""}
                 </div>
               </div>
               {game.flop_risk != null ? (
                 <ScoreRing
                   size="compact"
                   value={game.flop_risk}
-                  caption="FLOP RISK"
-                  band={game.outcome_band ?? game.predicted_band}
+                  // Closed games: the number is the call made before launch, so it wears the call's color.
+                  caption={closed ? "CALL" : "FLOP RISK"}
+                  band={game.predicted_band}
                 />
               ) : null}
             </div>
