@@ -103,6 +103,14 @@ export async function healthProblems(db: Db, now = new Date()): Promise<{ proble
     .query<{ at: string | null }>("SELECT max(received_at)::text AS at FROM steam_runs")
     .catch(() => ({ rows: [{ at: null }] }));
   const steamAt = steam.rows[0]?.at;
+  // The daily Game Pass check: once it has worked, two days without a good check is a problem.
+  const gamePass = await db
+    .query<{ at: string | null }>("SELECT max(ran_at)::text AS at FROM gp_sync WHERE ok")
+    .catch(() => ({ rows: [{ at: null }] }));
+  const gamePassAt = gamePass.rows[0]?.at;
+  if (gamePassAt && (now.getTime() - Date.parse(gamePassAt)) / 3_600_000 > 48) {
+    problems.push("The daily Game Pass check has not succeeded in over 2 days.");
+  }
   if (steamAt && (now.getTime() - Date.parse(steamAt)) / 3_600_000 > 6) {
     problems.push("The hourly Steam job has not reported in over 6 hours.");
   }
