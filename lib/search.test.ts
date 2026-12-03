@@ -36,7 +36,7 @@ describe("search markup", () => {
     const data = gameStructuredData({
       origin: ORIGIN,
       title: "Fable",
-      description: "As of October 25, 2026, GGMetric rates Fable a Mixed risk, with a Flop Risk of 45 out of 100, where lower is safer.",
+      description: "As of October 25, 2026, GGMetric rates Fable a Mixed, with a Flop Risk of 45 out of 100, where lower is safer.",
       path: "/games/fable",
       platforms: ["Xbox Series X|S", "PC"],
       genre: "Action RPG",
@@ -126,7 +126,7 @@ describe("search markup", () => {
 describe("game questions", () => {
   const base = {
     title: "Fable",
-    answer: "As of today, GGMetric rates Fable a Mixed risk.",
+    answer: "As of today, GGMetric rates Fable a Mixed.",
     cancelled: false,
     cancelReason: null,
     flopRisk: 55,
