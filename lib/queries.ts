@@ -1482,3 +1482,23 @@ export async function getGameVideos(gameSlug: string): Promise<{ id: string; nam
     return [];
   }
 }
+
+/** Score entries and confirmed events per day for the last 90 days, plus counts the data page shows as tiles. */
+export async function getDataActivity(): Promise<{
+  days: { date: string; scores: number; events: number }[];
+  cancelled: number;
+  headlines: number;
+}> {
+  const days = await query<{ date: string; scores: number; events: number }>(
+    `WITH d AS (SELECT generate_series(current_date - 89, current_date, interval '1 day')::date AS day)
+     SELECT d.day::text AS date,
+            (SELECT count(*)::int FROM score_snapshots s WHERE (s.created_at AT TIME ZONE 'UTC')::date = d.day) AS scores,
+            (SELECT count(*)::int FROM events e WHERE e.status = 'confirmed' AND e.date = d.day) AS events
+     FROM d ORDER BY d.day`,
+  );
+  const [extra] = await query<{ cancelled: number; headlines: number }>(
+    `SELECT (SELECT count(*)::int FROM games WHERE phase = 'cancelled') AS cancelled,
+            (SELECT count(*)::int FROM relay_items) AS headlines`,
+  ).catch(() => [{ cancelled: 0, headlines: 0 }]);
+  return { days, ...extra };
+}
