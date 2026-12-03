@@ -407,7 +407,7 @@ async function lockGames(db: Db, today: string, summary: LifecycleSummary) {
           const value = Number(row?.value);
           if (row && row.value != null && Number.isFinite(value)) {
             components[k] = Math.min(100, Math.max(0, Math.round(value)));
-            reasons[k] = { reason: `AI-judged from the news on file: ${clipSentence(String(row.reason ?? ""), 600)}`, basis: "judged" };
+            reasons[k] = { reason: `Judged from the news on file: ${clipSentence(String(row.reason ?? ""), 600)}`, basis: "judged" };
           }
         }
       }
