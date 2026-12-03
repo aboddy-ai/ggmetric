@@ -43,6 +43,14 @@ export type MonthCalendarWindow = {
   cover?: string | null;
 };
 
+/** A game joining Game Pass or PlayStation Plus that day. */
+export type MonthCalendarService = { id: string; date: string; title: string; service: "gp" | "ps"; href: string; tier?: string };
+
+const SERVICE_TAG: Record<MonthCalendarService["service"], { label: string; cls: string }> = {
+  gp: { label: "Game Pass", cls: "bg-[#107c10] text-white" },
+  ps: { label: "PS Plus", cls: "bg-[#0070d1] text-white" },
+};
+
 const BAND_COLOR: Record<string, string> = {
   Hit: "var(--hit)",
   Solid: "var(--solid)",
@@ -66,11 +74,13 @@ export function MonthCalendar({
   games,
   announcements,
   windows = [],
+  services = [],
 }: {
   today: string;
   games: MonthCalendarGame[];
   announcements: MonthCalendarAnnouncement[];
   windows?: MonthCalendarWindow[];
+  services?: MonthCalendarService[];
 }) {
   const todayParts = parseIso(today);
   const [year, setYear] = useState(todayParts.year);
@@ -112,6 +122,12 @@ export function MonthCalendar({
     return map;
   }, [announcements]);
 
+  const servicesByDate = useMemo(() => {
+    const map = new Map<string, MonthCalendarService[]>();
+    for (const item of services) map.set(item.date.slice(0, 10), [...(map.get(item.date.slice(0, 10)) ?? []), item]);
+    return map;
+  }, [services]);
+
   const cells = useMemo(() => monthCells(year, month), [year, month]);
   const monthKey = `${year}-${String(month).padStart(2, "0")}`;
   const expected = windows.filter((item) => item.month === monthKey);
@@ -122,12 +138,15 @@ export function MonthCalendar({
       const d = new Date(Date.UTC(todayParts.year, todayParts.month - 1 + i, 1));
       const key = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
       const count =
-        games.filter((game) => game.release_date.startsWith(key)).length + windows.filter((item) => item.month === key).length;
+        games.filter((game) => game.release_date.startsWith(key)).length +
+        windows.filter((item) => item.month === key).length +
+        services.filter((item) => item.date.startsWith(key)).length;
       out.push({ key, year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, count });
     }
     return out;
-  }, [games, windows, todayParts.year, todayParts.month]);
-  const monthReleases = games.filter((game) => game.release_date.startsWith(monthKey)).length;
+  }, [games, windows, services, todayParts.year, todayParts.month]);
+  const monthReleases =
+    games.filter((game) => game.release_date.startsWith(monthKey)).length + services.filter((item) => item.date.startsWith(monthKey)).length;
   const markedDays = Object.entries(marks).sort(([a], [b]) => a.localeCompare(b));
   const onCurrentMonth = year === todayParts.year && month === todayParts.month;
   const selectedMarked = selected != null && Object.prototype.hasOwnProperty.call(marks, selected);
@@ -248,6 +267,7 @@ export function MonthCalendar({
           }
           const dayGames = byDate.get(cell) ?? [];
           const dayAnnouncements = announcementsByDate.get(cell) ?? [];
+          const dayServices = servicesByDate.get(cell) ?? [];
           const note = marks[cell];
           const marked = note !== undefined;
           const isToday = cell === today;
@@ -298,6 +318,22 @@ export function MonthCalendar({
                       <img src={game.cover} alt="" loading="lazy" className="hidden h-7 w-5 shrink-0 rounded-[2px] object-cover sm:block" />
                     ) : null}
                     <span className="line-clamp-2 pl-1 sm:pl-0">{game.title}</span>
+                  </Link>
+                ))}
+                {dayServices.map((item) => (
+                  <Link
+                    key={item.id}
+                    href={item.href}
+                    title={`${item.title} joins ${item.service === "gp" ? "Game Pass" : `PlayStation Plus${item.tier ? ` ${item.tier}` : ""}`}`}
+                    onClick={(event) => event.stopPropagation()}
+                    className={`flex flex-col rounded-sm bg-white/[0.04] px-1 py-0.5 text-[10px] leading-tight text-white/85 hover:text-[#5ee08a] sm:text-xs ${
+                      cell < today ? "opacity-60" : ""
+                    }`}
+                  >
+                    <span className={`w-fit rounded-[2px] px-1 text-[8px] font-bold uppercase sm:text-[9px] ${SERVICE_TAG[item.service].cls}`}>
+                      {SERVICE_TAG[item.service].label}
+                    </span>
+                    <span className="line-clamp-2">{item.title}</span>
                   </Link>
                 ))}
                 {dayAnnouncements.map((item) => (
