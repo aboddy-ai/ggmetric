@@ -19,7 +19,11 @@ describe("search markup", () => {
     );
     assert.equal(
       gameTitle({ title: "Elden Ring", scored: true, closed: true, outcome: "Hit" }),
-      "Elden Ring closed as Hit · GGMetric",
+      "Did Elden Ring Flop? Graded Hit · GGMetric",
+    );
+    assert.equal(
+      gameTitle({ title: "GTA VI", scored: true, closed: false, outcome: null, released: true }),
+      "Is GTA VI Good? Reviews So Far vs. Our Call · GGMetric",
     );
     assert.equal(gameTitle({ title: "Gears of War", scored: false, closed: true, outcome: null }), "Gears of War · GGMetric");
     assert.equal(studioTitle("Playground Games"), "Playground Games Track Record and Studio Health");
