@@ -9,8 +9,14 @@ export function SiteFooter() {
           <Link href="/about" className="text-[#5ee08a] hover:underline">
             About
           </Link>
+          <Link href="/receipts" className="text-[#5ee08a] hover:underline">
+            Receipts
+          </Link>
           <Link href="/methodology" className="text-[#5ee08a] hover:underline">
             Methodology
+          </Link>
+          <Link href="/feed.xml" className="text-[#5ee08a] hover:underline">
+            RSS
           </Link>
           <Link href="/methodology#corrections" className="text-[#5ee08a] hover:underline">
             Corrections
