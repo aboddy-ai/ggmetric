@@ -52,11 +52,13 @@ export default async function HomePage() {
   const today = new Date().toISOString().slice(0, 10);
   const [studios, games, facts] = await Promise.all([listStudios(), listGames(), loadHeroFacts()]);
   const scored = games.filter((game) => game.flop_risk != null);
-  const open = scored.filter((game) => !game.outcome_band || !CLOSED.has(game.outcome_band));
+  const open = scored.filter(
+    (game) => game.phase !== "cancelled" && (!game.outcome_band || !CLOSED.has(game.outcome_band)),
+  );
   const unscored = games.filter((game) => game.flop_risk == null);
   const calls = livePredictionCalls(
     games.flatMap((game) => {
-      if (!game.release_date || game.flop_risk == null) return [];
+      if (!game.release_date || game.flop_risk == null || game.phase === "cancelled") return [];
       if (game.phase === "locked" || (game.outcome_band != null && CLOSED.has(game.outcome_band))) return [];
       return [{
         slug: game.slug,
