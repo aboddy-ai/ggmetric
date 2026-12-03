@@ -40,7 +40,11 @@ export default async function ShareCard({ params }: { params: Promise<{ slug: st
       : score?.band
         ? `${score.band} · Flop Risk, lower is safer`
         : "Not scored yet";
-  const question = closed ? `How did ${title} turn out?` : `Is ${title} going to be good?`;
+  const question = score?.cancelled
+    ? `Was ${title} cancelled? Yes.`
+    : closed
+      ? `How did ${title} turn out?`
+      : `Is ${title} going to be good?`;
 
   return new ImageResponse(
     (
