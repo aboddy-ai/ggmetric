@@ -52,6 +52,8 @@ export default async function DataHealthPage() {
   ];
   const lockedTotal = outcomes.reduce((sum, row) => sum + row.n, 0);
   const peak = Math.max(1, ...activity.days.map((row) => row.scores + row.events));
+  // Square-root scale: one huge day (the case-file import) shouldn't flatten every normal day to nothing.
+  const scale = (value: number) => Math.max(6, (Math.sqrt(value) / Math.sqrt(peak)) * 100);
   const scores90 = activity.days.reduce((sum, row) => sum + row.scores, 0);
   const events90 = activity.days.reduce((sum, row) => sum + row.events, 0);
 
@@ -146,8 +148,8 @@ export default async function DataHealthPage() {
                     <span className="block h-[2px] rounded-[1px] bg-white/12" />
                   ) : (
                     <>
-                      <span className="block rounded-t-[2px] bg-[#f5c451]" style={{ height: `${(row.events / peak) * 100}%` }} />
-                      <span className="block bg-[#3bd671]" style={{ height: `${(row.scores / peak) * 100}%` }} />
+                      <span className="block rounded-t-[2px] bg-[#f5c451]" style={{ height: `${(scale(total) * row.events) / total}%` }} />
+                      <span className="block bg-[#3bd671]" style={{ height: `${(scale(total) * row.scores) / total}%` }} />
                     </>
                   )}
                 </span>
