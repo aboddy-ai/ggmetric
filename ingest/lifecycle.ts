@@ -1,5 +1,8 @@
 import type { QueryResult, QueryResultRow } from "pg";
+import { assessGame } from "../lib/red-flags";
+import { CALL_LEAD_DAYS, MIN_PLAYER_RATINGS } from "../lib/reception";
 import {
+  bandFromFlopRisk,
   bandFromSuccess,
   CURRENT_WEIGHT_VERSION,
   LOCK_AFTER_DAYS,
@@ -12,7 +15,9 @@ import { normalize } from "./text";
 /**
  * Game lifecycle, run every ingest:
  * 1. Phases follow the release date: final_year inside 12 months, launch_window inside 30 days,
- *    post_launch once it ships. Shipping writes the launch-day call (an official prediction).
+ *    post_launch once it ships. 90 days before release we lock in a dated call (an official prediction,
+ *    red flags included). That call is what the game is graded against. A game that reaches launch without
+ *    one gets a launch-day call instead.
  * 2. Steam (app ids, owner review %, concurrent players) arrives from the GitHub Steam job; see saveSteam.
  * 3. Lock: 180 days after release the game is graded with the methodology's Success Score and locked.
  *    Measured components (OpenCritic, Steam reviews, Steam retention) are used when they exist; the rest
@@ -47,6 +52,7 @@ export type LifecycleSummary = {
   error?: string;
   phases: string[];
   launchCalls: string[];
+  calls?: string[];
   locked: string[];
   lockFailed: string[];
 };
@@ -104,7 +110,9 @@ async function advancePhases(db: Db, today: string, summary: LifecycleSummary) {
       // A launch snapshot counts only if saved within LAUNCH_CALL_LEAD_DAYS of release. The case-file import filed some
       // early predictions as "launch" (Fable's, four months before release); those don't count.
       const has = await db.query(
-        `SELECT 1 FROM score_snapshots WHERE game_id = $1 AND kind = 'launch' AND created_at >= $2::date - ${LAUNCH_CALL_LEAD_DAYS}`,
+        `SELECT 1 FROM score_snapshots WHERE game_id = $1 AND is_official_prediction
+           AND created_at >= $2::date - ${Math.max(LAUNCH_CALL_LEAD_DAYS, CALL_LEAD_DAYS)}
+           AND created_at < $2::date + 1`,
         [game.id, game.release_date],
       );
       if (has.rows.length) continue;
@@ -134,6 +142,89 @@ async function advancePhases(db: Db, today: string, summary: LifecycleSummary) {
       );
       summary.launchCalls.push(`${game.slug}: ${latest.flop_risk} ${latest.band}`);
     }
+  }
+}
+
+/**
+ * Our call: 90 days before release, the score as it stands (red flags included) is saved as a dated official
+ * prediction. A game first scored inside 90 days gets its call at the next run. One call per game; the game is
+ * graded against it.
+ */
+async function makeCalls(db: Db, today: string, summary: LifecycleSummary) {
+  const due = (
+    await db.query<{ id: string; slug: string; title: string; release_date: string; dev_start: string | null; studio_name: string }>(
+      `SELECT g.id, g.slug, g.title, g.release_date::text, g.dev_start::text, s.name AS studio_name
+       FROM games g JOIN studios s ON s.id = g.studio_id
+       WHERE g.release_date IS NOT NULL AND g.phase NOT IN ('locked', 'cancelled', 'post_launch')
+         AND g.release_date > $1::date AND g.release_date <= $1::date + ${CALL_LEAD_DAYS}
+         AND NOT EXISTS (
+           SELECT 1 FROM score_snapshots o WHERE o.game_id = g.id AND o.is_official_prediction
+             AND o.created_at >= g.release_date - ${CALL_LEAD_DAYS} AND o.created_at < g.release_date + 1
+         )
+       ORDER BY g.release_date LIMIT 40`,
+      [today],
+    )
+  ).rows;
+  for (const game of due) {
+    const snaps = (
+      await db.query<{ id: string; created_at: string; flop_risk: string; change_note: string | null; weight_version_id: string | null }>(
+        `SELECT id, created_at::text, flop_risk::text, change_note, weight_version_id FROM score_snapshots
+         WHERE game_id = $1 AND flop_risk IS NOT NULL AND kind <> 'lock' ORDER BY created_at`,
+        [game.id],
+      )
+    ).rows;
+    const latest = snaps.at(-1);
+    if (!latest) continue;
+    const events = (
+      await db.query<{ id: string; type: string; date: string | null; date_precision: string; headline: string; summary: string | null; status: string; game_slug: string | null; sources: number }>(
+        `SELECT e.id, e.type, e.date::text, e.date_precision, e.headline, e.summary, e.status, g.slug AS game_slug,
+                (SELECT count(*)::int FROM event_sources es WHERE es.event_id = e.id) AS sources
+         FROM events e LEFT JOIN games g ON g.id = e.game_id
+         WHERE e.game_id = $1 OR (e.game_id IS NULL AND e.studio_id = (SELECT studio_id FROM games WHERE id = $1))`,
+        [game.id],
+      )
+    ).rows;
+    const base = Number(latest.flop_risk);
+    const assessment = assessGame({
+      game: { title: game.title, slug: game.slug, studioName: game.studio_name, devStart: game.dev_start, releaseDate: game.release_date },
+      events: events.map((e) => ({
+        id: e.id,
+        type: e.type,
+        date: e.date,
+        datePrecision: e.date_precision,
+        headline: e.headline,
+        summary: e.summary,
+        status: e.status,
+        gameSlug: e.game_slug,
+        sourceCount: Number(e.sources),
+      })),
+      flopRisk: base,
+      asOf: today,
+      baselineDate: snaps[0].created_at.slice(0, 10),
+      sweepNote: latest.change_note,
+    });
+    const risk = Math.min(100, Math.round(base + assessment.added));
+    const band = bandFromFlopRisk(risk);
+    const days = daysBetween(today, game.release_date);
+    const snap = await db.query<{ id: string }>(
+      `INSERT INTO score_snapshots (game_id, kind, flop_risk, band, change_note, is_official_prediction, weight_version_id)
+       VALUES ($1, 'scheduled', $2, $3, $4, true, $5) RETURNING id`,
+      [
+        game.id,
+        risk,
+        band,
+        `Our call, made ${days} days before the ${game.release_date} release: ${band}, Flop Risk ${risk}` +
+          (assessment.added > 0 ? ` (red flags since the starting score added ${assessment.added})` : "") +
+          `. This is the call the game is graded against ${LOCK_DAYS} days after launch.`,
+        latest.weight_version_id ?? CURRENT_WEIGHT_VERSION,
+      ],
+    );
+    await db.query(
+      `INSERT INTO signal_scores (snapshot_id, signal, value, reason, source_ids)
+       SELECT $1, signal, value, reason, source_ids FROM signal_scores WHERE snapshot_id = $2`,
+      [snap.rows[0].id, latest.id],
+    );
+    (summary.calls ??= []).push(`${game.slug}: ${risk} ${band} (${days}d out)`);
   }
 }
 
@@ -333,7 +424,7 @@ async function lockGames(db: Db, today: string, summary: LifecycleSummary) {
         await db.query<{ flop_risk: string; band: string; weight_version_id: string | null }>(
           `SELECT flop_risk::text, band, weight_version_id FROM score_snapshots
            WHERE game_id = $1 AND is_official_prediction AND flop_risk IS NOT NULL
-           ORDER BY (kind = 'launch' AND created_at >= $2::date - ${LAUNCH_CALL_LEAD_DAYS}) DESC, created_at DESC LIMIT 1`,
+           ORDER BY (created_at < $2::date + 1) DESC, created_at DESC LIMIT 1`,
           [game.id, game.release_date],
         )
       ).rows[0];
@@ -356,6 +447,16 @@ async function lockGames(db: Db, today: string, summary: LifecycleSummary) {
       if (owners) {
         components.owner_reviews = Number(owners.value);
         reasons.owner_reviews = { reason: `${owners.value}% of Steam owner reviews are positive.`, basis: "measured" };
+      } else {
+        const players = await metric("player_rating");
+        const count = await metric("player_ratings");
+        if (players && count && Number(count.value) >= MIN_PLAYER_RATINGS) {
+          components.owner_reviews = Math.round(Number(players.value));
+          reasons.owner_reviews = {
+            reason: `Players rate it ${Math.round(Number(players.value))}/100 on IGDB (${count.value} ratings). Not on Steam.`,
+            basis: "measured",
+          };
+        }
       }
       const samples = (
         await db.query<{ as_of: string; value: string }>(
@@ -458,6 +559,7 @@ export async function runLifecycle(db: Db, today: string): Promise<LifecycleSumm
     lockFailed: [],
   };
   for (const sql of ENSURE) await db.query(sql);
+  await makeCalls(db, today, summary);
   await advancePhases(db, today, summary);
   await lockGames(db, today, summary);
   return summary;
