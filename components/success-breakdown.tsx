@@ -49,7 +49,7 @@ export function SuccessBreakdown({
                 {share}% of the score
               </p>
               {row.reason ? (
-                <p className="mt-1 text-sm text-white/75">{row.reason.replace(/^AI-judged from the news on file:\s*/, "")}</p>
+                <p className="mt-1 text-sm text-white/75">{row.reason.replace(/^(AI-)?[Jj]udged from the news on file:\s*/, "")}</p>
               ) : null}
             </li>
           );
