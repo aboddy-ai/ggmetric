@@ -49,7 +49,7 @@ export default async function ReceiptsPage() {
           Locked games graded against the call that was on file before release day. No hindsight.
         </p>
         {calls.length === 0 ? (
-          <p className="mt-3 text-sm text-white/60">No game called before launch has locked yet. The first ones lock 180 days after release.</p>
+          <p className="mt-3 text-sm text-white/60">No game called before launch has locked yet. The first ones lock 90 days after release.</p>
         ) : (
           <ul className="mt-3 divide-y divide-white/10 border-y border-white/10">
             {calls.map((call) => {
