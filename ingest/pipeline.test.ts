@@ -4,6 +4,7 @@ import { CASE_GAMES, PEOPLE, STUDIOS } from "../db/case-data";
 import { EXPECTED_CASE_FILE_FLOP_RISK } from "../lib/expected-flop-risk";
 import { CASE_FILE_WEIGHTS, flopRisk, VERSION_1_WEIGHTS } from "../lib/scoring";
 import type { SignalValues } from "../lib/scoring";
+import { pickVideos } from "./igdb";
 import { buildClusters, classifyItem, classifyType, matchSubject, showcaseMatchesArticleDate, TRACKED_STUDIOS } from "./extract";
 import { applySignals, planScore } from "./objective";
 import { parseFeed } from "./rss";
@@ -689,5 +690,17 @@ describe("grade reasons", () => {
     const long = "First sentence is here. " + "word ".repeat(200);
     assert.equal(clipSentence(long, 100), "First sentence is here.");
     assert.ok(clipSentence("x".repeat(10) + " " + "y ".repeat(100), 50).endsWith("…"));
+  });
+});
+
+describe("game media", () => {
+  it("prefers official trailers and drops bad ids", () => {
+    const picked = pickVideos([
+      { video_id: "aaaaaaaaaaa", name: "Developer Diary" },
+      { video_id: "bbbbbbbbbbb", name: "Official Reveal Trailer" },
+      { video_id: "not-a-youtube-id", name: "Trailer" },
+      { video_id: "bbbbbbbbbbb", name: "Official Reveal Trailer" },
+    ]);
+    assert.deepEqual(picked.map((video) => video.id), ["bbbbbbbbbbb", "aaaaaaaaaaa"]);
   });
 });
