@@ -1,4 +1,5 @@
 import type { QueryResult, QueryResultRow } from "pg";
+import { findExisting, type KnownGame } from "./dedupe";
 import { slugify } from "./text";
 
 /**
@@ -56,6 +57,7 @@ export type IgdbSummary = {
   skippedLowBuzz: number;
   datesFilled?: string[];
   mediaLinked?: string[];
+  duplicatesSkipped?: string[];
   mediaFilled?: number;
 };
 
@@ -163,6 +165,7 @@ type IgdbGame = {
   genres?: { name?: string }[];
   involved_companies?: { company?: number; developer?: boolean }[];
   release_dates?: { date?: number; human?: string }[];
+  alternative_names?: { name?: string }[];
 };
 
 type IgdbCompany = { id: number; name: string; logo?: { image_id?: string } };
@@ -191,7 +194,7 @@ type BuzzGame = {
   involved_companies?: { developer?: boolean; company?: { id: number; name: string; logo?: { image_id?: string } } }[];
 };
 
-async function twitchToken(clientId: string, secret: string): Promise<string> {
+export async function twitchToken(clientId: string, secret: string): Promise<string> {
   const params = new URLSearchParams({ client_id: clientId, client_secret: secret, grant_type: "client_credentials" });
   const response = await fetch(`https://id.twitch.tv/oauth2/token?${params}`, { method: "POST" });
   if (!response.ok) throw new Error(`Twitch token ${response.status}`);
@@ -202,7 +205,7 @@ async function twitchToken(clientId: string, secret: string): Promise<string> {
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function igdbClient(clientId: string, token: string) {
+export function igdbClient(clientId: string, token: string) {
   return async function igdb<T>(endpoint: string, body: string): Promise<T[]> {
     // IGDB allows 4 requests per second.
     await sleep(300);
@@ -352,7 +355,8 @@ export async function runIgdbPass(
     const games = await igdb<IgdbGame>(
       "games",
       `fields id,name,slug,url,first_release_date,game_type,hypes,cover.image_id,platforms.abbreviation,` +
-        `genres.name,involved_companies.company,involved_companies.developer,release_dates.date,release_dates.human; ` +
+        `genres.name,involved_companies.company,involved_companies.developer,release_dates.date,release_dates.human,` +
+        `alternative_names.name; ` +
         `where involved_companies.company = ${companyId} & (first_release_date >= ${now - 90 * 86400} | first_release_date = null); ` +
         `sort hypes desc; limit 50;`,
     );
@@ -424,15 +428,29 @@ export async function runIgdbPass(
         continue;
       }
 
-      // 3. New game: add it only if it has buzz.
+      // 3. Already tracked under another studio or a different spelling? Then it's not new.
+      const known = (
+        await client.query<KnownGame>("SELECT id, slug, title, igdb_id, release_date::text FROM games")
+      ).rows;
+      const same = findExisting(known, game);
+      if (same) {
+        (summary.duplicatesSkipped ??= []).push(`${game.name} = ${same.slug}`);
+        if (same.igdb_id == null) {
+          await client.query("UPDATE games SET igdb_id = $2 WHERE id = $1 AND igdb_id IS NULL", [same.id, game.id]);
+        }
+        continue;
+      }
+      // 4. New game: add it only if it has buzz.
       const buzz = (game.hypes ?? 0) >= threshold || countMentions(game.name, input.headlines) >= MIN_NEWS_MENTIONS;
       if (!buzz) {
         summary.skippedLowBuzz += 1;
         continue;
       }
       const slugBase = slugify(game.name);
+      // The slug is free unless an older, different game (a remake's original) has it: then add the year.
       const taken = await client.query("SELECT 1 FROM games WHERE slug = $1", [slugBase]);
-      const gameSlug = taken.rows.length ? `${slugBase}-${game.id}` : slugBase;
+      const year = release.release_date?.slice(0, 4) ?? (game.first_release_date ? isoDay(game.first_release_date)?.slice(0, 4) : null);
+      const gameSlug = taken.rows.length ? `${slugBase}-${year ?? game.id}` : slugBase;
       const platforms = (game.platforms ?? []).map((row) => row.abbreviation || row.name || "").filter(Boolean);
       await client.query(
         `INSERT INTO games (slug, title, studio_id, platforms, genre, igdb_id, release_date, release_window, phase, cover_url)
