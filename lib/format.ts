@@ -173,7 +173,7 @@ export function gameAnswer(input: {
   if (input.flopRisk == null || !input.band) {
     return `${input.title} is in the database as case-file context and was not given a Flop Risk.`;
   }
-  const base = `As of ${input.asOf}, GGMetric rates ${input.title} a ${input.band} risk, with a Flop Risk of ${input.flopRisk} out of 100, where lower is safer.`;
+  const base = `As of ${input.asOf}, GGMetric rates ${input.title} a ${input.band}, with a Flop Risk of ${input.flopRisk} out of 100, where lower is safer.`;
   if (input.outcome && input.outcome !== "Pending") {
     return `${base} The case file's locked outcome is ${input.outcome}.`;
   }
