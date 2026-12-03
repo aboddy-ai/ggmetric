@@ -4,13 +4,10 @@ export function SiteFooter() {
   return (
     <footer className="border-t border-border">
       <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4 font-mono text-[11px] text-muted-foreground">
-        <span>Scores come from the database. Misses stay on the page.</span>
+        <span>We never edit a score after the fact. Misses stay on the page.</span>
         <nav className="flex flex-wrap gap-x-4 gap-y-1">
           <Link href="/about" className="text-[#5ee08a] hover:underline">
             About
-          </Link>
-          <Link href="/receipts" className="text-[#5ee08a] hover:underline">
-            Receipts
           </Link>
           <Link href="/methodology" className="text-[#5ee08a] hover:underline">
             Methodology
