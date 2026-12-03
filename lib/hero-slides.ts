@@ -189,6 +189,34 @@ function trackRecord(solid: number, graded: number): string {
   return `${solid} of ${graded} ${verb} Hit or Solid.`;
 }
 
+/** The button on each hero slide: says what you'll find, not "view card". */
+export function heroCta(type: HeroSlide["type"], opts: { scoreRose?: boolean; studioOnly?: boolean } = {}): string {
+  if (opts.studioOnly) return type === "now-tracked" ? "Meet the Studio" : "See the Studio's Record";
+  switch (type) {
+    case "new-release":
+      return "See How It's Landing";
+    case "biggest-move":
+      return "See What Moved It";
+    case "biggest-open-risk":
+      return "See the Red Flags";
+    case "biggest-flop":
+    case "award-flop":
+      return "See Where It Went Wrong";
+    case "new-announcement":
+      return "Make Your Call";
+    case "safest-open-bet":
+      return "Why We Trust It";
+    case "called-it":
+      return "See the Receipts";
+    case "award-safe":
+      return "See Why It Won";
+    case "major-event":
+      return opts.scoreRose ? "See the Damage" : "What It Means for the Score";
+    default:
+      return "See the Full Story";
+  }
+}
+
 function gameSlide(
   type: HeroSlide["type"],
   game: HeroGame,
@@ -213,7 +241,7 @@ function gameSlide(
     secondaryLabel: fields.secondaryLabel,
     secondaryColor: fields.secondaryColor,
     line: fields.line,
-    cta: "View card",
+    cta: heroCta(type),
     artSlug: game.slug,
     artTitle: game.title,
     artCancelled: game.cancelled,
@@ -269,7 +297,7 @@ function nowTrackedSlides(studios: HeroStudio[], today: string): { slide: HeroSl
         secondaryLabel: null,
         secondaryColor: null,
         line: `Added ${added}. ${trackRecord(solid, graded)}`,
-        cta: single ? "View studio" : null,
+        cta: single ? heroCta("now-tracked", { studioOnly: true }) : null,
         artSlug: null,
         artTitle: null,
         artCancelled: false,
@@ -319,7 +347,11 @@ function majorEventSlides(
         secondaryLabel: null,
         secondaryColor: delta == null ? null : delta > 0 ? "var(--flop)" : "var(--hit)",
         line,
-        cta: event.gameSlug ? "View card" : event.studioSlug ? "View studio" : null,
+        cta: event.gameSlug
+          ? heroCta("major-event", { scoreRose: delta != null && delta > 0 })
+          : event.studioSlug
+            ? heroCta("major-event", { studioOnly: true })
+            : null,
         artSlug: event.gameSlug,
         artTitle: event.gameTitle,
         artCancelled: event.gameSlug != null && cancelled.has(event.gameSlug),
