@@ -88,7 +88,7 @@ export default async function CalendarPage() {
         <p className="mt-2 max-w-3xl text-white/65">
           Every tracked game with a date or a window, colored by its current Flop Risk band. We don&apos;t guess whether a
           date will hold; slips are on{" "}
-          <Link href="/delays" className="font-semibold text-[#5ee08a] hover:underline">
+          <Link href="/highlights?type=delay" className="font-semibold text-[#5ee08a] hover:underline">
             the delay list
           </Link>
           .
