@@ -6,6 +6,7 @@ import { GameArt } from "@/components/game-art";
 import { JsonLd } from "@/components/json-ld";
 import { ScoreRing } from "@/components/score-ring";
 import { AwardSpot } from "@/components/award-spot";
+import { EmptyAward } from "@/components/empty-award";
 import { awardPeriodSlug } from "@/lib/award-pages";
 import { awardChangeSentence, type AwardWinner } from "@/lib/awards";
 import { formatPrecision } from "@/lib/format";
@@ -73,8 +74,8 @@ export default async function AwardsPage() {
                     </h3>
                     <p className="mt-1 text-sm text-white/55">Frozen {formatPrecision(item.period.end, "day")}.</p>
                     <div className="mt-4 flex flex-col gap-6">
-                      <AwardSpot kind="flop" winner={item.biggestFlop} cancelled={cancelled} />
-                      <AwardSpot kind="safe" winner={item.safestBet} cancelled={cancelled} />
+                      <AwardSpot kind="flop" winner={item.biggestFlop} cancelled={cancelled} periodKey={item.period.key} />
+                      <AwardSpot kind="safe" winner={item.safestBet} cancelled={cancelled} periodKey={item.period.key} />
                     </div>
                   </div>
                 ))}
@@ -111,8 +112,8 @@ function Stage({
         <p className="mt-2 text-xs font-semibold leading-snug text-[#5ee08a] sm:text-sm">{untilLine(period)}</p>
       </div>
       <div className="flex flex-1 flex-col gap-4 p-3 sm:gap-5 sm:p-5">
-        <Honoree kind="flop" winner={period.biggestFlop} cancelled={cancelled} />
-        <Honoree kind="safe" winner={period.safestBet} cancelled={cancelled} />
+        <Honoree kind="flop" winner={period.biggestFlop} cancelled={cancelled} periodKey={period.period.key} />
+        <Honoree kind="safe" winner={period.safestBet} cancelled={cancelled} periodKey={period.period.key} />
       </div>
     </div>
   );
@@ -122,10 +123,12 @@ function Honoree({
   kind,
   winner,
   cancelled,
+  periodKey,
 }: {
   kind: "flop" | "safe";
   winner: AwardWinner | null;
   cancelled: Set<string>;
+  periodKey: string;
 }) {
   const flop = kind === "flop";
   const body = winner ? (
@@ -145,7 +148,7 @@ function Honoree({
       <span className={`mt-2 text-xs sm:text-sm ${flop ? "text-white/50" : "text-white/80"}`}>{winner.line}</span>
     </Link>
   ) : (
-    <p className="text-sm text-white/50">No qualifier.</p>
+    <EmptyAward kind={kind} periodKey={periodKey} />
   );
 
   if (flop) {
