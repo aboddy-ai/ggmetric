@@ -12,6 +12,7 @@ import { discordLine } from "./discord";
 import { sentimentReason, sentimentValue } from "./sentiment";
 import { diffLists, storeTitle } from "./gamepass";
 import { gamePassEntry } from "../lib/gamepass";
+import { cleanLineup, lineupPosts } from "./psplus";
 import { buildClusters, classifyItem, classifyType, matchSubject, showcaseMatchesArticleDate, TRACKED_STUDIOS } from "./extract";
 import { applySignals, planScore } from "./objective";
 import { parseFeed } from "./rss";
@@ -868,5 +869,29 @@ describe("game pass", () => {
     );
     assert.deepEqual(back.tags, ["Returning"]);
     assert.deepEqual(back.score, { kind: "pending", until: null });
+  });
+});
+
+describe("playstation plus", () => {
+  it("finds the lineup posts in the blog feed, oldest first", () => {
+    const xml =
+      "<rss><channel>" +
+      "<item><title>PlayStation Plus Monthly Games for December: A, B</title><link>https://b/2</link><pubDate>Tue, 25 Nov 2026 14:00:00 +0000</pubDate><content:encoded><![CDATA[<p>Hi</p>]]></content:encoded></item>" +
+      "<item><title>Hardware update</title><link>https://b/x</link><pubDate>Tue, 20 Nov 2026 14:00:00 +0000</pubDate></item>" +
+      "<item><title>PlayStation Plus Game Catalog for November: C and more</title><link>https://b/1</link><pubDate>Mon, 10 Nov 2026 14:00:00 +0000</pubDate></item>" +
+      "</channel></rss>";
+    const posts = lineupPosts(xml);
+    assert.deepEqual(posts.map((p) => [p.url, p.kind, p.published]), [
+      ["https://b/1", "catalog", "2026-11-10"],
+      ["https://b/2", "monthly", "2026-11-25"],
+    ]);
+  });
+  it("keeps clean rows and forces the Essential tier on monthly games", () => {
+    const lineup = cleanLineup(
+      { available_from: "2026-12-02", games: [{ title: "Dead Island 2™", tier: "Extra", platforms: ["PS5"] }, { title: "dead island 2" }, { title: "" }] },
+      "monthly",
+    );
+    assert.equal(lineup.available_from, "2026-12-02");
+    assert.deepEqual(lineup.games, [{ title: "Dead Island 2", tier: "Essential", platforms: ["PS5"] }]);
   });
 });
