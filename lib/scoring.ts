@@ -125,6 +125,13 @@ const FORMULAS: WeightDocument["formulas"] = {
     "Flop Risk is rounded with Math.round (half away from zero for positive numbers), which is what the case-file scorer does. The spec does not name a rounding rule. Success Score, Live Risk, and Studio Success Score stay unrounded.",
 };
 
+/** Version 1.1: same formulas, with the 90-day lock window. */
+const FORMULAS_90: WeightDocument["formulas"] = {
+  ...FORMULAS,
+  liveRisk:
+    "Live Risk(t) = (1 − α_t) × Flop Risk at launch + α_t × (100 − Success Score at t). α_t = 0.5 + 0.5 × (t / 90 days). t is clamped to 0–90.",
+};
+
 const SUCCESS_META: WeightDocument["successMeta"] = {
   critic_reception: {
     name: "Critic reception",
@@ -300,7 +307,34 @@ export const WEIGHT_VERSIONS: {
       guardrails: GUARDRAILS,
     },
   },
+  {
+    id: "v1.1",
+    effectiveDate: "2026-12-03",
+    note: "Version 1.1. Signals, weights, and bands are unchanged from version 1. Games now lock and are graded 90 days after release instead of 180, so outcomes are called while people still care, and the Live Risk window is 90 days to match.",
+    weights: {
+      title: "Version 1.1",
+      signals: VERSION_1_SIGNALS,
+      signalOrder: [...SIGNAL_ORDER],
+      signalMeta: signalMeta(true, false),
+      success: SUCCESS_WEIGHTS,
+      successMeta: SUCCESS_META,
+      studio: { halfLifeYears: 5, priorWeight: 2, priorScore: 50 },
+      studioFlopRisk: { signals: [...STUDIO_FLOP_SIGNALS], formula: null, gap: STUDIO_FLOP_GAP },
+      liveRisk: { alphaAtLaunch: 0.5, alphaAtLock: 1, lockDays: 90 },
+      bands: { Hit: [80, 100], Solid: [60, 79], Mixed: [40, 59], Flop: [0, 39] },
+      flopRiskBands: { Hit: [0, 20], Solid: [21, 40], Mixed: [41, 60], Flop: [61, 100] },
+      formulas: FORMULAS_90,
+      successGap: SUCCESS_GAP,
+      guardrails: GUARDRAILS,
+    },
+  },
 ];
+
+/** The weight version new automatic scores are filed under. */
+export const CURRENT_WEIGHT_VERSION = "v1.1";
+
+/** Days after release when a game is graded and locked (version 1.1). */
+export const LOCK_AFTER_DAYS = 90;
 
 export const CASE_FILE_WEIGHTS = CASE_FILE_SIGNALS;
 export const VERSION_1_WEIGHTS = VERSION_1_SIGNALS;
@@ -376,7 +410,7 @@ export function liveRisk(
   flopRiskLaunch: number,
   successScoreAtT: number,
   tDays: number,
-  lockDays = 180,
+  lockDays = 90,
 ): number {
   const t = Math.min(lockDays, Math.max(0, tDays));
   const alpha = 0.5 + 0.5 * (t / lockDays);
