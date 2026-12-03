@@ -3,15 +3,18 @@ import { Trophy } from "lucide-react";
 import { GameArt } from "@/components/game-art";
 import { ScoreRing } from "@/components/score-ring";
 import type { AwardWinner } from "@/lib/awards";
+import { EmptyAward } from "@/components/empty-award";
 
 export function AwardSpot({
   kind,
   winner,
   cancelled,
+  periodKey,
 }: {
   kind: "flop" | "safe";
   winner: AwardWinner | null;
   cancelled: Set<string>;
+  periodKey: string;
 }) {
   const flop = kind === "flop";
   return (
@@ -44,7 +47,9 @@ export function AwardSpot({
           </span>
         </Link>
       ) : (
-        <p className="mt-2 text-sm text-white/55">No qualifier.</p>
+        <div className="mt-2">
+          <EmptyAward kind={kind} periodKey={periodKey} />
+        </div>
       )}
     </article>
   );
