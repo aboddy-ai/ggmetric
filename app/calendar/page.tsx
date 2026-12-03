@@ -91,6 +91,10 @@ export default async function CalendarPage() {
           <Link href="/highlights?type=delay" className="font-semibold text-[#5ee08a] hover:underline">
             the delay list
           </Link>
+          . What&apos;s coming to Xbox Game Pass is on the{" "}
+          <Link href="/game-pass" className="font-semibold text-[#5ee08a] hover:underline">
+            Game Pass Tracker
+          </Link>
           .
         </p>
         <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
