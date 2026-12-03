@@ -336,8 +336,16 @@ export async function markConfirmedClosures(client: Db, clusters: Cluster[]): Pr
     if (cluster.type === "cancellation" && cluster.game) {
       // Confirmed cancellation news: the game stops, its score history stays.
       await client.query(
-        `UPDATE games SET phase = 'cancelled' WHERE slug = $1 AND phase = ANY($2::text[])`,
+        `UPDATE games SET phase = 'cancelled', cancel_reason = 'news' WHERE slug = $1 AND phase = ANY($2::text[])`,
         [cluster.game, UNRELEASED],
+      );
+      continue;
+    }
+    if (cluster.type === "revival" && cluster.game) {
+      // Confirmed revival: the game is back in development. The lifecycle pass sets the exact phase from its date.
+      await client.query(
+        `UPDATE games SET phase = 'in_development', cancel_reason = NULL WHERE slug = $1 AND phase = 'cancelled'`,
+        [cluster.game],
       );
       continue;
     }
