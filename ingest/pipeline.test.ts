@@ -704,3 +704,12 @@ describe("game media", () => {
     assert.deepEqual(picked.map((video) => video.id), ["bbbbbbbbbbb", "aaaaaaaaaaa"]);
   });
 });
+
+describe("revivals", () => {
+  it("spots a cancelled game coming back, not a denial", () => {
+    assert.equal(classifyType("Cancelled RPG is back in development at new studio"), "revival");
+    assert.equal(classifyType("Publisher confirms Project X has been un-cancelled"), "revival");
+    assert.equal(classifyType("Studio says Project X is not back in development"), null);
+    assert.equal(classifyType("Studio cancels Project X"), "cancellation");
+  });
+});
