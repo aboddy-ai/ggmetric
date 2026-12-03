@@ -71,6 +71,7 @@ function GameTile({ game }: { game: StudioGameTile }) {
           </div>
           {closed && gap != null ? (
             <div className="truncate text-[10px] font-semibold tracking-[0.14em] text-white/45">
+              {game.predicted_band ? `Called ${game.predicted_band} · ` : ""}
               {bandsOffLabel(gap)}
             </div>
           ) : null}
@@ -79,8 +80,9 @@ function GameTile({ game }: { game: StudioGameTile }) {
           <ScoreRing
             size="compact"
             value={game.flop_risk}
-            caption="FLOP RISK"
-            band={closed ? game.outcome_band : game.predicted_band}
+            // Closed games: the number is the call made before launch, so it wears the call's color.
+            caption={closed ? "CALL" : "FLOP RISK"}
+            band={game.predicted_band}
           />
         ) : null}
       </div>
