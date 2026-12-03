@@ -56,7 +56,8 @@ export default async function SnapshotPermalinkPage({
     today,
   });
   const kindLabel = snapshotKindLabel(snapshot.kind, launchCall);
-  const call = launchCall ? ", launch-day call" : "";
+  const ourCall = snapshot.is_official_prediction && (snapshot.change_note ?? "").startsWith("Our call,");
+  const call = ourCall ? ", our call" : launchCall ? ", launch-day call" : "";
 
   const description = `Stored snapshot from ${when}. ${score}${band}. Opening this page does not change the score.`;
   return (
@@ -110,7 +111,7 @@ export default async function SnapshotPermalinkPage({
         {when}
         {" · "}
         {kindLabel}
-        {launchCall ? " · Launch-day call" : ""}
+        {ourCall ? " · Our call" : launchCall ? " · Launch-day call" : ""}
       </p>
       {snapshot.change_note ? <p className="text-sm leading-6 text-white/75">{snapshot.change_note}</p> : null}
       <CiteControl
