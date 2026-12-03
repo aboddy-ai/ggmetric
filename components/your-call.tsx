@@ -107,7 +107,12 @@ export function YourCall({ slug, title }: { slug: string; title: string }) {
         </p>
       )}
       {error ? <p className="mt-2 text-xs text-[var(--flop)]">{error}</p> : null}
-      {showResults ? (
+      {showResults && !state.open && state.total === 0 ? (
+        <p className="mt-2 text-xs text-white/55">
+          Your Call is new, so nobody voted on this one before launch.{" "}
+          <a href="/calendar" className="text-[#5ee08a] hover:underline">Pick an upcoming game</a> and get graded with us.
+        </p>
+      ) : showResults ? (
         <div className="mt-3">
           {state.total === 0 ? (
             <p className="text-xs text-white/50">No votes yet.</p>
