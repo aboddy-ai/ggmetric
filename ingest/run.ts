@@ -13,6 +13,7 @@ import { ENSURE_DOSSIER, runDossierPass, type DossierSummary } from "./dossier";
 import { refreshStudioScores } from "./studio-scores";
 import { postToDiscord } from "./discord";
 import { runSentimentPass, type SentimentSummary } from "./sentiment";
+import { runReceptionPass, type ReceptionSummary } from "./reception";
 import { runLifecycle, type LifecycleSummary } from "./lifecycle";
 import { verifyClusters, type VerifySummary } from "./verify";
 import { proposeJudgment, skippedSources } from "./credentials";
@@ -84,6 +85,7 @@ export type IngestResult = {
   studioScores?: string[];
   discord?: number | string;
   sentiment?: SentimentSummary;
+  reception?: ReceptionSummary;
   indexNow?: number;
   lifecycle?: LifecycleSummary;
   factNotes: string[];
@@ -382,6 +384,17 @@ export async function runIngest(options: IngestOptions = {}): Promise<IngestResu
           unmatched: [],
           searches: 0,
           fetches: 0,
+        };
+      }
+      // Player and critic reception from IGDB for games inside the grading window.
+      try {
+        result.reception = await runReceptionPass(client, window.until);
+      } catch (error) {
+        result.reception = {
+          ok: false,
+          error: error instanceof Error ? error.message : "reception pass failed",
+          checked: 0,
+          updated: [],
         };
       }
       // Public Sentiment measured from YouTube trailers, their top comments, and Twitch.
