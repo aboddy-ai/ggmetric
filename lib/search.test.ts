@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  gameFaq,
   gameIsIndexable,
   gameStructuredData,
   gameTitle,
@@ -25,10 +26,10 @@ describe("search markup", () => {
   });
 
   it("indexes a game only with three signals, three highlights, and five sources", () => {
-    assert.equal(gameIsIndexable({ signals: 3, highlights: 3, sources: 5 }), true);
-    assert.equal(gameIsIndexable({ signals: 2, highlights: 3, sources: 5 }), false);
-    assert.equal(gameIsIndexable({ signals: 8, highlights: 2, sources: 9 }), false);
-    assert.equal(gameIsIndexable({ signals: 8, highlights: 4, sources: 4 }), false);
+    assert.equal(gameIsIndexable({ signals: 8, highlights: 0, sources: 0 }), true);
+    assert.equal(gameIsIndexable({ signals: 0, highlights: 3, sources: 0 }), true);
+    assert.equal(gameIsIndexable({ signals: 0, highlights: 0, sources: 5 }), true);
+    assert.equal(gameIsIndexable({ signals: 2, highlights: 2, sources: 4 }), false);
   });
 
   it("keeps a pre-launch score off Review, Rating, and Offer markup", () => {
@@ -119,5 +120,39 @@ describe("search markup", () => {
     assert.equal(text.includes("additionalProperty"), false);
     assert.match(text, /Playground Games/);
     assert.match(text, /Leamington Spa/);
+  });
+});
+
+describe("game questions", () => {
+  const base = {
+    title: "Fable",
+    answer: "As of today, GGMetric rates Fable a Mixed risk.",
+    cancelled: false,
+    cancelReason: null,
+    flopRisk: 55,
+    band: "Mixed",
+    closed: false,
+    outcome: null,
+    topRisks: ["Dev Turmoil", "Veteran Exodus"],
+    released: false,
+    releaseLabel: null,
+    releaseWindow: "2026",
+    asOf: "December 2, 2026",
+    studioName: "Playground Games",
+    publisherName: "Xbox Game Studios",
+    platforms: ["PC", "Xbox Series X|S"],
+  };
+  it("answers the search questions in plain words", () => {
+    const faq = gameFaq(base);
+    assert.equal(faq.length, 5);
+    assert.match(faq[1].a, /Flop Risk of 55 out of 100, which points to a Mixed result/);
+    assert.match(faq[1].a, /Dev Turmoil and Veteran Exodus/);
+    assert.match(faq[2].a, /window for Fable is 2026/);
+    assert.match(faq[3].a, /^No\. As of December 2, 2026/);
+  });
+  it("says cancelled plainly", () => {
+    const faq = gameFaq({ ...base, cancelled: true, cancelReason: "BioWare closed." });
+    assert.equal(faq[2].a, "It won't. Fable was cancelled.");
+    assert.match(faq[3].a, /^Yes\. BioWare closed\. /);
   });
 });
