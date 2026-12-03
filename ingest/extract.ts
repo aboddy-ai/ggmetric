@@ -154,7 +154,7 @@ const HEADLINE_RANK = [
   "thenewyorktimes",
 ];
 
-const HIGH_STAKES = new Set<EventType>(["departure", "layoffs", "shutdown", "cancellation"]);
+const HIGH_STAKES = new Set<EventType>(["departure", "layoffs", "shutdown", "cancellation", "revival"]);
 
 function officialHost(studio: string, host: string): boolean {
   const hosts = OFFICIAL_HOSTS[studio] ?? [];
@@ -277,6 +277,16 @@ function primaryCancellation(title: string): boolean {
   return true;
 }
 
+const REVIVE_WORDS =
+  /\b(un-?cancell?ed|revived|revives|back from the dead|no longer cancell?ed|back in development|resum(?:es|ed|ing) development|development (?:has )?resumed)\b/i;
+
+/** A cancelled game confirmed back in development. Denials and rumors are not revivals. */
+function primaryRevival(title: string): boolean {
+  if (!REVIVE_WORDS.test(title) || REACTION.test(title)) return false;
+  if (/\b(isn'?t|not|won'?t|never|no plans|rumou?r|could|might|hopes?)\b/i.test(title)) return false;
+  return true;
+}
+
 function trailerLeak(title: string): boolean {
   return /\btrailer\b/i.test(title) && /\b(leaks?|leaked|appears online|suddenly appears)\b/i.test(title);
 }
@@ -301,6 +311,7 @@ export function classifyType(title: string): EventType | null {
     return "shutdown";
   }
   if (SHUTDOWN_WORDS.test(title)) return null;
+  if (primaryRevival(title)) return "revival";
   if (primaryCancellation(title)) return "cancellation";
   if (/\blay-?offs?\b|\blaid off\b|\bjob cuts\b|\bcuts \d+ jobs\b|\bcutting \d+ jobs\b|\bjobs cut\b/i.test(title)) {
     if (/\blay-?offs?\b/i.test(title) && /\b(fears?|loom|coming)\b/i.test(title) && !/\b(laid off|jobs cut|cuts \d+ jobs|cutting \d+)\b/i.test(title)) {
