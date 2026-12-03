@@ -55,7 +55,99 @@ export type IgdbSummary = {
   delays: string[];
   skippedLowBuzz: number;
   datesFilled?: string[];
+  mediaLinked?: string[];
+  mediaFilled?: number;
 };
+
+export const ENSURE_MEDIA = [
+  `ALTER TABLE games ADD COLUMN IF NOT EXISTS screenshots text[]`,
+  `ALTER TABLE games ADD COLUMN IF NOT EXISTS videos jsonb`,
+  `ALTER TABLE games ADD COLUMN IF NOT EXISTS media_checked_at timestamptz`,
+];
+
+const MEDIA_REFRESH_DAYS = 14;
+const MAX_SHOTS = 6;
+const MAX_VIDEOS = 3;
+const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
+
+type IgdbMedia = {
+  id: number;
+  screenshots?: { image_id?: string }[];
+  artworks?: { image_id?: string }[];
+  videos?: { video_id?: string; name?: string }[];
+};
+
+/** Official trailers first (IGDB names them), then other videos, max three. */
+export function pickVideos(videos: { video_id?: string; name?: string }[] = []): { id: string; name: string }[] {
+  const valid = videos
+    .filter((video) => video.video_id && YOUTUBE_ID.test(video.video_id))
+    .map((video) => ({ id: video.video_id as string, name: (video.name ?? "Video").slice(0, 80) }));
+  const trailers = valid.filter((video) => /trailer|reveal|launch|gameplay/i.test(video.name));
+  const rest = valid.filter((video) => !trailers.includes(video));
+  const seen = new Set<string>();
+  return [...trailers, ...rest].filter((video) => !seen.has(video.id) && seen.add(video.id)).slice(0, MAX_VIDEOS);
+}
+
+/**
+ * Screenshots and official trailers (YouTube ids) from IGDB, for every game GGMetric shows.
+ * Games without an IGDB id are matched by exact title first. Media is refreshed every two weeks
+ * until the game locks, so new trailers and screenshots appear on their own.
+ */
+async function fillMedia(client: Db, igdb: ReturnType<typeof igdbClient>, summary: IgdbSummary) {
+  for (const sql of ENSURE_MEDIA) await client.query(sql);
+  summary.mediaLinked = [];
+  const unlinked = (
+    await client.query<{ id: string; slug: string; title: string }>(
+      `SELECT id, slug, title FROM games WHERE igdb_id IS NULL ORDER BY release_date DESC NULLS FIRST LIMIT 10`,
+    )
+  ).rows;
+  for (const game of unlinked) {
+    const hits = await igdb<IgdbGame>("games", `search ${quote(game.title)}; fields id,name,game_type,category; limit 10;`);
+    const hit = hits.find((row) => isMainGame(row) && normalTitle(row.name) === normalTitle(game.title));
+    if (!hit) continue;
+    const taken = await client.query("SELECT 1 FROM games WHERE igdb_id = $1", [hit.id]);
+    if (taken.rows.length) continue;
+    await client.query("UPDATE games SET igdb_id = $2 WHERE id = $1", [game.id, hit.id]);
+    summary.mediaLinked.push(game.slug);
+  }
+  const due = (
+    await client.query<{ id: string; igdb_id: number }>(
+      `SELECT id, igdb_id FROM games
+       WHERE igdb_id IS NOT NULL
+         AND (media_checked_at IS NULL
+              OR (phase NOT IN ('locked', 'cancelled') AND media_checked_at < now() - interval '${MEDIA_REFRESH_DAYS} days'))
+       ORDER BY media_checked_at NULLS FIRST LIMIT 40`,
+    )
+  ).rows;
+  if (!due.length) return;
+  const media = await igdb<IgdbMedia>(
+    "games",
+    `fields id,screenshots.image_id,artworks.image_id,videos.video_id,videos.name; ` +
+      `where id = (${due.map((row) => row.igdb_id).join(",")}); limit ${due.length};`,
+  );
+  const byIgdb = new Map(media.map((row) => [row.id, row]));
+  let filled = 0;
+  for (const game of due) {
+    const row = byIgdb.get(Number(game.igdb_id));
+    const images = [...(row?.screenshots ?? []), ...(row?.artworks ?? [])]
+      .map((image) => image.image_id)
+      .filter((id): id is string => Boolean(id))
+      .slice(0, MAX_SHOTS)
+      .map((id) => `${IMG}/t_screenshot_big/${id}.jpg`);
+    const videos = pickVideos(row?.videos);
+    // Keep what we had when IGDB returns nothing this time.
+    await client.query(
+      `UPDATE games SET
+         screenshots = CASE WHEN cardinality($2::text[]) > 0 THEN $2::text[] ELSE screenshots END,
+         videos = CASE WHEN jsonb_array_length($3::jsonb) > 0 THEN $3::jsonb ELSE videos END,
+         media_checked_at = now()
+       WHERE id = $1`,
+      [game.id, images, JSON.stringify(videos)],
+    );
+    if (images.length || videos.length) filled += 1;
+  }
+  summary.mediaFilled = filled;
+}
 
 type IgdbGame = {
   id: number;
@@ -360,6 +452,7 @@ export async function runIgdbPass(
       summary.gamesAdded.push(gameSlug);
     }
   }
+  await fillMedia(client, igdb, summary);
   return summary;
 }
 
