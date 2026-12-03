@@ -1,4 +1,5 @@
 import type { QueryResult, QueryResultRow } from "pg";
+import { ENSURE_RECEPTION_METRICS } from "./reception";
 import { slugify } from "./text";
 
 /**
@@ -50,6 +51,7 @@ export async function runOpenCriticPass(db: Db, input: { today: string }): Promi
   const key = process.env.OPENCRITIC_API_KEY;
   if (!key) return { ...summary, ok: false, error: "OPENCRITIC_API_KEY unset" };
   const oc = client(key);
+  await db.query(ENSURE_RECEPTION_METRICS);
 
   const games = (
     await db.query<{ id: string; slug: string; title: string; opencritic_id: number | null; has_score: boolean }>(
@@ -92,6 +94,20 @@ export async function runOpenCriticPass(db: Db, input: { today: string }): Promi
     const score = detail.topCriticScore ?? -1;
     if (score <= 0) continue;
     const value = Math.round(score * 10) / 10;
+    const reviews = detail.numTopCriticReviews ?? 0;
+    if (reviews > 0) {
+      const count = await db.query<{ value: string }>(
+        `SELECT value::text FROM metrics WHERE game_id = $1 AND metric = 'critic_reviews' ORDER BY as_of DESC NULLS LAST LIMIT 1`,
+        [game.id],
+      );
+      if (Number(count.rows[0]?.value ?? -1) !== reviews) {
+        await db.query(`INSERT INTO metrics (game_id, metric, value, as_of) VALUES ($1, 'critic_reviews', $2, $3)`, [
+          game.id,
+          reviews,
+          input.today,
+        ]);
+      }
+    }
     const latest = await db.query<{ value: string }>(
       `SELECT value::text FROM metrics WHERE game_id = $1 AND metric = 'critic_avg' ORDER BY as_of DESC NULLS LAST LIMIT 1`,
       [game.id],
