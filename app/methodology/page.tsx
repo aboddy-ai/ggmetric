@@ -151,8 +151,9 @@ export default async function MethodologyPage() {
             number the game is graded against.
           </li>
           <li>
-            <strong>Lock.</strong> 180 days after release the game is graded with the Success Score and locked. The
-            outcome band is the band of that Success Score.
+            <strong>Lock.</strong> 90 days after release the game is graded with the Success Score and locked. The
+            outcome band is the band of that Success Score. (Until December 3, 2026 the wait was 180 days; version 1.1
+            shortened it so outcomes are called while people still care.)
           </li>
         </ol>
         <h3 className="mt-6 font-display text-lg font-bold">Where each Success Score part comes from</h3>
