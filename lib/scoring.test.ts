@@ -156,8 +156,8 @@ describe("success score, live risk, studio score", () => {
 
   it("blends live risk and lands on the grade at lock", () => {
     assert.equal(liveRisk(40, 70, 0), 35);
-    assert.equal(liveRisk(40, 70, 90), 32.5);
-    assert.equal(liveRisk(40, 70, 180), 30);
+    assert.equal(liveRisk(40, 70, 90, 180), 32.5);
+    assert.equal(liveRisk(40, 70, 90), 30);
     assert.equal(liveRisk(40, 70, 400), 30);
     assert.equal(liveRisk(40, 70, -5), 35);
   });
@@ -190,7 +190,7 @@ describe("weight versions", () => {
   it("ships the draft and version 1", () => {
     assert.deepEqual(
       WEIGHT_VERSIONS.map((version) => version.id),
-      ["case-file-draft", "v1"],
+      ["case-file-draft", "v1", "v1.1"],
     );
     assert.equal(WEIGHT_VERSIONS[1].weights.signals.public_sentiment, 0.1);
     assert.equal(CASE_FILE_WEIGHTS.public_sentiment, undefined);
