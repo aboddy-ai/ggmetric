@@ -1503,3 +1503,52 @@ export async function getDataActivity(): Promise<{
   ).catch(() => [{ cancelled: 0, headlines: 0 }]);
   return { days, ...extra };
 }
+
+export type GameTriviaFacts = {
+  founded: string | null;
+  location: string | null;
+  graded: { Hit: number; Solid: number; Mixed: number; Flop: number };
+  last: { title: string; band: string; year: string | null } | null;
+  gamePass: boolean;
+  psPlus: { tier: string; month: string | null } | null;
+};
+
+/** Studio record and subscription facts for a game's FAQ. Subscription tables may not exist yet. */
+export async function getGameTrivia(gameId: string): Promise<GameTriviaFacts> {
+  const studio = (
+    await query<{ founded: string | null; location: string | null }>(
+      `SELECT s.founded::text, s.location FROM games g JOIN studios s ON s.id = g.studio_id WHERE g.id = $1`,
+      [gameId],
+    )
+  )[0];
+  const graded = await query<{ title: string; release_date: string | null; band: string }>(
+    `SELECT o.title, o.release_date::text, lock.band
+     FROM games o
+     JOIN LATERAL (
+       SELECT band FROM score_snapshots WHERE game_id = o.id AND kind = 'lock' AND band IN ('Hit', 'Solid', 'Mixed', 'Flop')
+       ORDER BY created_at DESC LIMIT 1
+     ) lock ON true
+     WHERE o.studio_id = (SELECT studio_id FROM games WHERE id = $1) AND o.id <> $1
+     ORDER BY o.release_date DESC NULLS LAST`,
+    [gameId],
+  );
+  const counts = { Hit: 0, Solid: 0, Mixed: 0, Flop: 0 };
+  for (const row of graded) counts[row.band as keyof typeof counts] += 1;
+  const gamePass = await query<{ n: number }>("SELECT count(*)::int AS n FROM gp_titles WHERE game_id = $1", [gameId])
+    .then((rows) => (rows[0]?.n ?? 0) > 0)
+    .catch(() => false);
+  const psPlus = await query<{ tier: string; available_from: string | null }>(
+    "SELECT tier, available_from::text FROM ps_entries WHERE game_id = $1 ORDER BY available_from DESC NULLS LAST LIMIT 1",
+    [gameId],
+  )
+    .then((rows) => (rows[0] ? { tier: rows[0].tier, month: rows[0].available_from } : null))
+    .catch(() => null);
+  return {
+    founded: studio?.founded ?? null,
+    location: studio?.location ?? null,
+    graded: counts,
+    last: graded[0] ? { title: graded[0].title, band: graded[0].band, year: graded[0].release_date?.slice(0, 4) ?? null } : null,
+    gamePass,
+    psPlus,
+  };
+}
