@@ -12,6 +12,7 @@ import { pingIndexNow } from "./indexnow";
 import { ENSURE_DOSSIER, runDossierPass, type DossierSummary } from "./dossier";
 import { refreshStudioScores } from "./studio-scores";
 import { postToDiscord } from "./discord";
+import { runSentimentPass, type SentimentSummary } from "./sentiment";
 import { runLifecycle, type LifecycleSummary } from "./lifecycle";
 import { verifyClusters, type VerifySummary } from "./verify";
 import { proposeJudgment, skippedSources } from "./credentials";
@@ -82,6 +83,7 @@ export type IngestResult = {
   dossiers?: DossierSummary;
   studioScores?: string[];
   discord?: number | string;
+  sentiment?: SentimentSummary;
   indexNow?: number;
   lifecycle?: LifecycleSummary;
   factNotes: string[];
@@ -382,6 +384,8 @@ export async function runIngest(options: IngestOptions = {}): Promise<IngestResu
           fetches: 0,
         };
       }
+      // Public Sentiment measured from YouTube trailers, their top comments, and Twitch.
+      result.sentiment = await runSentimentPass(client, window.until);
       // Studio dossiers: history, people, owners and back catalog for studios without a case file.
       result.dossiers = await runDossierPass(client, window.until);
       // Phases, launch-day calls, Steam data, and 90-day locks (after OpenCritic so locks see fresh scores).
