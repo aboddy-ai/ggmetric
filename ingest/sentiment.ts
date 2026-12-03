@@ -11,7 +11,7 @@ import { twitchToken } from "./igdb";
  *
  * The result is shrunk toward neutral (social is a grain of salt) and Public Sentiment already carries the lowest
  * weight in the method. A new score entry is written only when the measured value moves the Flop Risk, or on the
- * first measurement, which replaces the AI-drafted guess.
+ * first measurement, which replaces the starting estimate.
  */
 
 type Db = {
@@ -288,7 +288,7 @@ export async function runSentimentPass(db: Db, today: string): Promise<Sentiment
       const sourceIds = await Promise.all(ids.map((id) => source(db, `https://www.youtube.com/watch?v=${id}`, `${game.title} trailer`)));
       const note =
         `Public Sentiment measured: ${previous} → ${next}. ` +
-        `${firstMeasure ? "First measurement, replacing the AI-drafted value. " : ""}Flop Risk ${Math.round(Number(latest.flop_risk))} → ${Math.round(risk)}.`;
+        `${firstMeasure ? "First measurement, replacing our starting estimate. " : ""}Flop Risk ${Math.round(Number(latest.flop_risk))} → ${Math.round(risk)}.`;
       const snapshot = await db.query<{ id: string }>(
         `INSERT INTO score_snapshots (game_id, kind, flop_risk, band, change_note, is_official_prediction, weight_version_id)
          VALUES ($1, 'scheduled', $2, $3, $4, false, $5) RETURNING id`,
