@@ -39,7 +39,7 @@ const STEPS = [
   {
     title: "Starting Score",
     when: "When a game is found",
-    text: "Scored on the eight signals from the studio's record and the confirmed news on file. Every signal gets a written reason. This first score is the official prediction.",
+    text: "Scored on the eight signals from the studio's record and the confirmed news on file. Every signal gets a written reason.",
   },
   {
     title: "Updates",
@@ -47,14 +47,19 @@ const STEPS = [
     text: "Confirmed news moves the live score within the caps below. No news means a re-check every 90 days, every 30 once release is within four months.",
   },
   {
-    title: "Launch-Day Call",
-    when: "Release day",
-    text: "The score that day is saved as the call. It's the number the game is graded against.",
+    title: "Our Call",
+    when: "90 days before release",
+    text: "The score that day, red flags included, is saved and dated as our call: Hit, Solid, Mixed or Flop. It's what the game is graded against. Readers make their own call on the game's page until launch.",
+  },
+  {
+    title: "Landing So Far",
+    when: "Launch to day 90",
+    text: "Critic and player reviews give an early read in the same four words, next to our call. It can still move.",
   },
   {
     title: "Graded and Locked",
-    when: `${LOCK_AFTER_DAYS} days later`,
-    text: "Critics, players, sales, retention and what happened to the studio make the Success Score. Its band is the outcome, and the game is closed.",
+    when: `${LOCK_AFTER_DAYS} days after release`,
+    text: "Critics, players, sales, retention and what happened to the studio make the Success Score. Its band is the result, and we're graded on how close our call was. So is the crowd.",
   },
 ];
 
@@ -104,7 +109,7 @@ export default async function MethodologyPage() {
 
       <section>
         <SectionTitle kicker="The life of a score">How a Game Is Called and Graded</SectionTitle>
-        <ol className="mt-4 grid gap-3 md:grid-cols-4">
+        <ol className="mt-4 grid gap-3 md:grid-cols-3 lg:grid-cols-5">
           {STEPS.map((step, index) => (
             <li key={step.title} className="relative rounded-lg border border-white/10 px-4 py-4">
               <span className="font-mono text-3xl font-extrabold text-[#5ee08a]/80">{index + 1}</span>
@@ -164,7 +169,7 @@ export default async function MethodologyPage() {
         </div>
         <div className="mt-4 rounded-lg border border-white/10 px-5 py-4">
           <h3 className="font-extrabold">Call Grades</h3>
-          <p className="mt-1 text-xs text-white/50">How far the outcome landed from the launch-day call.</p>
+          <p className="mt-1 text-xs text-white/50">How far the outcome landed from our call, made 90 days before launch.</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {CALL_GRADES.map((grade) => (
               <span
