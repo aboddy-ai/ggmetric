@@ -19,6 +19,9 @@ import { listGames, listStudios, loadHeroFacts } from "@/lib/queries";
 import { bandMatchRate, splitRankings } from "@/lib/rankings";
 import { crumbGraph, pageMeta, siteOrigin } from "@/lib/search";
 import { JsonLd } from "@/components/json-ld";
+import { GAME_PASS_LOGO, PS_PLUS_LOGO } from "@/components/service-grid";
+import { addDays, gamePassEntry, listGamePass } from "@/lib/gamepass";
+import { listPsPlus, psPlusEntry } from "@/lib/psplus";
 
 const HOME_DESCRIPTION = "Flop Risk for the case-file studios. Lower is safer.";
 
@@ -50,7 +53,27 @@ function heroWash(palette: CoverPalette | null): string {
 export default async function HomePage() {
   await loadDbCovers();
   const today = new Date().toISOString().slice(0, 10);
-  const [studios, games, facts] = await Promise.all([listStudios(), listGames(), loadHeroFacts()]);
+  const [studios, games, facts, gamePass, psPlus] = await Promise.all([
+    listStudios(),
+    listGames(),
+    loadHeroFacts(),
+    listGamePass(),
+    listPsPlus(),
+  ]);
+  const gpEntries = gamePass.rows.map((row) => gamePassEntry(row, today, gamePass.firstLook));
+  const gpComing = gpEntries.filter((entry) => entry.coming).length;
+  const gpAdded = gpEntries.filter((entry) => !entry.coming && entry.day && entry.day >= addDays(today, -30)).length;
+  const gpLeaving = gpEntries.filter((entry) => entry.leaving).length;
+  const gpPosters = [...gpEntries.filter((entry) => entry.coming), ...gpEntries.filter((entry) => !entry.coming)]
+    .flatMap((entry) => (entry.poster_url ? [{ src: entry.poster_url, title: entry.title }] : []))
+    .slice(0, 5);
+  const psEntries = psPlus.rows.map((row) => psPlusEntry(row, today));
+  const psMonth = psEntries[0]?.month ?? null;
+  const psThisMonth = psEntries.filter((entry) => entry.month === psMonth);
+  const psMonthly = psThisMonth.filter((entry) => entry.tier === "Essential").length;
+  const psCatalog = psThisMonth.length - psMonthly;
+  const psReturning = psThisMonth.filter((entry) => entry.returning).length;
+  const psPosters = psThisMonth.flatMap((entry) => (entry.poster ? [{ src: entry.poster, title: entry.title }] : [])).slice(0, 5);
   const scored = games.filter((game) => game.flop_risk != null);
   const open = scored.filter(
     (game) => game.phase !== "cancelled" && (!game.outcome_band || !CLOSED.has(game.outcome_band)),
@@ -163,24 +186,46 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <section>
-        <div className="flex flex-wrap items-baseline gap-3">
-          <h2 className="text-2xl font-extrabold tracking-tight">Our Track Record</h2>
-          <span className="text-xs font-semibold tracking-[0.14em] text-white/50 uppercase">Hindsight</span>
-        </div>
-        <p className="mt-2 max-w-3xl text-sm leading-6 text-white/80">
-          {record.graded.length === 0
-            ? "No locked game has both a call and an outcome."
-            : `${record.calledIt.length} of ${record.graded.length} graded games landed on the call band${matchRate ? `, a band-match rate of ${matchRate}` : ""}. ${record.misses.length} landed worse. ${record.better.length} landed better.`}
-        </p>
-        <p className="mt-2 max-w-3xl text-sm leading-6 text-white/60">
-          Most graded games so far are hindsight, scored from case files after they shipped. Calls made before launch are the real test.
-        </p>
-        <p className="mt-3">
-          <Link href="/receipts" className="text-sm font-semibold text-[#5ee08a] hover:underline">
-            See the receipts →
-          </Link>
-        </p>
+      <section className="grid gap-4 lg:grid-cols-3">
+        <HomePanel
+          href="/game-pass"
+          logo={<img src={GAME_PASS_LOGO} alt="Xbox Game Pass" className="h-5 w-auto" />}
+          title="Game Pass Tracker"
+          accent="#107c10"
+          stats={[
+            { value: gpComing, label: "Coming" },
+            { value: gpAdded, label: "Added, 30 days" },
+            { value: gpLeaving, label: "Leaving soon" },
+          ]}
+          posters={gpPosters}
+          cta="See what's coming to Game Pass"
+        />
+        <HomePanel
+          href="/ps-plus"
+          logo={<img src={PS_PLUS_LOGO} alt="PlayStation Plus" className="h-8 w-auto" />}
+          title="PlayStation Plus Tracker"
+          accent="#0070d1"
+          stats={[
+            { value: psMonthly, label: "Monthly Games" },
+            { value: psCatalog, label: "Game Catalog" },
+            { value: psReturning, label: "Returning" },
+          ]}
+          posters={psPosters}
+          cta="See this month's PS Plus lineup"
+        />
+        <HomePanel
+          href="/receipts"
+          logo={<span className="font-mono text-[11px] tracking-[0.16em] text-[#5ee08a] uppercase">Receipts</span>}
+          title="Our Track Record"
+          accent="#5ee08a"
+          stats={[
+            { value: matchRate ?? "—", label: "Called it" },
+            { value: record.graded.length, label: "Graded games" },
+            { value: record.misses.length, label: "Landed worse" },
+          ]}
+          note="Most graded games so far are hindsight, scored after they shipped. Calls made before launch are the real test."
+          cta="See the receipts"
+        />
       </section>
 
       <Shelf id="studios" title="Studios" note="The studios we track, with their latest games.">
@@ -446,5 +491,57 @@ function GameRow({ games, ranked = false }: { games: GameRow[]; ranked?: boolean
         );
       })}
     </ArrowSlider>
+  );
+}
+
+function HomePanel({
+  href,
+  logo,
+  title,
+  accent,
+  stats,
+  posters = [],
+  note,
+  cta,
+}: {
+  href: string;
+  logo: ReactNode;
+  title: string;
+  accent: string;
+  stats: { value: number | string; label: string }[];
+  posters?: { src: string; title: string }[];
+  note?: string;
+  cta: string;
+}) {
+  return (
+    <Link
+      href={href}
+      className="group flex flex-col overflow-hidden rounded-lg bg-[#1a1a1a] ring-1 ring-white/10 transition hover:-translate-y-0.5 hover:ring-white/40"
+      style={{ borderTop: `3px solid ${accent}` }}
+    >
+      <div className="flex h-12 items-center px-5 pt-4">{logo}</div>
+      <div className="flex flex-1 flex-col px-5 pt-2 pb-5">
+        <h2 className="text-xl font-extrabold tracking-tight">{title}</h2>
+        <div className="mt-3 grid grid-cols-3 gap-2">
+          {stats.map((stat) => (
+            <div key={stat.label}>
+              <div className="text-2xl font-extrabold tabular-nums" style={{ color: accent === "#107c10" ? "#5ee08a" : accent === "#0070d1" ? "#7cc4ff" : accent }}>
+                {stat.value}
+              </div>
+              <div className="text-[11px] leading-tight text-white/55">{stat.label}</div>
+            </div>
+          ))}
+        </div>
+        {posters.length ? (
+          <div className="mt-4 flex gap-1.5">
+            {posters.map((poster) => (
+              <img key={poster.src} src={poster.src} alt={poster.title} title={poster.title} loading="lazy" className="h-20 w-[54px] rounded object-cover" />
+            ))}
+          </div>
+        ) : null}
+        {note ? <p className="mt-4 text-xs leading-5 text-white/55">{note}</p> : null}
+        <span className="mt-auto pt-4 text-sm font-semibold text-[#5ee08a] group-hover:underline">{cta} →</span>
+      </div>
+    </Link>
   );
 }
