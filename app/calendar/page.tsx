@@ -10,6 +10,7 @@ import { calendarAnnouncements } from "@/lib/highlights";
 import { loadHeroFacts } from "@/lib/queries";
 import { daysUntil, windowSlot, type WindowSlot } from "@/lib/release-window";
 import { crumbGraph, pageMeta, siteOrigin } from "@/lib/search";
+import { listServiceDates } from "@/lib/service-dates";
 import { listCalendar, type CalendarGame } from "@/lib/site-pages";
 
 const CALENDAR_DESCRIPTION = "Upcoming release dates and windows for every game GGMetric tracks, with each game's Flop Risk.";
@@ -31,7 +32,12 @@ const OPEN = new Set(["announced", "in_development", "final_year", "launch_windo
 
 export default async function CalendarPage() {
   const today = new Date().toISOString().slice(0, 10);
-  const [games, facts] = await Promise.all([listCalendar(), loadHeroFacts(), loadDbCovers()]);
+  const [games, facts, , services] = await Promise.all([
+    listCalendar(),
+    loadHeroFacts(),
+    loadDbCovers(),
+    listServiceDates(new Date().toISOString().slice(0, 10)).catch(() => []),
+  ]);
   const cover = (slug: string) => gameArt(slug)?.cover ?? null;
   const live = games.filter((game) => game.phase !== "cancelled");
   const dated = live.filter((game) => game.release_date);
@@ -91,11 +97,15 @@ export default async function CalendarPage() {
           <Link href="/highlights?type=delay" className="font-semibold text-[#5ee08a] hover:underline">
             the delay list
           </Link>
-          . What&apos;s coming to Xbox Game Pass is on the{" "}
+          . Days marked Game Pass or PS Plus are when a game joins the subscription; the full lists are on the{" "}
           <Link href="/game-pass" className="font-semibold text-[#5ee08a] hover:underline">
-            Game Pass Tracker
-          </Link>
-          .
+            Game Pass
+          </Link>{" "}
+          and{" "}
+          <Link href="/ps-plus" className="font-semibold text-[#5ee08a] hover:underline">
+            PlayStation Plus
+          </Link>{" "}
+          trackers.
         </p>
         <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <Tile value={String(ahead.length)} label="Dated and ahead" note={`As of ${formatLongUtc(today)}`} />
@@ -142,6 +152,7 @@ export default async function CalendarPage() {
         )}
         announcements={announcements}
         windows={monthWindows}
+        services={services.filter((item) => item.date >= `${Number(today.slice(0, 4)) - 1}${today.slice(4)}`)}
       />
 
       <section>
