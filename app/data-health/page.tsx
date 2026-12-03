@@ -114,11 +114,7 @@ export default async function DataHealthPage() {
           ))}
         </div>
         <p className="mt-3 text-xs text-white/45">
-          How far each call landed is on the{" "}
-          <Link href="/track-record" className="text-[#5ee08a] hover:underline">
-            Track Record
-          </Link>{" "}
-          and{" "}
+          How far each call landed is on{" "}
           <Link href="/receipts" className="text-[#5ee08a] hover:underline">
             Receipts
           </Link>
