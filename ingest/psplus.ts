@@ -23,6 +23,9 @@ const SYNC_EVERY_HOURS = 20;
 const IMG = "https://images.igdb.com/igdb/image/upload";
 
 export const ENSURE_PSPLUS = [
+  // Columns other passes also add; created here too so this sync never waits on them.
+  `ALTER TABLE games ADD COLUMN IF NOT EXISTS catalog_added_at timestamptz`,
+  `ALTER TABLE studios ADD COLUMN IF NOT EXISTS tracked boolean NOT NULL DEFAULT false`,
   `CREATE TABLE IF NOT EXISTS ps_posts (
     url text PRIMARY KEY,
     title text NOT NULL,
