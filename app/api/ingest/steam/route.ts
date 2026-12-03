@@ -1,6 +1,7 @@
 import pg from "pg";
 import { saveSteam, steamJobs, type SteamPayload } from "@/ingest/lifecycle";
 import { runGamePassSync } from "@/ingest/gamepass";
+import { runPsPlusSync } from "@/ingest/psplus";
 import { recordSteamRun } from "@/ingest/status";
 import { hyperdriveUrl } from "@/lib/db";
 
@@ -47,7 +48,11 @@ export async function POST(request: Request) {
           ok: false,
           error: error instanceof Error ? error.message : "Game Pass sync failed",
         }));
-        return { ...saved, gamePass };
+        const psPlus = await runPsPlusSync(client, today()).catch((error: unknown) => ({
+          ok: false,
+          error: error instanceof Error ? error.message : "PS Plus sync failed",
+        }));
+        return { ...saved, gamePass, psPlus };
       }),
     );
   } catch (error) {
