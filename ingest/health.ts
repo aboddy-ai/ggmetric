@@ -28,6 +28,7 @@ export function summarizeForHealth(result: unknown, error?: string) {
     opencritic?: Pass;
     baselines?: Pass;
     lifecycle?: Pass & { lockFailed?: string[] };
+    dossiers?: Pass;
   };
   const problems: string[] = [];
   if (!r.fetchedItems) problems.push("No headlines were collected.");
@@ -38,7 +39,13 @@ export function summarizeForHealth(result: unknown, error?: string) {
     problems.push(`News relay: ${relay.find((feed) => !feed.ok)?.error}`);
   }
   if (r.verification?.claude === "error") problems.push(`Claude news check failed: ${r.verification.error ?? ""}`);
-  for (const [name, pass] of Object.entries({ IGDB: r.igdb, OpenCritic: r.opencritic, "Starting scores": r.baselines, Lifecycle: r.lifecycle })) {
+  for (const [name, pass] of Object.entries({
+    IGDB: r.igdb,
+    OpenCritic: r.opencritic,
+    "Starting scores": r.baselines,
+    Lifecycle: r.lifecycle,
+    "Studio dossiers": r.dossiers,
+  })) {
     if (pass && pass.ok === false) problems.push(`${name} failed: ${pass.error ?? "unknown error"}`);
   }
   // What the automatic steps did, kept for the data-health page and for debugging.
@@ -49,6 +56,9 @@ export function summarizeForHealth(result: unknown, error?: string) {
     rechecks: all.rechecks,
     cancelled: all.cancelled,
     revived: all.revived,
+    dossiers: all.dossiers,
+    studioScores: all.studioScores,
+    discord: all.discord,
     indexNow: all.indexNow,
     lifecycle: all.lifecycle,
   };
@@ -84,6 +94,14 @@ export async function healthProblems(db: Db, now = new Date()): Promise<{ proble
     const ageDays = (now.getTime() - Date.parse(last.finished_at)) / 86_400_000;
     if (ageDays > STALE_DAYS) problems.push(`The last ingest run finished ${Math.floor(ageDays)} days ago.`);
     problems.push(...(last.summary.problems ?? []));
+  }
+  // The hourly Steam job: once it has reported at least once, 6 hours of silence is a problem.
+  const steam = await db
+    .query<{ at: string | null }>("SELECT max(received_at)::text AS at FROM steam_runs")
+    .catch(() => ({ rows: [{ at: null }] }));
+  const steamAt = steam.rows[0]?.at;
+  if (steamAt && (now.getTime() - Date.parse(steamAt)) / 3_600_000 > 6) {
+    problems.push("The hourly Steam job has not reported in over 6 hours.");
   }
   const relay = await db
     .query<{ at: string | null }>("SELECT max(received_at)::text AS at FROM relay_runs")
