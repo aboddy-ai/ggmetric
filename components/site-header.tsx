@@ -2,11 +2,12 @@ import Link from "next/link";
 
 const links = [
   { href: "/", label: "Scoreboard" },
-  { href: "/highlights", label: "Highlights" },
   { href: "/rankings", label: "Rankings" },
+  { href: "/calendar", label: "Calendar" },
+  { href: "/highlights", label: "Highlights" },
+  { href: "/receipts", label: "Receipts" },
   { href: "/awards", label: "Awards" },
   { href: "/methodology", label: "Methodology" },
-  { href: "/data-health", label: "Data" },
 ];
 
 export function SiteHeader() {
