@@ -140,6 +140,47 @@
   }
 }
 
+/* Scrollbars: thin, no arrows, a faint thumb that turns brand green on hover. Everywhere on the site. */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgb(255 255 255 / 0.16);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--hit);
+}
+::-webkit-scrollbar-button {
+  display: none;
+}
+/* Firefox has no ::-webkit-scrollbar; Chrome would drop the rules above if it saw these, so only Firefox gets them. */
+@supports (-moz-appearance: none) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(255 255 255 / 0.16) transparent;
+  }
+}
+/* Tight spaces like calendar days: a hairline, faint until you hover so you can still tell there's more. */
+.scroll-slim::-webkit-scrollbar {
+  width: 3px;
+  height: 3px;
+}
+.scroll-slim::-webkit-scrollbar-thumb {
+  background: rgb(255 255 255 / 0.1);
+}
+.scroll-slim:hover::-webkit-scrollbar-thumb {
+  background: rgb(255 255 255 / 0.25);
+}
+.scroll-slim:hover::-webkit-scrollbar-thumb:hover {
+  background: var(--hit);
+}
+
 .band-hit { color: var(--hit); }
 .band-solid { color: var(--solid); }
 .band-mixed { color: var(--mixed); }
