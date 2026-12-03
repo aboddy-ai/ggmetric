@@ -111,6 +111,13 @@ export async function healthProblems(db: Db, now = new Date()): Promise<{ proble
   if (gamePassAt && (now.getTime() - Date.parse(gamePassAt)) / 3_600_000 > 48) {
     problems.push("The daily Game Pass check has not succeeded in over 2 days.");
   }
+  const psPlus = await db
+    .query<{ at: string | null }>("SELECT max(ran_at)::text AS at FROM ps_sync WHERE ok")
+    .catch(() => ({ rows: [{ at: null }] }));
+  const psPlusAt = psPlus.rows[0]?.at;
+  if (psPlusAt && (now.getTime() - Date.parse(psPlusAt)) / 3_600_000 > 48) {
+    problems.push("The daily PlayStation Plus check has not succeeded in over 2 days.");
+  }
   if (steamAt && (now.getTime() - Date.parse(steamAt)) / 3_600_000 > 6) {
     problems.push("The hourly Steam job has not reported in over 6 hours.");
   }
