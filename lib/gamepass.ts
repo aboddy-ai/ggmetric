@@ -31,6 +31,8 @@ export type GamePassEntry = GamePassRow & {
   month: string | null;
   /** The day it joins, when known. */
   day: string | null;
+  /** True when the day is only "on or before" (added before our first look). */
+  approximate: boolean;
   tags: GamePassTag[];
   score:
     | { kind: "graded"; band: string; value: number | null }
@@ -47,7 +49,7 @@ export function addDays(day: string, days: number): string {
 }
 
 /** Where a title sits on the Game Pass calendar, which labels it gets, and what score it shows. */
-export function gamePassEntry(row: GamePassRow, today: string): GamePassEntry {
+export function gamePassEntry(row: GamePassRow, today: string, firstLook: string | null = null): GamePassEntry {
   const day = row.coming
     ? row.release_date && row.release_date >= today
       ? row.release_date
@@ -70,7 +72,9 @@ export function gamePassEntry(row: GamePassRow, today: string): GamePassEntry {
     score = { kind: "pending", until: until > today ? until : null };
   }
   else if (row.slug) score = { kind: "awaiting" };
-  return { ...row, month: day ? day.slice(0, 7) : null, day, tags, score };
+  // Games already in "Recently added" on our first look have no exact day: they arrived some time before it.
+  const approximate = !row.coming && firstLook != null && row.since === firstLook;
+  return { ...row, month: day ? day.slice(0, 7) : null, day, approximate, tags, score };
 }
 
 /** Best first: graded games by Success Score, then calls by lowest Flop Risk, then everything still waiting. */
@@ -86,7 +90,7 @@ export function rankEntries(entries: GamePassEntry[]): GamePassEntry[] {
   return [...entries].sort((a, b) => weight(b) - weight(a) || a.title.localeCompare(b.title));
 }
 
-export async function listGamePass(): Promise<{ rows: GamePassRow[]; lastSync: string | null; catalog: number }> {
+export async function listGamePass(): Promise<{ rows: GamePassRow[]; lastSync: string | null; firstLook: string | null; catalog: number }> {
   try {
     const rows = await query<GamePassRow>(
       `SELECT t.store_id, t.title, t.developer, t.publisher, t.release_date::text, t.poster_url,
@@ -108,12 +112,14 @@ export async function listGamePass(): Promise<{ rows: GamePassRow[]; lastSync: s
        WHERE s.coming OR s.leaving OR (s.in_catalog AND s.since >= CURRENT_DATE - 180)
        ORDER BY t.title`,
     );
-    const meta = await query<{ at: string | null; catalog: string }>(
-      `SELECT (SELECT max(ran_at)::text FROM gp_sync WHERE ok) AS at, (SELECT count(*)::text FROM gp_state WHERE in_catalog) AS catalog`,
+    const meta = await query<{ at: string | null; first: string | null; catalog: string }>(
+      `SELECT (SELECT max(ran_at)::text FROM gp_sync WHERE ok) AS at,
+              (SELECT min(on_date)::text FROM gp_events) AS first,
+              (SELECT count(*)::text FROM gp_state WHERE in_catalog) AS catalog`,
     );
-    return { rows, lastSync: meta[0]?.at ?? null, catalog: Number(meta[0]?.catalog ?? 0) };
+    return { rows, lastSync: meta[0]?.at ?? null, firstLook: meta[0]?.first ?? null, catalog: Number(meta[0]?.catalog ?? 0) };
   } catch {
     // The tables are created by the first sync.
-    return { rows: [], lastSync: null, catalog: 0 };
+    return { rows: [], lastSync: null, firstLook: null, catalog: 0 };
   }
 }
