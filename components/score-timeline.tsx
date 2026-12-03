@@ -57,7 +57,7 @@ export function ScoreTimeline({ model }: { model: ScoreTimelineModel }) {
       </h2>
       <p className="mt-1 mb-3 max-w-3xl text-sm text-muted-foreground">
         {began} The axis starts at {axis}.{launch} Pins sit on the score line once scoring has begun, and on the
-        event track before that. {model.call ? "The launch-day call is marked." : "No launch-day call is marked."} The
+        event track before that. {model.call ? "Our call is the green diamond." : "Our call isn't made yet; it's locked in 90 days before launch."} The
         line uses stored scores only.
       </p>
       <div className="rounded-md bg-card ring-1 ring-white/10">
@@ -224,7 +224,7 @@ export function ScoreTimeline({ model }: { model: ScoreTimelineModel }) {
           {layout.points.filter((point) => point.showMark).map((point) => (
             <g key={`${point.date}-${point.flopRisk}-${point.kind}`}>
               <title>
-                {`${formatLongUtc(point.date)} · ${point.kind ?? "score"} · Flop Risk ${point.flopRisk}${point.band ? ` · ${point.band}` : ""} · ${deltaText(point.delta)}${point.official ? " · Launch-day call" : ""}`}
+                {`${formatLongUtc(point.date)} · ${point.kind ?? "score"} · Flop Risk ${point.flopRisk}${point.band ? ` · ${point.band}` : ""} · ${deltaText(point.delta)}${point.official ? " · Our call" : ""}`}
               </title>
               {point.official ? (
                 <polygon
