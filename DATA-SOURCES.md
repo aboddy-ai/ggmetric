@@ -61,15 +61,38 @@ From Cloudflare, Google News returns 503 and Push Square / Pure Xbox return 403.
 | Lock | 180 days after release. Success Score uses the methodology weights. Measured where possible: OpenCritic (critic reception), Steam owner reviews, Steam retention (players at ~30 and ~90 days vs the launch peak; keeping half the peak scores 100). Commercial performance, studio aftermath and anything not measured are judged by Claude from stored news, each with a reason. A missing component is re-weighted out if critic or owner reception and 3+ components exist. Without enough data it retries for 60 more days, then locks ungraded. Components are stored in `success_components` (`measured` or `judged`). Max 3 per run. |
 | Cancellation | Closed studio → unreleased games cancelled. Confirmed "cancellation" news → that game cancelled. Data stays; the page shows a Cancelled stamp linked to the reason. |
 
+## Grading Window
+
+Since December 3, 2026 (weight version v1.1), games lock and are graded 90 days after release, down from 180. Signals, weights and bands are unchanged from v1. Earlier snapshots keep their version.
+
+## Status Page
+
+`/status` (not linked, not indexed) shows each part under a code name with 90 days of daily history. The public `/api/health` answer uses the same code names; the full problem text needs the ingest secret.
+
+| Code | Part |
+|---|---|
+| ATLAS | The 3-day scheduled run |
+| BEACON | News intake (GNews, RSS, GitHub news relay) |
+| COMET | Hourly GitHub Steam job |
+| DRIFT | IGDB catalog and studio dossiers |
+| ECHO | Claude checks and starting scores |
+| FORGE | OpenCritic and the lifecycle/lock step |
+| GATE | Website and database |
+
+## Sharing and Feeds
+
+- Google Analytics gets a `share` event (method, game slug) for every Share Kit copy; embeds carry `utm_medium=embed`.
+- Discord: set `DISCORD_WEBHOOK_URL` in Cloudflare and each run posts new calls, 3+ point moves, launch calls and locks (each once).
+
 ## Known Gaps
 
 - **Steam app ids** come from a Steam store name search (exact match). Console-only games have no Steam data, so their owner reviews and retention are judged from news. Games that launched before the Steam relay existed have no launch peak, so retention is judged for them.
 - **Hourly GitHub job**: if the site is down, each failed hourly run sends a GitHub failure email. Steam errors alone don't fail the job.
 - **Public sentiment** (YouTube, Twitch streams, comments) is not built yet. Needs a YouTube Data API key (Aaron to get it). Plan: trailer engagement, Twitch viewers at launch, top-comment sentiment, weighted low, with culture-war arguments not about the game discounted.
-- **Duplicate games**: IGDB can add a second page for a game already tracked under a slightly different title. No duplicate check yet.
-- **Headline storage**: only relay headlines are kept (`relay_items`). GNews and RSS headlines are used in the run and dropped, so lock grading six months later has less news to judge sales and studio aftermath from.
-- **Thin new-studio history**: studios added on buzz (Remedy, S-GAME, …) are scored from public knowledge only; their pages lack the eras, people and timeline the hand-built case files have.
-- **Steam relay health**: `/api/health` doesn't check that the hourly Steam job is delivering. If it stops, grades quietly fall back to news-judged owner reviews and retention.
+- **Duplicate games**: handled. Before IGDB adds a game, it is matched against every tracked game (any studio) by IGDB id, then by a title key that ignores "The", roman vs. arabic numerals, owner prefixes like "Marvel's", trademark signs and a trailing year, plus IGDB's alternative names. Same title more than 3 years apart counts as a remake. Skips are listed in the run's `igdb.duplicatesSkipped`.
+- **Headline storage**: handled. Every headline a run collects (GNews, RSS, relay) is kept in `relay_items` for 200 days, which covers each game's 90-day grading window.
+- **Studio dossiers**: studios without a case file (no eras on file) get one auto-built dossier per run: Wikidata (founding, location, founders, CEOs, studio heads, owners with dates, headcount), IGDB (developed games, critic ratings, covers) and the Wikipedia lead (context only). Claude arranges those facts into eras and timeline events; every event must cite a fact or it is dropped. Up to 12 notable past games are added as the back catalog and graded by the normal lock step (2 days after they're added, so Steam reviews arrive first). A studio Wikidata doesn't know is skipped; other failures retry after 7 days. Studios with little public record (S-GAME) stay thin.
+- **Steam relay health**: handled. Each delivery is logged in `steam_runs`; `/api/health` fails after 6 hours of silence.
 - **CoD MW4 on Steam** reports 0 players (it runs through the Call of Duty app), so its retention is judged from news.
 - **Launch-day calls saved early**: the case-file import filed Fable's prediction (Oct 22) as a launch call four months before its Feb 23, 2027 release. Snapshots are append-only, so it stays; launch calls saved more than 45 days before release are ignored by the lifecycle step, awards and hero.
 - **GitHub schedules pause** if the repo has no activity for 60 days. Any commit re-enables them.
