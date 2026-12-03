@@ -1,6 +1,7 @@
 import type { QueryResult, QueryResultRow } from "pg";
 import {
   bandFromFlopRisk,
+  CURRENT_WEIGHT_VERSION,
   flopRisk,
   SIGNAL_ORDER,
   VERSION_1_WEIGHTS,
@@ -187,15 +188,15 @@ async function scoreGame(
     ? `${game.studio_name}'s ${history.length} scored ${history.length === 1 ? "game" : "games"}`
     : `${game.studio_name}'s public history`;
   const note = previous
-    ? `Scheduled re-check, AI-drafted with the GGMetric v1 methodology from ${basis} and the news on file. ` +
+    ? `Scheduled re-check, AI-drafted with the GGMetric ${CURRENT_WEIGHT_VERSION} methodology from ${basis} and the news on file. ` +
       `The official prediction is unchanged. ${String(draft.summary ?? "").slice(0, 300)}`
-    : `Provisional baseline, AI-drafted with the GGMetric v1 methodology from ${basis} and the news on file. ` +
+    : `Provisional baseline, AI-drafted with the GGMetric ${CURRENT_WEIGHT_VERSION} methodology from ${basis} and the news on file. ` +
       `News sweeps move it from here. ${String(draft.summary ?? "").slice(0, 300)}`;
 
   const snapshot = await db.query<{ id: string }>(
     `INSERT INTO score_snapshots (game_id, kind, flop_risk, band, change_note, is_official_prediction, weight_version_id)
-     VALUES ($1, 'scheduled', $2, $3, $4, $5, 'v1') RETURNING id`,
-    [game.id, risk, band, note, previous == null],
+     VALUES ($1, 'scheduled', $2, $3, $4, $5, $6) RETURNING id`,
+    [game.id, risk, band, note, previous == null, CURRENT_WEIGHT_VERSION],
   );
   for (const key of SIGNAL_ORDER) {
     await db.query(
