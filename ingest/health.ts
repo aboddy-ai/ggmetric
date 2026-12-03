@@ -48,6 +48,8 @@ export function summarizeForHealth(result: unknown, error?: string) {
     baselines: all.baselines,
     rechecks: all.rechecks,
     cancelled: all.cancelled,
+    revived: all.revived,
+    indexNow: all.indexNow,
     lifecycle: all.lifecycle,
   };
   return { ok: problems.length === 0, problems, details };
