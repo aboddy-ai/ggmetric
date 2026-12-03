@@ -38,9 +38,16 @@ export function pageMeta(input: {
   };
 }
 
-export function gameTitle(input: { title: string; scored: boolean; closed: boolean; outcome: string | null }): string {
+export function gameTitle(input: {
+  title: string;
+  scored: boolean;
+  closed: boolean;
+  outcome: string | null;
+  released?: boolean;
+}): string {
+  if (input.closed && input.outcome) return `Did ${input.title} Flop? Graded ${input.outcome} · ${SITE_NAME}`;
+  if (input.released) return `Is ${input.title} Good? Reviews So Far vs. Our Call · ${SITE_NAME}`;
   if (!input.scored) return `${input.title} · ${SITE_NAME}`;
-  if (input.closed && input.outcome) return `${input.title} closed as ${input.outcome} · ${SITE_NAME}`;
   return `Is ${input.title} Going to Be Good? ${SITE_NAME} Flop Risk and Prediction`;
 }
 
@@ -73,6 +80,8 @@ export function gameFaq(input: {
   outcome: string | null;
   topRisks: string[];
   released: boolean;
+  /** Out and inside the grading window: the early read and our call. */
+  landing?: { band: string | null; basis: string | null; callBand: string | null; lockLabel: string | null } | null;
   releaseLabel: string | null;
   releaseWindow: string | null;
   asOf: string;
@@ -106,9 +115,18 @@ export function gameFaq(input: {
     (input.publisherName && input.publisherName !== input.studioName ? ` and published by ${input.publisherName}` : "") +
     "." +
     (input.platforms.length ? ` ${input.released ? "It is on" : "It is coming to"} ${input.platforms.join(", ")}.` : "");
+  if (input.landing && !input.closed) {
+    const l = input.landing;
+    flop = l.band
+      ? `Too early to say for sure. So far ${t} is landing as a ${l.band}, from ${l.basis ?? "reviews"}.` +
+        (l.callBand ? ` We called it a ${l.callBand} before launch.` : "") +
+        (l.lockLabel ? ` We grade it for good on ${l.lockLabel}, once sales and the studio's next moves are in.` : "")
+      : `Too early to say: reviews aren't in yet.${l.lockLabel ? ` We grade it on ${l.lockLabel}.` : ""}`;
+  }
+  const releasedNow = input.released && !input.cancelled;
   return [
-    { q: `Is ${t} going to be good?`, a: input.answer },
-    { q: `Is ${t} going to flop?`, a: flop },
+    { q: releasedNow ? (input.closed ? `Was ${t} good?` : `Is ${t} good?`) : `Is ${t} going to be good?`, a: input.answer },
+    { q: releasedNow ? `Did ${t} flop?` : `Is ${t} going to flop?`, a: flop },
     { q: `When does ${t} come out?`, a: when },
     { q: `Has ${t} been cancelled?`, a: cancelled },
     { q: `Who is making ${t}?`, a: maker },
