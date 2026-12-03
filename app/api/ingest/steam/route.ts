@@ -1,5 +1,6 @@
 import pg from "pg";
 import { saveSteam, steamJobs, type SteamPayload } from "@/ingest/lifecycle";
+import { runGamePassSync } from "@/ingest/gamepass";
 import { recordSteamRun } from "@/ingest/status";
 import { hyperdriveUrl } from "@/lib/db";
 
@@ -41,7 +42,12 @@ export async function POST(request: Request) {
       await withClient(async (client) => {
         const saved = await saveSteam(client, today(), payload);
         await recordSteamRun(client, true, saved).catch(() => undefined);
-        return saved;
+        // The Game Pass lists ride along with the hourly job; the sync itself only runs once a day.
+        const gamePass = await runGamePassSync(client, today()).catch((error: unknown) => ({
+          ok: false,
+          error: error instanceof Error ? error.message : "Game Pass sync failed",
+        }));
+        return { ...saved, gamePass };
       }),
     );
   } catch (error) {
