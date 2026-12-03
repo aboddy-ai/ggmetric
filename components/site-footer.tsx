@@ -12,6 +12,9 @@ export function SiteFooter() {
           <Link href="/methodology" className="text-[#5ee08a] hover:underline">
             Methodology
           </Link>
+          <Link href="/game-pass" className="text-[#5ee08a] hover:underline">
+            Game Pass
+          </Link>
           <Link href="/feed.xml" className="text-[#5ee08a] hover:underline">
             RSS
           </Link>
