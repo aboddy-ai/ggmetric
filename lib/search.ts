@@ -48,9 +48,82 @@ export function studioTitle(name: string): string {
   return `${name} Track Record and Studio Health`;
 }
 
-/** A game is indexable only with 3 scored signals, 3 highlights, and 5 sources. */
+/**
+ * A game page is indexable when it has real substance: a scored metric set (3+ signals with reasons), or a
+ * news record (3+ confirmed highlights), or a source trail (5+ sources). Stubs with none of these stay out.
+ */
 export function gameIsIndexable(input: { signals: number; highlights: number; sources: number }): boolean {
-  return input.signals >= 3 && input.highlights >= 3 && input.sources >= 5;
+  return input.signals >= 3 || input.highlights >= 3 || input.sources >= 5;
+}
+
+export type FaqItem = { q: string; a: string };
+
+/**
+ * Plain answers to the questions people search before a game ships. Shown on the page and sent as FAQPage data.
+ * Dates arrive already formatted.
+ */
+export function gameFaq(input: {
+  title: string;
+  answer: string;
+  cancelled: boolean;
+  cancelReason: string | null;
+  flopRisk: number | null;
+  band: string | null;
+  closed: boolean;
+  outcome: string | null;
+  topRisks: string[];
+  released: boolean;
+  releaseLabel: string | null;
+  releaseWindow: string | null;
+  asOf: string;
+  studioName: string;
+  publisherName: string | null;
+  platforms: string[];
+}): FaqItem[] {
+  const t = input.title;
+  const risks =
+    input.topRisks.length === 0
+      ? ""
+      : ` The biggest risk factors right now are ${input.topRisks.length === 1 ? input.topRisks[0] : `${input.topRisks.slice(0, -1).join(", ")} and ${input.topRisks.at(-1)}`}.`;
+  let flop: string;
+  if (input.flopRisk == null || !input.band) flop = `GGMetric has not scored ${t} yet.`;
+  else if (input.closed && input.outcome) flop = `${t} closed as ${input.outcome}. GGMetric's call was ${input.band}, at a Flop Risk of ${input.flopRisk}.`;
+  else if (input.cancelled) flop = `${t} was cancelled, so it can't flop or succeed. Its last Flop Risk was ${input.flopRisk} (${input.band}).`;
+  else flop = `GGMetric gives ${t} a Flop Risk of ${input.flopRisk} out of 100, which points to a ${input.band} result. Lower is safer.${risks}`;
+  let when: string;
+  if (input.cancelled) when = `It won't. ${t} was cancelled.`;
+  else if (input.released && input.releaseLabel) when = `${t} came out on ${input.releaseLabel}.`;
+  else if (input.releaseLabel) when = `${t} is set for ${input.releaseLabel}.`;
+  else if (input.releaseWindow) when = `The current release window for ${t} is ${input.releaseWindow}. No exact date is announced.`;
+  else when = `No release date is announced for ${t} yet.`;
+  const cancelled = input.cancelled
+    ? `Yes. ${input.cancelReason ? `${input.cancelReason.replace(/\.$/, "")}. ` : ""}GGMetric keeps its score history, and brings the game back if confirmed news says it is revived.`
+    : input.released
+      ? `No. ${t} shipped.`
+      : `No. As of ${input.asOf}, ${t} is still in development. GGMetric marks a game cancelled only when its studio closes or confirmed news reports it.`;
+  const maker =
+    `${t} is made by ${input.studioName}` +
+    (input.publisherName && input.publisherName !== input.studioName ? ` and published by ${input.publisherName}` : "") +
+    "." +
+    (input.platforms.length ? ` ${input.released ? "It is on" : "It is coming to"} ${input.platforms.join(", ")}.` : "");
+  return [
+    { q: `Is ${t} going to be good?`, a: input.answer },
+    { q: `Is ${t} going to flop?`, a: flop },
+    { q: `When does ${t} come out?`, a: when },
+    { q: `Has ${t} been cancelled?`, a: cancelled },
+    { q: `Who is making ${t}?`, a: maker },
+  ];
+}
+
+export function faqPage(items: FaqItem[]): Json {
+  return {
+    "@type": "FAQPage",
+    mainEntity: items.map((item) => ({
+      "@type": "Question",
+      name: item.q,
+      acceptedAnswer: { "@type": "Answer", text: item.a },
+    })),
+  };
 }
 
 export function confirmedGameHighlights(
@@ -103,6 +176,7 @@ export function gameStructuredData(input: {
   today: string;
   flopRisk: number | null;
   successScore: number | null;
+  faq?: FaqItem[];
 }): Json {
   const released = input.releaseDate != null && input.releaseDate.slice(0, 10) <= input.today;
   const url = `${input.origin}${input.path}`;
@@ -155,6 +229,7 @@ export function gameStructuredData(input: {
       },
     });
   }
+  if (input.faq?.length) nodes.push(faqPage(input.faq));
   return jsonGraph(nodes);
 }
 
