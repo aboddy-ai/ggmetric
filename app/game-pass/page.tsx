@@ -34,8 +34,8 @@ function monthLabel(key: string): string {
 export default async function GamePassPage({ searchParams }: { searchParams: Promise<{ month?: string }> }) {
   const params = await searchParams;
   const today = new Date().toISOString().slice(0, 10);
-  const { rows, lastSync, catalog } = await listGamePass();
-  const entries = rows.map((row) => gamePassEntry(row, today));
+  const { rows, lastSync, firstLook, catalog } = await listGamePass();
+  const entries = rows.map((row) => gamePassEntry({ ...row, title: row.title.replace(/[™®©]/g, "") }, today, firstLook));
   const undated = rankEntries(entries.filter((entry) => entry.coming && !entry.month));
   const leaving = entries.filter((entry) => entry.leaving).sort((a, b) => a.title.localeCompare(b.title));
   const byMonth = new Map<string, GamePassEntry[]>();
@@ -179,7 +179,9 @@ function Card({ entry, today, rank }: { entry: GamePassEntry; today: string; ran
           {entry.leaving && entry.leaving_since
             ? `Leaving list since ${formatLongUtc(entry.leaving_since)}`
             : entry.day
-              ? `${entry.day > today ? "Arrives" : "Added"} ${formatLongUtc(entry.day)}`
+              ? entry.approximate
+                ? "Recently added"
+                : `${entry.day > today ? "Arrives" : "Added"} ${formatLongUtc(entry.day)}`
               : entry.coming
                 ? "Date not announced"
                 : ""}
@@ -221,7 +223,7 @@ function Score({ entry }: { entry: GamePassEntry }) {
     return <span className="text-white/50">{score.until ? `Graded ${formatLongUtc(score.until)}` : "Grade coming on the next run"}</span>;
   }
   if (score.kind === "awaiting") return <span className="text-white/50">Our call is coming</span>;
-  return <span className="text-white/40">Not tracked yet</span>;
+  return <span className="text-white/40">Being added to GGMetric</span>;
 }
 
 function SectionTitle({ kicker, children }: { kicker: string; children: ReactNode }) {
