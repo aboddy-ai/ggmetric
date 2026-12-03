@@ -8,14 +8,31 @@ export type CalendarGame = {
   release_window: string | null;
   studio_slug: string;
   studio_name: string;
+  phase: string;
+  flop_risk: number | null;
+  band: string | null;
+  outcome_band: string | null;
 };
 
 export async function listCalendar(): Promise<CalendarGame[]> {
   return query<CalendarGame>(
     `SELECT g.slug, g.title, g.release_date::text, g.release_window,
-            s.slug AS studio_slug, s.name AS studio_name
+            s.slug AS studio_slug, s.name AS studio_name, g.phase,
+            latest.flop_risk, latest.band, locked.outcome_band
      FROM games g
      JOIN studios s ON s.id = g.studio_id
+     LEFT JOIN LATERAL (
+       SELECT snap.flop_risk::float8 AS flop_risk, snap.band
+       FROM score_snapshots snap
+       WHERE snap.game_id = g.id AND snap.flop_risk IS NOT NULL
+       ORDER BY snap.created_at DESC LIMIT 1
+     ) latest ON true
+     LEFT JOIN LATERAL (
+       SELECT snap.band AS outcome_band
+       FROM score_snapshots snap
+       WHERE snap.game_id = g.id AND snap.kind = 'lock'
+       ORDER BY snap.created_at DESC LIMIT 1
+     ) locked ON true
      ORDER BY g.release_date NULLS LAST, g.title`,
   );
 }
