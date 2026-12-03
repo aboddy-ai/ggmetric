@@ -146,6 +146,9 @@ export function stageAnswer(input: {
   if (input.stage === "upcoming") {
     if (!input.current?.band) return `${t} isn't scored yet.`;
     const now = `We currently rate ${t} ${articleBand(input.current.band)}, with a Flop Risk of ${input.current.flopRisk} out of 100 (lower is safer).`;
+    if (call && input.call?.band === input.current.band && input.call?.flopRisk === input.current.flopRisk) {
+      return `${call}. That's the call we're graded on.`;
+    }
     if (call) return `${now} ${call}, and that's the call we're graded on.`;
     return input.keyDate
       ? `${now} We lock in our call on ${input.keyDate}, ${CALL_LEAD_DAYS} days before launch.`
