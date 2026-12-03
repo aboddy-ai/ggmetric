@@ -232,8 +232,14 @@ function HeroFrame({ slide, active }: { slide: HeroSlideView; active: boolean })
           ) : null}
           <p className="mt-4 max-w-xl text-sm text-white/85 sm:text-base">{slide.line}</p>
           {slide.href && slide.cta ? (
-            <Link href={slide.href} className="mt-6 inline-flex rounded-sm bg-white px-4 py-2 text-sm font-bold text-black hover:bg-white/90">
+            <Link
+              href={slide.href}
+              className="group mt-6 inline-flex items-center gap-2 rounded-sm bg-[#5ee08a] px-5 py-2.5 text-sm font-extrabold text-black shadow-[0_0_24px_rgba(94,224,138,0.35)] transition hover:bg-[#7cf0a3] hover:shadow-[0_0_32px_rgba(94,224,138,0.55)]"
+            >
               {slide.cta}
+              <span aria-hidden className="transition-transform group-hover:translate-x-1">
+                &rarr;
+              </span>
             </Link>
           ) : null}
         </div>
