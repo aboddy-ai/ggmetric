@@ -63,6 +63,20 @@ describe("call story", () => {
     assert.doesNotMatch(text, /going to/);
   });
 
+  it("doesn't repeat itself when the call and the current read match", () => {
+    const text = stageAnswer({
+      title: "Fable",
+      stage: "upcoming",
+      call: { band: "Mixed", flopRisk: 44, dateLabel: "October 22, 2026" },
+      current: { band: "Mixed", flopRisk: 44 },
+      read: null,
+      outcome: null,
+      releaseLabel: null,
+      keyDate: null,
+    });
+    assert.equal(text, "On October 22, 2026 we called it a Mixed (Flop Risk 44, where lower is safer). That's the call we're graded on.");
+  });
+
   it("takes the crowd's call from the most votes, once there are enough", () => {
     const counts = emptyCounts();
     counts.Hit = 2;
