@@ -7,6 +7,8 @@ type Db = {
 /** Phases of a game that has not shipped yet. */
 export const UNRELEASED = ["announced", "in_development", "final_year", "launch_window"];
 
+export const ENSURE_CANCEL_REASON = `ALTER TABLE games ADD COLUMN IF NOT EXISTS cancel_reason text`;
+
 /**
  * A closed studio can't ship its unreleased games, so they are marked cancelled.
  * Scores and history are kept; pages show a Cancelled stamp linked to the closure highlight.
@@ -14,13 +16,34 @@ export const UNRELEASED = ["announced", "in_development", "final_year", "launch_
  */
 export async function cancelGamesOfClosedStudios(db: Db): Promise<string[]> {
   const result = await db.query<{ slug: string }>(
-    `UPDATE games g SET phase = 'cancelled'
+    `UPDATE games g SET phase = 'cancelled', cancel_reason = 'studio_closed'
      FROM studios s
      WHERE s.id = g.studio_id AND s.closed IS NOT NULL
        AND g.phase = ANY($1::text[])
        AND (g.release_date IS NULL OR g.release_date > s.closed)
+       AND NOT EXISTS (
+         SELECT 1 FROM events e
+         WHERE e.game_id = g.id AND e.type = 'revival' AND e.status = 'confirmed'
+           AND (e.date IS NULL OR e.date >= s.closed)
+       )
      RETURNING g.slug`,
     [UNRELEASED],
+  );
+  return result.rows.map((row) => row.slug);
+}
+
+/**
+ * Games cancelled only because their studio closed come back when the studio is reopened (closed cleared).
+ * Games cancelled by news come back through a confirmed revival event (see markConfirmedClosures).
+ * The lifecycle pass then moves them to the right phase from their release date.
+ */
+export async function reviveGamesOfReopenedStudios(db: Db): Promise<string[]> {
+  const result = await db.query<{ slug: string }>(
+    `UPDATE games g SET phase = 'in_development', cancel_reason = NULL
+     FROM studios s
+     WHERE s.id = g.studio_id AND s.closed IS NULL
+       AND g.phase = 'cancelled' AND g.cancel_reason = 'studio_closed'
+     RETURNING g.slug`,
   );
   return result.rows.map((row) => row.slug);
 }
