@@ -3,6 +3,7 @@ import {
   bandFromFlopRisk,
   capSignalUpdate,
   caseFileWeightsFor,
+  CURRENT_WEIGHT_VERSION,
   clampSignal,
   flopRisk,
   JUDGMENT_SIGNALS,
@@ -114,14 +115,17 @@ export function planScore(input: {
   bigMove: boolean;
   moved: boolean;
   kind: "trigger" | "scheduled";
-  versionId: "case-file-draft" | "v1";
+  versionId: string;
 } | null {
   if (input.phase === "locked") return null;
   const { values, notes } = applySignals(input);
   if (input.previous.public_sentiment === undefined && values.public_sentiment !== undefined) {
     throw new Error("Public Sentiment must stay unscored when the case file has no value");
   }
-  const { weights, versionId } = caseFileWeightsFor(values);
+  const picked = caseFileWeightsFor(values);
+  const weights = picked.weights;
+  // News-driven updates are filed under the current version (same weights as v1, 90-day lock).
+  const versionId = picked.versionId === "v1" ? CURRENT_WEIGHT_VERSION : picked.versionId;
   const risk = flopRisk(values, weights);
   if (risk === null) throw new Error("stored weights could not score the sweep");
   const bigMove = isBigMove(input.previousRisk, risk);
