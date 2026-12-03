@@ -65,7 +65,13 @@ export const ENSURE_MEDIA = [
   `ALTER TABLE games ADD COLUMN IF NOT EXISTS screenshots text[]`,
   `ALTER TABLE games ADD COLUMN IF NOT EXISTS videos jsonb`,
   `ALTER TABLE games ADD COLUMN IF NOT EXISTS media_checked_at timestamptz`,
+  `ALTER TABLE games ADD COLUMN IF NOT EXISTS igdb_tried_at timestamptz`,
 ];
+
+/** IGDB types that are a game's own release: main game, DLC, expansion, standalone expansion, remake, remaster, expanded game, port. */
+const LINKABLE_TYPES = new Set([0, 1, 2, 4, 8, 9, 10, 11]);
+const UNLINKED_PER_RUN = 30;
+const RETRY_UNLINKED_DAYS = 30;
 
 const MEDIA_REFRESH_DAYS = 14;
 const MAX_SHOTS = 6;
@@ -74,6 +80,7 @@ const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
 
 type IgdbMedia = {
   id: number;
+  cover?: { image_id?: string };
   screenshots?: { image_id?: string }[];
   artworks?: { image_id?: string }[];
   videos?: { video_id?: string; name?: string }[];
@@ -98,14 +105,20 @@ export function pickVideos(videos: { video_id?: string; name?: string }[] = []):
 async function fillMedia(client: Db, igdb: ReturnType<typeof igdbClient>, summary: IgdbSummary) {
   for (const sql of ENSURE_MEDIA) await client.query(sql);
   summary.mediaLinked = [];
+  // Each unlinked game is tried once a month, open games first, so a title IGDB doesn't know can't block the rest.
   const unlinked = (
     await client.query<{ id: string; slug: string; title: string }>(
-      `SELECT id, slug, title FROM games WHERE igdb_id IS NULL ORDER BY release_date DESC NULLS FIRST LIMIT 10`,
+      `SELECT id, slug, title FROM games
+       WHERE igdb_id IS NULL AND (igdb_tried_at IS NULL OR igdb_tried_at < now() - interval '${RETRY_UNLINKED_DAYS} days')
+       ORDER BY (phase NOT IN ('locked', 'cancelled')) DESC, release_date DESC NULLS LAST LIMIT ${UNLINKED_PER_RUN}`,
     )
   ).rows;
   for (const game of unlinked) {
+    await client.query("UPDATE games SET igdb_tried_at = now() WHERE id = $1", [game.id]);
     const hits = await igdb<IgdbGame>("games", `search ${quote(game.title)}; fields id,name,game_type,category; limit 10;`);
-    const hit = hits.find((row) => isMainGame(row) && normalTitle(row.name) === normalTitle(game.title));
+    const same = hits.filter((row) => normalTitle(row.name) === normalTitle(game.title));
+    // Main game first; DLC and expansions (Ghost of Yōtei: Echoes of Sekigahara) match by exact title too.
+    const hit = same.find((row) => isMainGame(row)) ?? same.find((row) => LINKABLE_TYPES.has(igdbType(row)));
     if (!hit) continue;
     const taken = await client.query("SELECT 1 FROM games WHERE igdb_id = $1", [hit.id]);
     if (taken.rows.length) continue;
@@ -124,7 +137,7 @@ async function fillMedia(client: Db, igdb: ReturnType<typeof igdbClient>, summar
   if (!due.length) return;
   const media = await igdb<IgdbMedia>(
     "games",
-    `fields id,screenshots.image_id,artworks.image_id,videos.video_id,videos.name; ` +
+    `fields id,cover.image_id,screenshots.image_id,artworks.image_id,videos.video_id,videos.name; ` +
       `where id = (${due.map((row) => row.igdb_id).join(",")}); limit ${due.length};`,
   );
   const byIgdb = new Map(media.map((row) => [row.id, row]));
@@ -142,9 +155,10 @@ async function fillMedia(client: Db, igdb: ReturnType<typeof igdbClient>, summar
       `UPDATE games SET
          screenshots = CASE WHEN cardinality($2::text[]) > 0 THEN $2::text[] ELSE screenshots END,
          videos = CASE WHEN jsonb_array_length($3::jsonb) > 0 THEN $3::jsonb ELSE videos END,
-         media_checked_at = now()
+         media_checked_at = now(),
+         cover_url = COALESCE(cover_url, $4)
        WHERE id = $1`,
-      [game.id, images, JSON.stringify(videos)],
+      [game.id, images, JSON.stringify(videos), row?.cover?.image_id ? `${IMG}/t_cover_big/${row.cover.image_id}.jpg` : null],
     );
     if (images.length || videos.length) filled += 1;
   }
@@ -223,11 +237,14 @@ function quote(value: string): string {
   return `"${value.replace(/["\\]/g, "")}"`;
 }
 
+function igdbType(game: IgdbGame): number {
+  const type = typeof game.game_type === "object" ? game.game_type?.id : game.game_type;
+  return type ?? game.category ?? 0;
+}
+
 /** Main game only. IGDB moved from `category` to `game_type`; 0 is a main game in both. */
 export function isMainGame(game: IgdbGame): boolean {
-  const type = typeof game.game_type === "object" ? game.game_type?.id : game.game_type;
-  const value = type ?? game.category;
-  return value === undefined || value === 0;
+  return igdbType(game) === 0;
 }
 
 export function normalTitle(title: string): string {
