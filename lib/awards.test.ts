@@ -7,6 +7,7 @@ import {
   chicagoDate,
   closedPeriodKeys,
   currentPeriods,
+  emptyAwardLine,
   safestBet,
   type AwardGame,
 } from "./awards";
@@ -15,62 +16,18 @@ function game(partial: Partial<AwardGame> & Pick<AwardGame, "slug" | "title" | "
   return { studioSlug: "a", studioName: "A", hindsight: true, ...partial };
 }
 
+// Year 2026, released early enough that the 90-day final score also lands in 2026.
 const games: AwardGame[] = [
-  game({
-    slug: "softer-miss",
-    title: "Softer Miss",
-    releaseDate: "2026-04-01",
-    launchFlopRisk: 30,
-    outcomeBand: "Flop",
-  }),
-  game({
-    slug: "harder-later",
-    title: "Harder Later",
-    releaseDate: "2026-04-10",
-    launchFlopRisk: 39,
-    outcomeBand: "Flop",
-  }),
-  game({
-    slug: "harder-earlier",
-    title: "Harder Earlier",
-    releaseDate: "2026-04-02",
-    launchFlopRisk: 39,
-    outcomeBand: "Flop",
-  }),
-  game({
-    slug: "on-call",
-    title: "On Call",
-    releaseDate: "2026-04-03",
-    launchFlopRisk: 8,
-    outcomeBand: "Hit",
-  }),
-  game({
-    slug: "open-safe",
-    title: "Open Safe",
-    studioSlug: "b",
-    studioName: "B",
-    releaseDate: "2026-10-02",
-    launchFlopRisk: 12,
-    outcomeBand: null,
-  }),
-  game({
-    slug: "open-later",
-    title: "Open Later",
-    studioSlug: "b",
-    studioName: "B",
-    releaseDate: "2026-10-20",
-    launchFlopRisk: 12,
-    outcomeBand: null,
-  }),
-  game({
-    slug: "future",
-    title: "Future",
-    studioSlug: "b",
-    studioName: "B",
-    releaseDate: "2026-11-19",
-    launchFlopRisk: 1,
-    outcomeBand: null,
-  }),
+  game({ slug: "flop-big-miss", title: "Flop Big Miss", releaseDate: "2026-04-02", launchFlopRisk: 15, outcomeBand: "Flop" }),
+  game({ slug: "flop-on-call", title: "Flop On Call", releaseDate: "2026-04-03", launchFlopRisk: 80, outcomeBand: "Flop" }),
+  game({ slug: "mixed-miss", title: "Mixed Miss", releaseDate: "2026-04-04", launchFlopRisk: 10, outcomeBand: "Mixed" }),
+  // Called Hit, finished Solid: one band off, but not a flop. Never Biggest Flop (the Forza Horizon 6 case).
+  game({ slug: "solid-miss", title: "Solid Miss", releaseDate: "2026-04-05", launchFlopRisk: 5, outcomeBand: "Solid" }),
+  game({ slug: "hit-safe", title: "Hit Safe", releaseDate: "2026-04-06", launchFlopRisk: 8, outcomeBand: "Hit" }),
+  // Released late in the year: its final score lands next year, so it can't win 2026.
+  game({ slug: "late-hit", title: "Late Hit", releaseDate: "2026-11-20", launchFlopRisk: 1, outcomeBand: "Hit" }),
+  // Still open.
+  game({ slug: "open", title: "Open", releaseDate: "2026-10-02", launchFlopRisk: 2, outcomeBand: null }),
 ];
 
 describe("awards", () => {
@@ -103,22 +60,21 @@ describe("awards", () => {
     assert.equal(currentPeriods("2027-07-02").year.key, "2027");
   });
 
-  it("picks the worst band miss, then the higher launch risk, then the earlier lock", () => {
-    const winner = biggestFlop(games, "2026-10-01", "2026-12-31", "2026-10-24");
-    assert.equal(winner?.slug, "harder-earlier");
-    assert.equal(winner?.miss, 2);
-    assert.match(winner?.line ?? "", /Missed by 2/);
-    assert.equal(winner?.hindsight, true);
+  it("Biggest Flop goes to the worst finish among closed Mixed or Flop games", () => {
+    const winner = biggestFlop(games, "2026-01-01", "2026-12-31", "2026-12-31");
+    assert.equal(winner?.slug, "flop-big-miss");
+    assert.equal(winner?.outcomeBand, "Flop");
+    assert.match(winner?.line ?? "", /Called Hit, finished Flop/);
   });
 
-  it("does not label hindsight when a locked game was called before release", () => {
+  it("never names a game that finished Hit or Solid as Biggest Flop", () => {
     const winner = biggestFlop(
-      games.map((entry) => (entry.slug === "on-call" ? { ...entry, hindsight: false } : entry)),
-      "2026-10-01",
+      games.filter((entry) => entry.outcomeBand === "Solid" || entry.outcomeBand === "Hit"),
+      "2026-01-01",
       "2026-12-31",
-      "2026-10-24",
+      "2026-12-31",
     );
-    assert.equal(winner?.hindsight, false);
+    assert.equal(winner, null);
   });
 
   it("keeps a decided award in the hero for 14 days after the period ends", () => {
@@ -143,20 +99,21 @@ describe("awards", () => {
     );
   });
 
-  it("leaves biggest flop empty when nothing locked in the period", () => {
-    assert.equal(biggestFlop(games, "2026-01-01", "2026-03-31", "2026-10-24"), null);
+  it("needs release and final score in the same period", () => {
+    // Q2 2026: released in Q2, final score 90 days later lands in Q3, so nothing qualifies for Q2.
+    assert.equal(biggestFlop(games, "2026-04-01", "2026-06-30", "2026-12-31"), null);
+    assert.equal(safestBet(games, "2026-04-01", "2026-06-30", "2026-12-31"), null);
   });
 
-  it("picks the lowest launch-day risk and breaks ties on the earlier launch", () => {
-    const winner = safestBet(games, "2026-10-01", "2026-12-31", "2026-10-24");
-    assert.equal(winner?.slug, "open-safe");
-    assert.equal(winner?.callHeld, null);
-    assert.match(winner?.line ?? "", /has not locked/);
+  it("Safest Bet goes to the lowest launch risk among closed Hit or Solid games", () => {
+    const winner = safestBet(games, "2026-01-01", "2026-12-31", "2026-12-31");
+    assert.equal(winner?.slug, "solid-miss");
+    assert.equal(winner?.callHeld, false);
+    assert.match(winner?.line ?? "", /Called Hit, finished Solid/);
   });
 
-  it("says whether a later lock held", () => {
-    const winner = safestBet(games, "2026-04-01", "2026-06-30", "2026-10-24");
-    assert.equal(winner?.slug, "on-call");
-    assert.equal(winner?.callHeld, true);
+  it("gives an empty award a steady joke", () => {
+    assert.equal(emptyAwardLine("flop", "2026-Q4"), emptyAwardLine("flop", "2026-Q4"));
+    assert.match(emptyAwardLine("safe", "2027"), /safe|qualified/i);
   });
 });
