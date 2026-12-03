@@ -33,6 +33,7 @@ export function discordLine(row: Row, origin: string): string {
   let what: string;
   if (row.kind === "lock") what = `closed as **${row.band ?? "graded"}**${row.success_score ? ` (Success Score ${Number(row.success_score).toFixed(1)})` : ""}`;
   else if (row.kind === "launch") what = `launch-day call: Flop Risk **${risk}** (${row.band})`;
+  else if (row.change_note?.startsWith("Our call,")) what = `our call is locked in: **${row.band}**, Flop Risk ${risk}`;
   else if (prev == null) what = `starting Flop Risk **${risk}** (${row.band})`;
   else what = `Flop Risk ${prev} → **${risk}** (${row.band})`;
   const why = row.change_note ? ` — ${row.change_note.replace(/\s+/g, " ").slice(0, 180)}` : "";
