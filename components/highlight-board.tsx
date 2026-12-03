@@ -60,6 +60,7 @@ const TYPE_LABEL: Record<string, string> = {
   restart: "Restart",
   shutdown: "Shutdown",
   cancellation: "Cancelled",
+  revival: "Revived",
   baseline: "Baseline",
   rename: "Rename",
   engine: "Engine",
@@ -81,6 +82,7 @@ const TYPE_ICON: Record<string, LucideIcon> = {
   restart: RotateCcw,
   shutdown: Power,
   cancellation: Ban,
+  revival: RotateCcw,
   baseline: History,
   rename: PenLine,
   engine: Cpu,
@@ -101,6 +103,7 @@ const TYPE_CLASS: Record<string, string> = {
   restart: "text-violet-200",
   shutdown: "text-flop",
   cancellation: "text-flop",
+  revival: "text-hit",
   baseline: "text-muted-foreground",
 };
 
