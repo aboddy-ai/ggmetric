@@ -13,8 +13,6 @@ const STATIC_PATHS = [
   "/awards",
   "/highlights",
   "/calendar",
-  "/delays",
-  "/track-record",
   "/methodology",
   "/about",
 ];
