@@ -55,7 +55,10 @@ export default async function HomePage() {
   const open = scored.filter(
     (game) => game.phase !== "cancelled" && (!game.outcome_band || !CLOSED.has(game.outcome_band)),
   );
-  const unscored = games.filter((game) => game.flop_risk == null);
+  // Back-catalog games (post_launch or locked, no call) are records, not games waiting for a score.
+  const unscored = games.filter(
+    (game) => game.flop_risk == null && game.phase !== "locked" && game.phase !== "post_launch" && game.phase !== "cancelled",
+  );
   const calls = livePredictionCalls(
     games.flatMap((game) => {
       if (!game.release_date || game.flop_risk == null || game.phase === "cancelled") return [];
