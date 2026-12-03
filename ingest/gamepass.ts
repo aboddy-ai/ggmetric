@@ -27,6 +27,9 @@ const MAX_NEW_GAMES = 60;
 const SYNC_EVERY_HOURS = 20;
 
 export const ENSURE_GAMEPASS = [
+  // Columns other passes also add; created here too so this sync never waits on them.
+  `ALTER TABLE games ADD COLUMN IF NOT EXISTS catalog_added_at timestamptz`,
+  `ALTER TABLE studios ADD COLUMN IF NOT EXISTS tracked boolean NOT NULL DEFAULT false`,
   `CREATE TABLE IF NOT EXISTS gp_titles (
     store_id text PRIMARY KEY,
     title text NOT NULL,
