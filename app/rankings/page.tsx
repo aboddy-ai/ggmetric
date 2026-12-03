@@ -6,7 +6,7 @@ import { listGames } from "@/lib/queries";
 import { splitRankings } from "@/lib/rankings";
 import { datasetStructuredData, pageMeta, siteOrigin } from "@/lib/search";
 
-const RANKINGS_DESCRIPTION = "Watch List, Safest Bets, Called It, and Biggest Misses from the scores on file.";
+const RANKINGS_DESCRIPTION = "Every open game ranked by Flop Risk: the riskiest upcoming games and the safest bets.";
 
 export const metadata: Metadata = pageMeta({
   title: "Rankings · GGMetric",
@@ -25,17 +25,16 @@ export default async function RankingsPage() {
           name: "GGMetric rankings",
           description: RANKINGS_DESCRIPTION,
           path: "/rankings",
-          variables: ["Flop Risk", "Band", "Outcome band"],
+          variables: ["Flop Risk", "Band"],
         })}
       />
       <header>
         <h1 className="text-4xl font-extrabold tracking-tight">Rankings</h1>
         <p className="mt-3 text-base leading-7 text-white/85">
-          Four lists the stored scores can fill. Watch List and Safest Bets are still open. Called It and Biggest Misses
-          are locked games. Every locked game was scored from a case file after the fact, so those two lists are
-          hindsight. The band-match rate is on the{" "}
-          <Link href="/track-record" className="text-[#5ee08a] hover:underline">
-            track record
+          Every game we&apos;re still watching, ranked by its current Flop Risk. Games that have shipped and been graded,
+          including our best calls and biggest misses, are on{" "}
+          <Link href="/receipts" className="text-[#5ee08a] hover:underline">
+            Receipts
           </Link>
           .
         </p>
@@ -49,21 +48,6 @@ export default async function RankingsPage() {
         <h2 className="text-2xl font-extrabold tracking-tight">Safest Bets</h2>
         <p className="mt-1 text-sm text-muted-foreground">Open games, lowest Flop Risk first.</p>
         <RankedGames games={split.safest} empty="No open game has a Flop Risk." />
-      </section>
-      <section>
-        <h2 className="text-2xl font-extrabold tracking-tight">Called It</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Locked games whose outcome band matches the launch-day call. Hindsight, scored after the fact.
-        </p>
-        <RankedGames games={split.calledIt} empty="No locked game landed on its call band." showOutcome />
-      </section>
-      <section>
-        <h2 className="text-2xl font-extrabold tracking-tight">Biggest Misses</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Locked games whose outcome landed further toward Flop than the call. The widest miss is first. Hindsight,
-          scored after the fact.
-        </p>
-        <RankedGames games={split.misses} empty="No locked game landed worse than its call." showOutcome />
       </section>
     </article>
   );
