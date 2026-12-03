@@ -150,6 +150,7 @@ export function isMajorEvent(event: HeroEvent): boolean {
   }
   if (event.type === "restart") return true;
   if (event.type === "shutdown" || event.type === "closure" || event.type === "cancellation") return true;
+  if (event.type === "revival") return true;
   if (/\bscrapped\b/.test(text) && /\b(version|build|restart)\b/.test(text)) return true;
   if (/live[- ]service pivot|pivot(?:ing|ed)? (?:to|toward) (?:a )?live[- ]service/.test(text)) return true;
   return false;
@@ -163,6 +164,7 @@ function majorLabel(event: HeroEvent): string {
   if (event.type === "acquisition") return "Acquisition";
   if (event.type === "sale") return "Sale";
   if (event.type === "cancellation") return "Cancelled";
+  if (event.type === "revival") return "Revived";
   if (event.type === "shutdown" || event.type === "closure") return "Closure";
   if (event.type === "restart" || /\bscrapped\b/.test(text)) return "Restart";
   return "Live-service pivot";
@@ -383,7 +385,10 @@ function biggestMove(games: HeroGame[], moves: HeroMove[]): HeroSlide | null {
 }
 
 function openGames(games: HeroGame[]): HeroGame[] {
-  return games.filter((game) => !game.locked && game.flopRisk != null && !CLOSED.has(game.outcomeBand ?? ""));
+  // Cancelled games keep their pages but leave the open lists; a revived game comes back on its own.
+  return games.filter(
+    (game) => !game.locked && !game.cancelled && game.flopRisk != null && !CLOSED.has(game.outcomeBand ?? ""),
+  );
 }
 
 function biggestOpenRisk(games: HeroGame[]): HeroSlide | null {
