@@ -5,6 +5,8 @@ import { AwardsConfetti } from "@/components/awards-confetti";
 import { GameArt } from "@/components/game-art";
 import { JsonLd } from "@/components/json-ld";
 import { ScoreRing } from "@/components/score-ring";
+import { AwardSpot } from "@/components/award-spot";
+import { awardPeriodSlug } from "@/lib/award-pages";
 import { awardChangeSentence, type AwardWinner } from "@/lib/awards";
 import { formatPrecision } from "@/lib/format";
 import { loadAwards, type AwardChangeRow, type StoredAward } from "@/lib/queries";
@@ -64,7 +66,11 @@ export default async function AwardsPage() {
               <div className="flex flex-col gap-8 pb-8">
                 {group.periods.map((item) => (
                   <div key={item.period.key + item.period.kind}>
-                    <h3 className="text-lg font-extrabold">{item.period.kind === "year" ? item.period.label : item.period.label}</h3>
+                    <h3 className="text-lg font-extrabold">
+                      <Link href={`/awards/${awardPeriodSlug(item.period.kind, item.period.key)}`} className="hover:text-[#5ee08a]">
+                        {item.period.label}
+                      </Link>
+                    </h3>
                     <p className="mt-1 text-sm text-white/55">Frozen {formatPrecision(item.period.end, "day")}.</p>
                     <div className="mt-4 flex flex-col gap-6">
                       <AwardSpot kind="flop" winner={item.biggestFlop} cancelled={cancelled} />
@@ -165,51 +171,6 @@ function Honoree({
   );
 }
 
-function AwardSpot({
-  kind,
-  winner,
-  cancelled,
-}: {
-  kind: "flop" | "safe";
-  winner: AwardWinner | null;
-  cancelled: Set<string>;
-}) {
-  const flop = kind === "flop";
-  return (
-    <article>
-      <h3 className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <Trophy
-          aria-hidden
-          className={flop ? "size-4 rotate-180 text-white/35" : "size-4 text-primary"}
-          strokeWidth={flop ? 1.25 : 2.25}
-        />
-        <span className="text-base font-extrabold">{flop ? "Biggest Flop" : "Safest Bet"}</span>
-        {winner?.hindsight ? <span className="font-mono text-[11px] tracking-[0.16em] text-[#5ee08a] uppercase">Hindsight</span> : null}
-      </h3>
-      {winner ? (
-        <Link href={`/games/${winner.slug}`} className="mt-3 flex items-start gap-4">
-          <GameArt
-            slug={winner.slug}
-            title={winner.title}
-            mark
-            className="w-16 shrink-0 shadow-none"
-            cancelled={cancelled.has(winner.slug)}
-          />
-          <span className="min-w-0">
-            <span className="block text-lg font-extrabold tracking-tight">{winner.title}</span>
-            <span className="mt-1 block text-sm text-white/60">{winner.studioName}</span>
-            <span className="mt-3 flex items-center gap-3">
-              <ScoreRing size="compact" value={winner.launchFlopRisk} caption="FLOP RISK" band={winner.calledBand} />
-              <span className="text-sm text-white/75">{winner.line}</span>
-            </span>
-          </span>
-        </Link>
-      ) : (
-        <p className="mt-2 text-sm text-white/55">No qualifier.</p>
-      )}
-    </article>
-  );
-}
 
 function ChangeLog({ label, rows }: { label: string; rows: AwardChangeRow[] }) {
   const seen = new Map<string, string | null>();
