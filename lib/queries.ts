@@ -1468,3 +1468,17 @@ export async function getSuccessBreakdown(lockSnapshotId: string): Promise<Succe
     return [];
   }
 }
+
+/** Official trailers IGDB lists for a game (YouTube ids). Empty until the first IGDB media run. */
+export async function getGameVideos(gameSlug: string): Promise<{ id: string; name: string }[]> {
+  try {
+    const rows = await query<{ videos: { id: string; name: string }[] | null }>(
+      "SELECT videos FROM games WHERE slug = $1",
+      [gameSlug],
+    );
+    const videos = rows[0]?.videos ?? [];
+    return Array.isArray(videos) ? videos.filter((video) => /^[A-Za-z0-9_-]{11}$/.test(video?.id ?? "")) : [];
+  } catch {
+    return [];
+  }
+}
