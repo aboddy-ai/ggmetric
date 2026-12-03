@@ -5,6 +5,10 @@ import { EXPECTED_CASE_FILE_FLOP_RISK } from "../lib/expected-flop-risk";
 import { CASE_FILE_WEIGHTS, flopRisk, VERSION_1_WEIGHTS } from "../lib/scoring";
 import type { SignalValues } from "../lib/scoring";
 import { pickVideos } from "./igdb";
+import { findExisting, titleKey } from "./dedupe";
+import { codeFor, dailyStates, hourlyDayState } from "./status";
+import { wikidataDate } from "./dossier";
+import { discordLine } from "./discord";
 import { buildClusters, classifyItem, classifyType, matchSubject, showcaseMatchesArticleDate, TRACKED_STUDIOS } from "./extract";
 import { applySignals, planScore } from "./objective";
 import { parseFeed } from "./rss";
@@ -510,7 +514,7 @@ describe("scoring the sweep", () => {
       until: "2026-10-25",
     });
     assert.ok(plan);
-    assert.equal(plan.versionId, "v1");
+    assert.equal(plan.versionId, "v1.1");
     assert.equal(plan.values.public_sentiment, 4);
     assert.equal(plan.values.dev_turmoil, (EDAY_SIGNALS.dev_turmoil ?? 0) + 1);
     assert.equal(plan.values.franchise_drift, (EDAY_SIGNALS.franchise_drift ?? 0) + 2);
@@ -711,5 +715,70 @@ describe("revivals", () => {
     assert.equal(classifyType("Publisher confirms Project X has been un-cancelled"), "revival");
     assert.equal(classifyType("Studio says Project X is not back in development"), null);
     assert.equal(classifyType("Studio cancels Project X"), "cancellation");
+  });
+});
+
+describe("duplicate games", () => {
+  it("treats spelling variants as the same title", () => {
+    assert.equal(titleKey("The Witcher IV"), titleKey("The Witcher 4"));
+    assert.equal(titleKey("Marvel's Wolverine"), titleKey("Wolverine"));
+    assert.equal(titleKey("Fable (2026)"), titleKey("Fable"));
+    assert.equal(titleKey("DOOM™"), titleKey("Doom"));
+    assert.notEqual(titleKey("Destiny 2: Lightfall"), titleKey("Destiny 2"));
+  });
+  it("finds the tracked game across studios and alternative names, but not a remake years apart", () => {
+    const known = [
+      { id: "1", slug: "grand-theft-auto-vi", title: "Grand Theft Auto VI", igdb_id: null, release_date: "2026-11-19" },
+      { id: "2", slug: "fable", title: "Fable", igdb_id: 92550, release_date: "2027-02-23" },
+      { id: "3", slug: "resistance-3", title: "Resistance 3", igdb_id: null, release_date: "2011-09-06" },
+    ];
+    assert.equal(findExisting(known, { id: 5, name: "GTA 6", alternative_names: [{ name: "Grand Theft Auto 6" }] })?.slug, "grand-theft-auto-vi");
+    assert.equal(findExisting(known, { id: 92550, name: "Fable Reboot" })?.slug, "fable");
+    assert.equal(findExisting(known, { id: 9, name: "Resistance 3", first_release_date: Date.UTC(2027, 0, 1) / 1000 }), null);
+  });
+});
+
+describe("status board", () => {
+  it("carries a 3-day job between runs and marks a missed run down", () => {
+    const states = dailyStates({
+      readings: [
+        { at: "2026-12-01T09:05:00Z", state: "ok" },
+        { at: "2026-12-04T09:05:00Z", state: "degraded" },
+      ],
+      days: ["2026-11-30", "2026-12-01", "2026-12-02", "2026-12-04", "2026-12-05", "2026-12-10"],
+      cadenceDays: 3,
+    });
+    assert.deepEqual(states, ["none", "ok", "ok", "degraded", "degraded", "down"]);
+  });
+  it("grades an hourly job by how many reports came in", () => {
+    assert.equal(hourlyDayState([], 24), "down");
+    assert.equal(hourlyDayState(Array(20).fill({ ok: true }), 24), "ok");
+    assert.equal(hourlyDayState(Array(4).fill({ ok: true }), 24), "degraded");
+    assert.equal(hourlyDayState([{ ok: true }, { ok: false }], 2), "degraded");
+  });
+  it("never names a service, only a code", () => {
+    assert.equal(codeFor("GNews failed: 429"), "BEACON");
+    assert.equal(codeFor("IGDB failed: token"), "DRIFT");
+    assert.equal(codeFor("Claude news check failed"), "ECHO");
+    assert.equal(codeFor("The hourly Steam job has not reported in over 6 hours."), "COMET");
+  });
+});
+
+describe("studio dossiers", () => {
+  it("reads Wikidata dates at their stated precision", () => {
+    assert.deepEqual(wikidataDate({ time: "+1995-08-11T00:00:00Z", precision: 11 }), { date: "1995-08-11", precision: "day" });
+    assert.deepEqual(wikidataDate({ time: "+1993-00-00T00:00:00Z", precision: 9 }), { date: "1993-01-01", precision: "year" });
+    assert.deepEqual(wikidataDate({ time: "+2004-06-00T00:00:00Z", precision: 10 }), { date: "2004-06-01", precision: "month" });
+    assert.equal(wikidataDate({ time: "+1990-00-00T00:00:00Z", precision: 8 }), null);
+  });
+});
+
+describe("discord feed", () => {
+  it("writes a move as one readable line with a dated link", () => {
+    const line = discordLine(
+      { id: "x", slug: "fable", title: "Fable", kind: "trigger", flop_risk: "52", band: "Mixed", success_score: null, previous: "45", change_note: "Studio head left.", day: "2026-12-04", nth: 1 },
+      "https://ggmetric.com",
+    );
+    assert.equal(line, "**Fable**: Flop Risk 45 → **52** (Mixed) — Studio head left.\n<https://ggmetric.com/games/fable/snapshots/2026-12-04>");
   });
 });
