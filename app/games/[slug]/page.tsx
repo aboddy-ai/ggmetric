@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Lock } from "lucide-react";
+import { CallStory, HeroSummary } from "@/components/call-story";
 import { CiteControl } from "@/components/cite-control";
 import { JsonLd } from "@/components/json-ld";
 import { EverywhereHub } from "@/components/everywhere-hub";
@@ -19,7 +20,7 @@ import { isCancelledPhase } from "@/lib/cancelled";
 import { citationLine } from "@/lib/citation";
 import { isUpcomingLaunch } from "@/lib/highlights";
 import { highlightOutletAllowed } from "@/lib/outlets";
-import { addMonths, bandsOff, bandsOffLabel, formatLongUtc, formatNumber, formatPrecision, gameAnswer, isLaunchDayCall, snapshotKindLabel } from "@/lib/format";
+import { bandsOff, bandsOffLabel, formatLongUtc, formatNumber, formatPrecision, gameAnswer, isLaunchDayCall, snapshotKindLabel } from "@/lib/format";
 import { getCancellationReason, getGamePage, getGameVideos, getSuccessBreakdown } from "@/lib/queries";
 import { TrailerStrip } from "@/components/trailer-strip";
 import { GameFaq } from "@/components/game-faq";
@@ -28,6 +29,7 @@ import { SuccessBreakdown } from "@/components/success-breakdown";
 import { listStoreLinks, listViewerCounts } from "@/lib/site-pages";
 import { assessGame, confidenceRange } from "@/lib/red-flags";
 import { bandFromFlopRisk } from "@/lib/scoring";
+import { callDateFor, earlyRead, lockDateFor, shiftLabel, stageAnswer, stageFor } from "@/lib/reception";
 import { LEGACY_GAME_SLUGS, snapshotKeyById } from "@/lib/snapshot-link";
 import { buildScoreTimeline } from "@/lib/score-timeline";
 import {
@@ -60,6 +62,8 @@ export async function generateMetadata({
   if (!data) return { title: "Game not found · GGMetric", robots: { index: false, follow: true } };
   const closed = data.lock?.band != null && CLOSED_BANDS.has(data.lock.band);
   const reading = closed ? data.prediction : data.shown;
+  const metaToday = new Date().toISOString().slice(0, 10);
+  const metaReleased = data.game.release_date != null && data.game.release_date.slice(0, 10) <= metaToday;
   const description = gameAnswer({
     asOf: reading ? formatLongUtc(reading.created_at) : "the latest entry",
     title: data.game.title,
@@ -74,6 +78,7 @@ export async function generateMetadata({
       scored: reading?.flop_risk != null,
       closed,
       outcome: data.lock?.band ?? null,
+      released: metaReleased && !isCancelledPhase(data.game.phase),
     }),
     description,
     path: `/games/${data.game.slug}`,
@@ -117,11 +122,21 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
   const aboutThisGame = highlightRows.filter((row) => row.game_slug === game.slug);
   const studioRecord = aboutThisGame.length > 0 ? highlightRows.filter((row) => row.game_slug !== game.slug) : [];
   const shownHighlights = aboutThisGame.length > 0 ? aboutThisGame : highlightRows;
-  const lockLabel =
-    game.phase === "post_launch" && game.release_date
-      ? formatPrecision(addMonths(game.release_date, 6), "day")
-      : null;
-  const baselineDate = data.snapshots.find((snapshot) => snapshot.flop_risk != null)?.created_at.slice(0, 10) ?? null;
+  const lockDate = lockDateFor(game.release_date);
+  const lockLabel = game.phase === "post_launch" && lockDate ? formatPrecision(lockDate, "day") : null;
+  // Our call: the last official prediction made before launch (or at launch, when there wasn't one).
+  const releaseDay = game.release_date?.slice(0, 10) ?? null;
+  const officials = data.snapshots.filter((snapshot) => snapshot.is_official_prediction && snapshot.flop_risk != null);
+  const callSnap =
+    [...officials].reverse().find((snapshot) => !releaseDay || snapshot.created_at.slice(0, 10) <= releaseDay) ??
+    [...officials].reverse().find((snapshot) => snapshot.kind === "launch") ??
+    null;
+  const isMadeCall = (snapshot: { change_note: string | null } | null) => (snapshot?.change_note ?? "").startsWith("Our call,");
+  // A made call already counts the red flags before it, so flags are counted from its date.
+  const baselineDate =
+    (isMadeCall(reading) ? reading?.created_at.slice(0, 10) : null) ??
+    data.snapshots.find((snapshot) => snapshot.flop_risk != null)?.created_at.slice(0, 10) ??
+    null;
   const assessment = assessGame({
     game: {
       title: game.title,
@@ -156,16 +171,47 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
   const breakdown = lock?.success_score != null ? await getSuccessBreakdown(lock.id) : [];
   const videos = await getGameVideos(game.slug);
   const cancelReason = isCancelledPhase(game.phase) ? await getCancellationReason(game.slug) : null;
+  const stage = stageFor({ phase: game.phase, release: releaseDay, today, locked: closed });
+  const latestMetric = (name: string) =>
+    [...data.metrics].reverse().find((metric) => metric.metric === name && metric.as_of != null) ??
+    [...data.metrics].reverse().find((metric) => metric.metric === name) ??
+    null;
+  const criticRow = latestMetric("critic_avg");
+  const critic = criticRow
+    ? { value: criticRow.value, count: latestMetric("critic_reviews")?.value ?? null, outlet: criticRow.outlet }
+    : null;
+  const steamRow = latestMetric("owner_review_pct");
+  const steam = steamRow ? { pct: steamRow.value } : null;
+  const playerRow = latestMetric("player_rating");
+  const players = playerRow ? { value: playerRow.value, count: latestMetric("player_ratings")?.value ?? 0 } : null;
+  const steamPeak = Math.max(0, ...data.metrics.filter((metric) => metric.metric === "steam_peak").map((metric) => metric.value)) || null;
+  const read = stage === "landing" ? earlyRead({ critic, steam, players }) : null;
+  const callView = callSnap?.band
+    ? {
+        band: callSnap.band,
+        flopRisk: callSnap.flop_risk == null ? null : Math.round(callSnap.flop_risk),
+        dateLabel: formatPrecision(callSnap.created_at.slice(0, 10), "day"),
+        daysBefore: releaseDay
+          ? Math.round((Date.parse(releaseDay) - Date.parse(callSnap.created_at.slice(0, 10))) / 86_400_000)
+          : null,
+      }
+    : null;
+  const currentView = shownBand ? { band: shownBand, flopRisk: shownRisk } : null;
+  const callDate = callDateFor(releaseDay);
+  const callDateLabel = callDate && callDate > today ? formatPrecision(callDate, "day") : null;
+  const releaseLabel = releaseDay ? formatPrecision(releaseDay, "day") : (game.release_window ?? null);
   const answer = isCancelledPhase(game.phase)
     ? `${game.title} is cancelled.${cancelReason ? ` ${cancelReason.headline.replace(/\.$/, "")}.` : ""} GGMetric keeps its score history as the record${shownRisk != null && shownBand ? `; its last Flop Risk was ${shownRisk} (${shownBand})` : ""}.`
-    : gameAnswer({
-    asOf: reading ? formatLongUtc(reading.created_at) : "the latest entry",
-    title: game.title,
-    band: shownBand,
-    flopRisk: shownRisk,
-    outcome: lock?.band ?? null,
-    lockLabel,
-  });
+    : stageAnswer({
+        title: game.title,
+        stage,
+        call: callView ? { band: callView.band, flopRisk: callView.flopRisk, dateLabel: callView.dateLabel } : null,
+        current: currentView,
+        read,
+        outcome: lock?.band ?? null,
+        releaseLabel: releaseDay ? `on ${formatPrecision(releaseDay, "day")}` : null,
+        keyDate: stage === "landing" ? lockLabel : callDateLabel,
+      });
   const signalNames = { ...data.usedVersion?.weights.signalMeta, ...data.latestVersion?.weights.signalMeta } as Record<
     string,
     { name: string } | undefined
@@ -188,6 +234,7 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
     outcome: lock?.band ?? null,
     topRisks,
     released,
+    landing: stage === "landing" ? { band: read?.band ?? null, basis: read?.basis ?? null, callBand: callView?.band ?? null, lockLabel } : null,
     releaseLabel: game.release_date ? formatPrecision(game.release_date, "day") : null,
     releaseWindow: game.release_window,
     asOf: formatPrecision(today, "day"),
@@ -215,6 +262,13 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
     listViewerCounts(game.id),
   ]);
 
+  const shownMetrics = [...new Set(data.metrics.map((metric) => metric.metric))]
+    .map((name) => latestMetric(name))
+    .filter((metric): metric is NonNullable<typeof metric> => metric != null)
+    .filter(
+    (metric) => !(metric.metric === "steam_peak" && metric.value <= 0) && !["player_ratings", "critic_reviews"].includes(metric.metric),
+  );
+
   const overview = (
     <div className="flex flex-col gap-8">
       <GameHero
@@ -235,9 +289,46 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
         gapLabel={gap == null ? null : bandsOffLabel(gap)}
         cancelled={isCancelledPhase(game.phase)}
         cancelReason={cancelReason}
+        statusLabel={stage === "upcoming" ? "Upcoming" : stage === "landing" ? "Out now · Grading" : stage === "final" ? "Graded" : null}
+        summary={
+          stage === "cancelled" ? null : (
+            <HeroSummary
+              stage={stage}
+              callBand={stage === "upcoming" ? (callView?.band ?? shownBand) : (callView?.band ?? null)}
+              callLabel={callView ? "Our Call" : stage === "upcoming" ? "Our Current Read" : "No Call Made"}
+              flopRisk={callView?.flopRisk ?? shownRisk}
+              resultBand={stage === "final" ? (lock?.band ?? null) : (read?.band ?? null)}
+              verdict={
+                stage === "final"
+                  ? shiftLabel(callView?.band ?? null, lock?.band ?? null)
+                  : stage === "landing" && read
+                    ? `${shiftLabel(callView?.band ?? null, read.band) ?? "Early read"}, so far`
+                    : null
+              }
+            />
+          )
+        }
       />
 
       <p className="max-w-3xl text-base leading-7 text-white/85">{answer}</p>
+
+      <CallStory
+        slug={game.slug}
+        title={game.title}
+        stage={stage}
+        call={callView}
+        current={currentView}
+        read={read}
+        outcome={lock?.band ?? null}
+        successScore={lock?.success_score ?? null}
+        releaseLabel={releaseDay ? formatPrecision(releaseDay, "day") : releaseLabel}
+        callDateLabel={callDateLabel}
+        lockLabel={lockDate ? formatPrecision(lockDate, "day") : null}
+        critic={critic}
+        steam={steam}
+        players={players}
+        steamPeak={steamPeak}
+      />
 
       <TrailerStrip title={game.title} videos={videos} />
 
@@ -274,13 +365,14 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
               phase: game.phase,
               today,
             });
+            const ours = snapshot.id === callSnap?.id;
             return {
               id: snapshot.id,
               createdAt: snapshot.created_at,
-              kind: snapshotKindLabel(snapshot.kind, launchCall),
+              kind: ours ? "Our call" : snapshotKindLabel(snapshot.kind, launchCall),
               flopRisk: snapshot.flop_risk,
               band: snapshot.band,
-              official: launchCall,
+              official: ours,
               note: snapshot.change_note,
             };
           }),
@@ -326,7 +418,7 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
       </section>
 
       <section id="score-status" className="min-w-0 max-lg:order-1 lg:sticky lg:top-16">
-        <h2 className="text-2xl font-extrabold tracking-tight">Score status</h2>
+        <h2 className="text-2xl font-extrabold tracking-tight">Score Details</h2>
         <div className="mt-3 flex flex-wrap items-end justify-between gap-6 rounded-md bg-card px-5 py-5 ring-1 ring-white/10">
           {closed && lock?.band ? (
             <div>
@@ -382,9 +474,9 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
             ),
           })}
         />
-        {data.metrics.length ? (
+        {shownMetrics.length ? (
           <ul className="mt-3 grid grid-cols-2 gap-3">
-            {data.metrics.map((metric) => (
+            {shownMetrics.map((metric) => (
               <li key={metric.id} className="rounded-md bg-card px-4 py-4 ring-1 ring-white/10">
                 <div className="text-3xl font-extrabold tabular-nums">{metricLabel(metric.metric, metric.value)}</div>
                 <div className="mt-1 text-[11px] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
@@ -461,13 +553,14 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
                 phase: game.phase,
                 today,
               });
-              const kindLabel = snapshotKindLabel(snapshot.kind, launchCall);
+              const ours = snapshot.id === callSnap?.id;
+              const kindLabel = ours ? "Our call" : snapshotKindLabel(snapshot.kind, launchCall);
               return (
               <li key={snapshot.id} className="border-b border-white/10 py-3 text-sm">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-muted-foreground">{formatLongUtc(snapshot.created_at)}</span>
                   <span className="text-xs tracking-wide uppercase">{kindLabel}</span>
-                  {launchCall ? <span className="text-[#5ee08a]">Call</span> : null}
+                  {ours ? <span className="text-[#5ee08a]">Graded against this</span> : null}
                   {snapshot.band ? <span>{snapshot.band}</span> : null}
                   <span className="ml-auto">
                     <ScoreRing size="compact" value={snapshot.flop_risk} caption="FLOP RISK" band={snapshot.band} />
@@ -483,7 +576,7 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
                   path={`/games/${game.slug}/snapshots/${snapshotKeys.get(snapshot.id) ?? snapshot.id}`}
                   citation={citationLine({
                     subject: game.title,
-                    detail: `${snapshot.flop_risk == null ? "No Flop Risk stored" : `Flop Risk ${snapshot.flop_risk}`}${snapshot.band ? ` (${snapshot.band})` : ""}${launchCall ? ", launch-day call" : ""}, ${kindLabel} snapshot, ${formatLongUtc(snapshot.created_at)}`,
+                    detail: `${snapshot.flop_risk == null ? "No Flop Risk stored" : `Flop Risk ${snapshot.flop_risk}`}${snapshot.band ? ` (${snapshot.band})` : ""}${ours ? ", our call" : ""}, ${kindLabel} snapshot, ${formatLongUtc(snapshot.created_at)}`,
                   })}
                 />
               </li>
@@ -558,7 +651,8 @@ function scoreCitation(
 }
 
 function metricName(metric: string) {
-  if (metric === "critic_avg") return "Metacritic";
+  if (metric === "critic_avg") return "Critic average";
+  if (metric === "player_rating") return "Player rating";
   if (metric === "units_sold") return "Units sold";
   if (metric === "steam_peak") return "Steam peak";
   if (metric === "owner_review_pct") return "Owner reviews";
