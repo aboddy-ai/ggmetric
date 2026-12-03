@@ -188,9 +188,9 @@ async function scoreGame(
     ? `${game.studio_name}'s ${history.length} scored ${history.length === 1 ? "game" : "games"}`
     : `${game.studio_name}'s public history`;
   const note = previous
-    ? `Scheduled re-check, AI-drafted with the GGMetric ${CURRENT_WEIGHT_VERSION} methodology from ${basis} and the news on file. ` +
+    ? `Scheduled re-check by GGMetric with the ${CURRENT_WEIGHT_VERSION} methodology from ${basis} and the news on file. ` +
       `The official prediction is unchanged. ${String(draft.summary ?? "").slice(0, 300)}`
-    : `Provisional baseline, AI-drafted with the GGMetric ${CURRENT_WEIGHT_VERSION} methodology from ${basis} and the news on file. ` +
+    : `Starting score, set by GGMetric with the ${CURRENT_WEIGHT_VERSION} methodology from ${basis} and the news on file. ` +
       `News sweeps move it from here. ${String(draft.summary ?? "").slice(0, 300)}`;
 
   const snapshot = await db.query<{ id: string }>(
@@ -201,7 +201,7 @@ async function scoreGame(
   for (const key of SIGNAL_ORDER) {
     await db.query(
       `INSERT INTO signal_scores (snapshot_id, signal, value, reason) VALUES ($1, $2, $3, $4)`,
-      [snapshot.rows[0].id, key, parsed.values[key], `${previous ? "AI re-check" : "AI-drafted"}: ${parsed.reasons[key]}`],
+      [snapshot.rows[0].id, key, parsed.values[key], String(parsed.reasons[key])],
     );
   }
   return `${risk} ${band}`;
@@ -276,7 +276,7 @@ export async function runBaselineRecheck(db: Db, input: { studios: string[] }): 
          AND g.phase IN ('announced', 'in_development', 'final_year', 'launch_window')
          AND EXISTS (
            SELECT 1 FROM score_snapshots o WHERE o.game_id = g.id AND o.is_official_prediction
-             AND o.change_note LIKE 'Provisional baseline, AI-drafted%'
+             AND (o.change_note LIKE 'Provisional baseline, AI-drafted%' OR o.change_note LIKE 'Starting score, set by GGMetric%')
          )
          AND (
            latest.created_at < now() - interval '${RECHECK_DAYS} days'
