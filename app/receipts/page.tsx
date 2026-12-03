@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { JsonLd } from "@/components/json-ld";
 import { ScoreRing } from "@/components/score-ring";
+import { YourRecord } from "@/components/your-call";
+import { crowdLedger } from "@/lib/crowd";
+import { bandShift } from "@/lib/reception";
 import { bandsOff, bandsOffLabel, formatLongUtc, formatPrecision } from "@/lib/format";
 import { listGames } from "@/lib/queries";
 import { bandMatchRate, splitRankings } from "@/lib/rankings";
@@ -40,6 +43,9 @@ export default async function ReceiptsPage({ searchParams }: { searchParams: Pro
     listLiveCalls().catch(() => []),
     listScoreMoves({ days: 90, minDelta: 5, limit: 40 }).catch(() => []),
   ]);
+  const crowd = await crowdLedger().catch(() => []);
+  const crowdRight = crowd.filter((row) => bandShift(row.crowd, row.outcome) === 0).length;
+  const usRight = crowd.filter((row) => bandShift(row.call, row.outcome) === 0).length;
   const split = splitRankings(games);
   const total = split.graded.length;
   const rate = bandMatchRate(split.calledIt.length, total);
@@ -89,7 +95,7 @@ export default async function ReceiptsPage({ searchParams }: { searchParams: Pro
 
       <section id="scorecard" className="rounded-lg border border-white/10 px-5 py-5">
         {total === 0 ? (
-          <p className="text-base text-white/80">No locked game has both a launch-day call and an outcome yet.</p>
+          <p className="text-base text-white/80">No graded game has both a call and an outcome yet.</p>
         ) : (
           <>
             <div className="flex flex-wrap items-end justify-between gap-4">
@@ -300,12 +306,47 @@ export default async function ReceiptsPage({ searchParams }: { searchParams: Pro
         )}
       </section>
 
-      <section id="coming-soon" className="rounded-lg border border-dashed border-white/15 px-5 py-4">
-        <h2 className="text-lg font-extrabold tracking-tight">Coming Soon: Us vs. Them</h2>
-        <p className="mt-1 text-sm leading-6 text-white/60">
-          Next to our calls we&apos;ll put the critics&apos; average from each big outlet and the public predictions made
-          by well-known pundits, once enough of them are on file to compare fairly.
-        </p>
+      <section id="us-vs-crowd" className="scroll-mt-20 rounded-lg border border-white/10">
+        <div className="border-b border-white/10 px-5 py-4">
+          <h2 className="text-lg font-extrabold tracking-tight">Us vs. the Crowd</h2>
+          <p className="mt-1 text-sm leading-6 text-white/60">
+            Readers make their own call on every upcoming game, on its page under Your Call. Voting closes at launch, and
+            the crowd is graded the same way we are.
+          </p>
+        </div>
+        {crowd.length === 0 ? (
+          <p className="px-5 py-4 text-sm text-white/60">
+            No game with at least 5 reader votes has been graded yet. The first ones show here 90 days after they launch.
+          </p>
+        ) : (
+          <>
+            <p className="px-5 pt-4 text-sm text-white/80">
+              On {crowd.length} graded {crowd.length === 1 ? "game" : "games"}: we were right on {usRight}, the crowd on {crowdRight}.
+            </p>
+            <ul className="divide-y divide-white/10">
+              {crowd.map((row) => (
+                <li key={row.slug} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3 text-sm">
+                  <Link href={`/games/${row.slug}`} className="min-w-40 font-bold hover:text-[#5ee08a]">
+                    {row.title}
+                  </Link>
+                  <span className="text-white/60">
+                    Us <span style={{ color: BAND_COLOR[row.call ?? ""] }}>{row.call ?? "no call"}</span>
+                  </span>
+                  <span className="text-white/60">
+                    Crowd <span style={{ color: BAND_COLOR[row.crowd ?? ""] }}>{row.crowd}</span> ({row.votes} votes)
+                  </span>
+                  <span className="ml-auto font-bold" style={{ color: BAND_COLOR[row.outcome] }}>
+                    Landed {row.outcome}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        <div className="border-t border-white/10 px-5 py-4">
+          <h3 className="mb-2 text-sm font-bold">Your Record</h3>
+          <YourRecord />
+        </div>
       </section>
     </article>
   );
