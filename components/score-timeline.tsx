@@ -18,6 +18,7 @@ const TYPE_LABEL: Record<string, string> = {
   restart: "Restart",
   shutdown: "Shutdown",
   cancellation: "Cancelled",
+  revival: "Revived",
   note: "Note",
   policy: "Policy",
 };
