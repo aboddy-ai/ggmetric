@@ -28,7 +28,12 @@ export default async function HighlightsPage({
       />
       <header>
         <p className="font-mono text-[11px] tracking-[0.16em] text-[#5ee08a] uppercase">Event feed</p>
-        <h1 className="font-display text-4xl font-extrabold">Highlights</h1>
+        <h1 className="font-display text-4xl font-extrabold">{params.type === "delay" ? "Delays" : "Highlights"}</h1>
+        <p className="mt-2 max-w-3xl text-sm text-white/60">
+          {params.type === "delay"
+            ? "Every confirmed delay we have on file, newest first. A delay adds 1 to the game's Dev Turmoil. We don't predict whether a date will slip."
+            : "Every confirmed event we track: leads leaving, layoffs, delays, restarts, reveals, acquisitions, launches, and more. Filter by type, game, or studio."}
+        </p>
       </header>
       <HighlightBoard
         rows={data.events}
