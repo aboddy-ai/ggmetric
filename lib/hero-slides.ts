@@ -832,6 +832,12 @@ function holidayGift(games: HeroGame[], today: string): HeroSlide | null {
   return slide;
 }
 
+/** Graded on its 90-day run, not a back-catalog game graded long after. */
+function onSchedule(game: HeroGame): boolean {
+  const due = gradeRunDate(game.releaseDate);
+  return due != null && game.gradedAt != null && game.gradedAt.slice(0, 10) <= addDays(due, 3);
+}
+
 /** Grade Day: a game's final score posted in the last three days, or posts today. */
 function gradeDaySlides(games: HeroGame[], today: string): { slide: HeroSlide; date: string }[] {
   const graded = games
@@ -848,7 +854,7 @@ function gradeDaySlides(games: HeroGame[], today: string): { slide: HeroSlide; d
         secondary: game.outcomeBand,
         secondaryLabel: "Final grade",
         secondaryColor: `var(--${game.outcomeBand!.toLowerCase()})`,
-        line: `90 days after launch, the final score is in. We called it ${game.calledBand ?? "—"} before launch; it landed ${game.outcomeBand}. ${verdict}`.trim(),
+        line: `${onSchedule(game) ? "90 days after launch, the" : "The"} final score is in. We called it ${game.calledBand ?? "—"} before launch; it landed ${game.outcomeBand}. ${verdict}`.trim(),
       });
       slide.cta = "See How We Did";
       slide.theme = "celebration";
