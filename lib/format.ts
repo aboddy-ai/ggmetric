@@ -13,6 +13,16 @@ const MONTHS = [
   "December",
 ];
 
+/**
+ * Final Flop Score: the points a graded game fell short of a perfect 100. Same direction as Flop Risk (lower is
+ * better), so the call and the result read the same way. Stored grades stay as earned points; this is display only.
+ */
+export const FINAL_SCORE_LABEL = "Final Flop Score";
+
+export function finalFlopScore(successScore: number): number {
+  return Math.round((100 - successScore) * 10) / 10;
+}
+
 export function formatPrecision(date: string | null, precision: string | null): string {
   if (!date) return "Date not set";
   const [year, month, day] = date.slice(0, 10).split("-").map(Number);
