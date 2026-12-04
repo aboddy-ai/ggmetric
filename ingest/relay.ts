@@ -97,16 +97,22 @@ export async function keepHeadlines(db: Db, items: Partial<FeedItem>[]): Promise
   return kept;
 }
 
-/** Relay headlines in the run window, plus the feed results of the latest relay run (marked "relay"). */
+/**
+ * Saved headlines in the run window, plus any saved after the previous run finished (up to 10 days old):
+ * those arrived too late for that run, so this one reads them. Also returns the latest relay run's feed results.
+ */
 export async function loadRelay(
   db: Db,
   window: { since: string; until: string },
+  afterRun: string | null = null,
 ): Promise<{ items: FeedItem[]; feeds: FeedFetch[] }> {
   await ensureRelay(db);
   const rows = await db.query<{ url: string; title: string; outlet: string; published_at: string; host: string }>(
     `SELECT url, title, outlet, published_at::text, host FROM relay_items
-     WHERE published_at >= $1::date AND published_at < $2::date + 1`,
-    [window.since, window.until],
+     WHERE (published_at >= $1::date AND published_at < $2::date + 1)
+        OR ($3::timestamptz IS NOT NULL AND received_at > $3::timestamptz
+            AND published_at >= $2::date - 10 AND published_at < $2::date + 1)`,
+    [window.since, window.until, afterRun],
   );
   const latest = await db.query<{ feeds: FeedFetch[]; received_at: string }>(
     `SELECT feeds, received_at::text FROM relay_runs ORDER BY received_at DESC LIMIT 1`,
