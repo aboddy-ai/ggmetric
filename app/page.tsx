@@ -12,7 +12,7 @@ import { gameArt } from "@/lib/artwork";
 import { coverPalette, type CoverPalette } from "@/lib/cover-palette";
 import { isCancelledPhase } from "@/lib/cancelled";
 import { bandsOff, bandsOffLabel, formatPrecision, scoreChangeLine } from "@/lib/format";
-import { buildHeroSlides, heroStartIndex } from "@/lib/hero-slides";
+import { buildHeroSlides, heroStartIndex, type HeroLineupItem, type HeroServiceMonth } from "@/lib/hero-slides";
 import { selectHighlights } from "@/lib/highlights";
 import { countdownLabel, livePredictionCalls } from "@/lib/predictions";
 import { listGames, listStudios, loadHeroFacts } from "@/lib/queries";
@@ -20,7 +20,7 @@ import { bandMatchRate, splitRankings } from "@/lib/rankings";
 import { crumbGraph, pageMeta, siteOrigin } from "@/lib/search";
 import { JsonLd } from "@/components/json-ld";
 import { GAME_PASS_LOGO, PS_PLUS_LOGO } from "@/components/service-grid";
-import { addDays, gamePassEntry, listGamePass } from "@/lib/gamepass";
+import { addDays, gamePassEntry, listGamePass, rankEntries, type GamePassEntry } from "@/lib/gamepass";
 import { listPsPlus, psPlusEntry } from "@/lib/psplus";
 
 const HOME_DESCRIPTION =
@@ -42,6 +42,22 @@ const BAND_COLOR: Record<string, string> = {
 };
 
 type GameRow = Awaited<ReturnType<typeof listGames>>[number];
+
+/** A game in a hero lineup: our score if we have one, and a short tag ("Day One", "Dec 9", "Extra"). */
+function lineupItem(
+  slug: string | null,
+  title: string,
+  poster: string | null,
+  score: GamePassEntry["score"],
+  tag: string | null,
+): HeroLineupItem {
+  const shown = /^\d{4}-\d{2}-\d{2}$/.test(tag ?? "")
+    ? `${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][Number(tag!.slice(5, 7)) - 1]} ${Number(tag!.slice(8, 10))}`
+    : tag;
+  if (score.kind === "call") return { slug, title, poster, flopRisk: score.value, band: score.band, tag: shown };
+  if (score.kind === "graded") return { slug, title, poster, flopRisk: null, band: score.band, tag: shown };
+  return { slug, title, poster, flopRisk: null, band: null, tag: shown };
+}
 
 function heroWash(palette: CoverPalette | null): string {
   if (!palette) return "linear-gradient(100deg, rgba(6,6,6,0.92), rgba(6,6,6,0.45))";
@@ -106,13 +122,41 @@ export default async function HomePage() {
   const riskiest = byRisk.slice(0, 12);
   const safest = [...byRisk].reverse().slice(0, 12);
   const matchRate = bandMatchRate(record.calledIt.length, record.graded.length);
-  const slides = buildHeroSlides(facts, today);
+  const thisMonth = today.slice(0, 7);
+  const gpMonth = rankEntries(gpEntries.filter((entry) => entry.month === thisMonth && !entry.leaving));
+  const psRanked = rankEntries(psThisMonth);
+  const services: HeroServiceMonth[] = [
+    {
+      service: "Game Pass",
+      month: thisMonth,
+      total: gpMonth.length,
+      dayOne: gpMonth.filter((entry) => entry.tags.includes("Day One")).map((entry) => entry.title),
+      items: gpMonth.map((entry) =>
+        lineupItem(entry.slug, entry.title, entry.poster_url, entry.score, entry.tags.includes("Day One") ? "Day One" : entry.day),
+      ),
+    },
+    {
+      service: "PS Plus",
+      month: psMonth ?? thisMonth,
+      total: psRanked.length,
+      dayOne: psRanked.filter((entry) => entry.tags.includes("Day One")).map((entry) => entry.title),
+      items: psRanked.map((entry) => lineupItem(entry.slug, entry.title, entry.poster, entry.score, entry.tier)),
+    },
+  ];
+  const slides = buildHeroSlides(facts, today, {
+    seed: Date.now(),
+    services: services.filter((service) => service.month === thisMonth),
+  });
   const highlights = selectHighlights(facts.events, today);
   const heroSlides: HeroSlideView[] = await Promise.all(
     slides.map(async (slide) => {
-      const cover = slide.artSlug ? (gameArt(slide.artSlug)?.cover ?? null) : null;
+      const lineup = slide.lineup.map((item) => ({
+        ...item,
+        poster: (item.slug ? gameArt(item.slug)?.cover : null) ?? item.poster,
+      }));
+      const cover = slide.artSlug ? (gameArt(slide.artSlug)?.cover ?? null) : (lineup.find((item) => item.poster)?.poster ?? null);
       const palette = cover ? await coverPalette(cover) : null;
-      return { ...slide, cover, wash: heroWash(palette) };
+      return { ...slide, lineup, cover, wash: heroWash(palette) };
     }),
   );
   const [rankedWash, openWash] = await Promise.all([
@@ -318,11 +362,11 @@ export default async function HomePage() {
               <Link
                 key={item.id}
                 href={item.href}
-                className="flex w-72 shrink-0 flex-col self-start overflow-hidden rounded-md bg-[#1a1a1a] p-4 ring-1 ring-white/10 transition duration-200 hover:-translate-y-1 hover:bg-[#2a2a2a] hover:shadow-[0_16px_32px_rgba(0,0,0,0.45)] hover:ring-white/40"
+                className="flex h-[17.5rem] w-72 shrink-0 flex-col overflow-hidden rounded-md bg-[#1a1a1a] p-4 ring-1 ring-white/10 transition duration-200 hover:-translate-y-1 hover:bg-[#2a2a2a] hover:shadow-[0_16px_32px_rgba(0,0,0,0.45)] hover:ring-white/40"
               >
                 <p className="font-mono text-[11px] tracking-[0.16em] text-[#5ee08a] uppercase">{item.label}</p>
                 {item.gameSlug ? (
-                  <div className="mt-3 flex min-w-0 items-center gap-3">
+                  <div className="mt-3 flex h-[4.75rem] min-w-0 items-center gap-3">
                     <GameArt
                       slug={item.gameSlug}
                       title={item.name}
@@ -342,12 +386,14 @@ export default async function HomePage() {
                     ) : null}
                   </div>
                 ) : (
-                  <div className="mt-3 h-12 min-w-0">
-                    <StudioMark slug={item.studioSlug} name={item.name} presentation="card" />
+                  <div className="mt-3 flex h-[4.75rem] min-w-0 items-center">
+                    <div className="h-12 w-full min-w-0">
+                      <StudioMark slug={item.studioSlug} name={item.name} presentation="card" />
+                    </div>
                   </div>
                 )}
-                <p className="mt-3 line-clamp-6 text-sm leading-5 text-white/75">{item.summary}</p>
-                <p className="mt-3 text-xs font-semibold tracking-wide text-white/55">{item.dateLabel}</p>
+                <p className="mt-3 line-clamp-4 text-sm leading-5 text-white/75">{item.summary}</p>
+                <p className="mt-auto pt-3 text-xs font-semibold tracking-wide text-white/55">{item.dateLabel}</p>
               </Link>
               );
             })}
