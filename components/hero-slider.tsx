@@ -138,7 +138,7 @@ function HeroFrame({ slide, active }: { slide: HeroSlideView; active: boolean })
 
   // Phones: small cover beside the title, stats in one row under it, full-width button. Desktop: big cover on the right.
   return (
-    <div className="relative overflow-hidden md:min-h-[42rem]">
+    <div className="relative h-full overflow-hidden md:min-h-[42rem]">
       {slide.cover && active ? (
         <div
           aria-hidden
