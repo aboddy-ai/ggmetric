@@ -8,6 +8,7 @@ import { loadDbCovers } from "@/lib/db-covers";
 import { formatLongUtc } from "@/lib/format";
 import { calendarAnnouncements } from "@/lib/highlights";
 import { loadHeroFacts } from "@/lib/queries";
+import { gradeRunDate, lockDateFor } from "@/lib/reception";
 import { daysUntil, windowSlot, type WindowSlot } from "@/lib/release-window";
 import { crumbGraph, pageMeta, siteOrigin } from "@/lib/search";
 import { listServiceDates } from "@/lib/service-dates";
@@ -97,7 +98,8 @@ export default async function CalendarPage() {
           <Link href="/highlights?type=delay" className="font-semibold text-[#5ee08a] hover:underline">
             the delay list
           </Link>
-          . Days marked Game Pass or PS Plus are when a game joins the subscription; the full lists are on the{" "}
+          . A gold Final Score tag marks the day a game&apos;s grade posts: our first update on or after 90 days past launch.
+          Updates run every three days, so it can land up to two days after the 90-day mark. Days marked Game Pass or PS Plus are when a game joins the subscription; the full lists are on the{" "}
           <Link href="/game-pass" className="font-semibold text-[#5ee08a] hover:underline">
             Game Pass
           </Link>{" "}
@@ -153,6 +155,19 @@ export default async function CalendarPage() {
         announcements={announcements}
         windows={monthWindows}
         services={services.filter((item) => item.date >= `${Number(today.slice(0, 4)) - 1}${today.slice(4)}`)}
+        grades={dated.flatMap((game) =>
+          game.release_date && game.phase !== "locked" && !game.outcome_band
+            ? [
+                {
+                  slug: game.slug,
+                  title: game.title,
+                  release: game.release_date.slice(0, 10),
+                  due: lockDateFor(game.release_date)!,
+                  date: gradeRunDate(game.release_date)!,
+                },
+              ]
+            : [],
+        )}
       />
 
       <section>
