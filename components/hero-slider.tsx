@@ -16,17 +16,24 @@ const BAND_COLOR: Record<string, string> = {
 
 /** One game in a multi-game slide: cover, rank, our score, and a short tag. */
 function LineupCard({ item, rank }: { item: HeroLineupItem; rank: number | null }) {
+  const [broken, setBroken] = useState(false);
+  const scored = item.flopRisk != null || item.band != null;
   const color = (item.band && BAND_COLOR[item.band]) || "rgba(255,255,255,0.7)";
   const body = (
     <>
       <div className="relative aspect-[3/4] w-full overflow-hidden rounded-sm bg-white/10 shadow-[0_16px_40px_rgba(0,0,0,0.5)]">
-        {item.poster ? (
+        {item.poster && !broken ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={item.poster} alt={`${item.title} cover`} loading="lazy" className="size-full object-cover transition group-hover:scale-[1.03]" />
+          <img
+            src={item.poster}
+            alt={`${item.title} cover`}
+            onError={() => setBroken(true)}
+            className="size-full object-cover transition group-hover:scale-[1.03]"
+          />
         ) : (
           <div className="grid size-full place-items-center p-2 text-center text-[11px] font-bold text-white/70">{item.title}</div>
         )}
-        {rank != null ? (
+        {rank != null && scored ? (
           <span className="absolute top-1 left-1 rounded-sm bg-black/80 px-1.5 py-0.5 text-[10px] font-extrabold text-[#5ee08a] md:text-xs">
             #{rank}
           </span>
