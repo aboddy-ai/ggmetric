@@ -324,12 +324,12 @@ function HeroFrame({ slide, active }: { slide: HeroSlideView; active: boolean })
         </div>
 
         <div className="[grid-area:stats] md:mt-6">
-          {slide.statLabel === "Flop Risk" ? (
+          {slide.statLabel === "Flop Risk" || slide.statLabel === "Final Flop Score" ? (
             <div className="flex flex-wrap items-center gap-4 md:items-end md:gap-6">
               <div className="shrink-0 [&>div]:size-28 md:[&>div]:size-36">
                 <ScoreRing
                   value={Number.isFinite(Number(slide.stat)) ? Number(slide.stat) : null}
-                  caption="FLOP RISK"
+                  caption={slide.statLabel === "Flop Risk" ? "FLOP RISK" : "FINAL SCORE"}
                   band={slide.statBand}
                 />
               </div>
@@ -356,7 +356,7 @@ function HeroFrame({ slide, active }: { slide: HeroSlideView; active: boolean })
         {/* On phones the line sits beside the score (above); it gets its own row only when there's no score. */}
         <p
           className={`max-w-xl text-sm text-white/85 [grid-area:line] md:mt-4 md:block md:text-base ${
-            slide.statLabel === "Flop Risk" || slide.stat ? "hidden" : ""
+            slide.statLabel === "Flop Risk" || slide.statLabel === "Final Flop Score" || slide.stat ? "hidden" : ""
           }`}
         >
           {slide.line}
