@@ -1,12 +1,13 @@
 name: News relay
 
 # Fetches news sources that block Cloudflare (Google News, Push Square, Pure Xbox) plus GDELT,
-# and sends the headlines to ggmetric.com about 30 minutes before each scheduled ingest
-# (Cloudflare cron "0 9 */3 * *"). Needs the INGEST_SECRET repository secret.
+# and sends the headlines to ggmetric.com every 6 hours. The site banks its own outlet feeds on
+# each call too, so the 3-day ingest (Cloudflare cron "0 9 */3 * *") never loses headlines to feeds
+# rolling over or to GitHub starting this job late. Needs the INGEST_SECRET repository secret.
 
 on:
   schedule:
-    - cron: "30 8 */3 * *"
+    - cron: "40 */6 * * *"
   workflow_dispatch:
 
 permissions:
