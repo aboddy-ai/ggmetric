@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PrivacyChoicesLink } from "@/components/consent-banner";
 
 export function SiteFooter() {
   return (
@@ -30,6 +31,13 @@ export function SiteFooter() {
           <Link href="/data-health" className="text-[#5ee08a] hover:underline">
             Data
           </Link>
+          <Link href="/privacy" className="text-[#5ee08a] hover:underline">
+            Privacy
+          </Link>
+          <Link href="/terms" className="text-[#5ee08a] hover:underline">
+            Terms
+          </Link>
+          <PrivacyChoicesLink className="text-[#5ee08a] hover:underline" />
         </nav>
       </div>
     </footer>
