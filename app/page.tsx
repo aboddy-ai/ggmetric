@@ -136,7 +136,7 @@ export default async function HomePage() {
           url: siteOrigin(),
         })}
       />
-    <div className="flex flex-col gap-10">
+    <div className="flex flex-col gap-6 md:gap-10">
       {heroSlides.length ? <HeroSlider slides={heroSlides} startIndex={heroStartIndex(heroSlides)} /> : null}
 
       <section data-home-band="prelaunch" className="relative left-1/2 w-[100vw] max-w-[100vw] -translate-x-1/2 bg-[#141414] py-8">
