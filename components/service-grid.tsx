@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { formatLongUtc } from "@/lib/format";
+import { FINAL_SCORE_LABEL, formatLongUtc } from "@/lib/format";
 
 /** Shared look for the subscription trackers (Game Pass, PlayStation Plus). */
 
@@ -113,7 +113,7 @@ export function ScoreLine({ score }: { score: ServiceScore }) {
     return (
       <span className="font-bold" style={{ color: BAND_COLOR[score.band] }}>
         Graded {score.band}
-        {score.value != null ? ` · ${Math.round(score.value)}/100` : ""}
+        {score.value != null ? ` · ${FINAL_SCORE_LABEL} ${Math.round(100 - score.value)}` : ""}
       </span>
     );
   }
