@@ -1,5 +1,6 @@
 import { awardHeroIsLive } from "./awards";
 import { bandsOff, bandsOffLabel, formatPrecision, scoreMoveReason } from "./format";
+import { gradeRunDate } from "./reception";
 import { bandFromFlopRisk } from "./scoring";
 
 const CLOSED = new Set(["Hit", "Solid", "Mixed", "Flop"]);
@@ -27,7 +28,12 @@ export type HeroGame = {
   calledBand: string | null;
   outcomeBand: string | null;
   successScore: number | null;
+  /** Day the final score posted (the lock), when graded. */
+  gradedAt?: string | null;
 };
+
+/** An open game where readers' Your Call disagrees with ours. */
+export type HeroCrowdSplit = { slug: string; votes: number; crowd: string };
 
 export type HeroMove = {
   slug: string;
@@ -112,7 +118,10 @@ export type HeroSlide = {
     | "award-safe"
     | "service-month"
     | "coming-up"
-    | "countdown";
+    | "countdown"
+    | "holiday-gift"
+    | "grade-day"
+    | "crowd-split";
   subject: string;
   kicker: string;
   title: string;
@@ -136,6 +145,8 @@ export type HeroSlide = {
   marks: HeroMark[];
   /** Multi-game slides: the games shown in place of one cover. */
   lineup: HeroLineupItem[];
+  /** Festive or celebration styling for seasonal and event slides. */
+  theme?: "christmas" | "celebration";
 };
 
 const RARE_CAP = 2;
@@ -757,7 +768,143 @@ export type HeroOptions = {
   /** Shuffle seed. Same seed, same order. */
   seed?: number;
   services?: (HeroServiceMonth | null)[];
+  crowd?: HeroCrowdSplit[];
 };
+
+/** Christmas shopping season: Black Friday week through Christmas Day. */
+export function christmasSeason(today: string): boolean {
+  const md = today.slice(5, 10);
+  return md >= "11-20" && md <= "12-25";
+}
+
+/**
+ * Gift picks: games out in the last four months or before Christmas, best landed first (graded Hit and Solid),
+ * then lowest Flop Risk. Shared by the hero and the gift guide.
+ */
+export function giftPicks(games: HeroGame[], today: string, limit = 4): HeroGame[] {
+  const from = addDays(today, -120);
+  const christmas = `${today.slice(0, 4)}-12-24`;
+  const landed = (game: HeroGame) => (game.outcomeBand === "Hit" ? 0 : game.outcomeBand === "Solid" ? 1 : game.outcomeBand ? 9 : 2);
+  return games
+    .filter((game) => {
+      if (game.cancelled || !game.releaseDate) return false;
+      if (game.outcomeBand === "Mixed" || game.outcomeBand === "Flop") return false;
+      const risk = game.launchFlopRisk ?? game.flopRisk;
+      if (risk == null || risk > 40) return false;
+      const day = game.releaseDate.slice(0, 10);
+      return day >= from && day <= christmas;
+    })
+    .sort(
+      (a, b) =>
+        landed(a) - landed(b) ||
+        (a.launchFlopRisk ?? a.flopRisk!) - (b.launchFlopRisk ?? b.flopRisk!) ||
+        compareTitle(a.title, b.title),
+    )
+    .slice(0, limit);
+}
+
+function holidayGift(games: HeroGame[], today: string): HeroSlide | null {
+  if (!christmasSeason(today)) return null;
+  const picks = giftPicks(games, today);
+  if (picks.length < 3) return null;
+  const slide = lineupSlide(
+    {
+      id: `holiday-gift:${today.slice(0, 4)}`,
+      type: "holiday-gift",
+      kicker: "Holiday gift guide",
+      title: "The Perfect Gift for Your Gamer",
+      href: "/gift-guide",
+      stat: "",
+      statLabel: "",
+      line: "Fair warning: they probably already bought it. Publishers ship the big ones in October and November, well before you shop. If they haven't, these are our safest bets under the tree.",
+      cta: "Open the Gift Guide",
+    },
+    picks.map((game) => ({
+      slug: game.slug,
+      title: game.title,
+      poster: null,
+      flopRisk: game.outcomeBand ? null : (game.launchFlopRisk ?? game.flopRisk),
+      band: game.outcomeBand ?? game.calledBand ?? bandFromFlopRisk(game.launchFlopRisk ?? game.flopRisk!),
+      tag: game.outcomeBand ? `Landed ${game.outcomeBand}` : `Out ${shortDate(game.releaseDate!)}`,
+    })),
+  );
+  slide.theme = "christmas";
+  return slide;
+}
+
+/** Grade Day: a game's final score posted in the last three days, or posts today. */
+function gradeDaySlides(games: HeroGame[], today: string): { slide: HeroSlide; date: string }[] {
+  const graded = games
+    .filter((game) => game.locked && game.gradedAt && inWindow(game.gradedAt, today, 3) && CLOSED.has(game.outcomeBand ?? ""))
+    .sort((a, b) => b.gradedAt!.localeCompare(a.gradedAt!) || compareTitle(a.title, b.title))
+    .slice(0, 1)
+    .map((game) => {
+      const miss = bandsOff(game.calledBand, game.outcomeBand);
+      const verdict = miss === 0 ? "We called it." : miss == null ? "" : `${bandsOffLabel(Math.abs(miss))}.`;
+      const slide = gameSlide("grade-day", game, {
+        kicker: "It's Grade Day",
+        stat: game.successScore == null ? "" : String(game.successScore),
+        statLabel: game.successScore == null ? "" : "Success Score",
+        secondary: game.outcomeBand,
+        secondaryLabel: "Final grade",
+        secondaryColor: `var(--${game.outcomeBand!.toLowerCase()})`,
+        line: `90 days after launch, the final score is in. We called it ${game.calledBand ?? "—"} before launch; it landed ${game.outcomeBand}. ${verdict}`.trim(),
+      });
+      slide.cta = "See How We Did";
+      slide.theme = "celebration";
+      return { slide, date: game.gradedAt!.slice(0, 10) };
+    });
+  if (graded.length) return graded;
+  return games
+    .filter((game) => !game.locked && !game.cancelled && game.releaseDate && gradeRunDate(game.releaseDate) === today)
+    .sort((a, b) => compareTitle(a.title, b.title))
+    .slice(0, 1)
+    .map((game) => {
+      const risk = game.launchFlopRisk ?? game.flopRisk;
+      const band = game.calledBand ?? (risk == null ? null : bandFromFlopRisk(risk));
+      const slide = gameSlide("grade-day", game, {
+        kicker: "Grade Day is today",
+        stat: risk == null ? "" : String(risk),
+        statLabel: risk == null ? "" : "Flop Risk",
+        secondary: band,
+        secondaryLabel: band ? "Our call" : null,
+        secondaryColor: band ? `var(--${band.toLowerCase()})` : null,
+        line: `90 days since launch. The final score posts at today's update${band ? `, and we find out if our ${band} call holds` : ""}.`,
+      });
+      slide.cta = "Watch the Grade";
+      slide.theme = "celebration";
+      return { slide, date: today };
+    });
+}
+
+/** Us vs. the Crowd: the open game with the most readers disagreeing with our call. */
+function crowdSplitSlides(games: HeroGame[], splits: HeroCrowdSplit[], today: string): { slide: HeroSlide; date: string }[] {
+  const bySlug = new Map(games.map((game) => [game.slug, game]));
+  const ranked = splits
+    .map((split) => ({ split, game: bySlug.get(split.slug) }))
+    .filter((row): row is { split: HeroCrowdSplit; game: HeroGame } => {
+      const game = row.game;
+      if (!game || game.locked || game.cancelled || game.flopRisk == null) return false;
+      const ours = game.calledBand ?? bandFromFlopRisk(game.flopRisk);
+      return row.split.crowd !== ours;
+    })
+    .sort((a, b) => b.split.votes - a.split.votes || compareTitle(a.game.title, b.game.title));
+  const top = ranked[0];
+  if (!top) return [];
+  const ours = top.game.calledBand ?? bandFromFlopRisk(top.game.flopRisk!);
+  const slide = gameSlide("crowd-split", top.game, {
+    kicker: "Us vs. the Crowd",
+    stat: String(top.game.flopRisk),
+    statLabel: "Flop Risk",
+    secondary: top.split.crowd,
+    secondaryLabel: "Readers say",
+    secondaryColor: `var(--${top.split.crowd.toLowerCase()})`,
+    line: `We have it at ${ours}. ${top.split.votes} readers say ${top.split.crowd}. Somebody's wrong, and launch will tell. Voting closes on release day.`,
+  });
+  slide.cta = "Make Your Call";
+  slide.href = `/games/${top.game.slug}#call-story`;
+  return [{ slide, date: today }];
+}
 
 export function buildHeroSlides(facts: HeroFacts, today: string, options: HeroOptions = {}): HeroSlide[] {
   const seed = options.seed ?? Number(today.replace(/-/g, ""));
@@ -767,10 +914,15 @@ export function buildHeroSlides(facts: HeroFacts, today: string, options: HeroOp
     ...nowTrackedSlides(facts.studios, today),
     ...majorEventSlides(facts.events, facts.moves, today, cancelled),
     ...decidedAwardSlides(facts.decidedAwards ?? [], today),
+    ...gradeDaySlides(facts.games, today),
+    ...crowdSplitSlides(facts.games, options.crowd ?? [], today),
   ]
     .sort((a, b) => b.date.localeCompare(a.date))
     .slice(0, RARE_CAP)
     .map((entry) => entry.slide);
+  // In season, the holiday card always makes the hero, ahead of the rare slides.
+  const gift = holidayGift(facts.games, today);
+  if (gift) rare.unshift(gift);
   const regular = [
     newRelease(facts.games, today),
     biggestMove(facts.games, facts.moves, today),
