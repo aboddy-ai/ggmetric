@@ -591,12 +591,15 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
       </section>
 
       <section>
-        <h2 className="mb-2 text-lg font-bold">Score history</h2>
+        <h2 className="mb-2 text-lg font-bold">Score History</h2>
         {data.snapshots.length === 0 ? (
           <p className="text-sm text-muted-foreground">No snapshots. This game was not scored.</p>
         ) : (
-          <ol className="flex flex-col">
-            {data.snapshots.map((snapshot) => {
+          (() => {
+            // Newest first. With 4 or more, the 3 latest show and the rest sit behind an expand.
+            const history = [...data.snapshots].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+            const VISIBLE = 3;
+            const row = (snapshot: (typeof history)[number]) => {
               const launchCall = isLaunchDayCall({
                 official: snapshot.is_official_prediction,
                 snapshotAt: snapshot.created_at,
@@ -632,8 +635,26 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
                 />
               </li>
               );
-            })}
-          </ol>
+            };
+            const recent = history.length >= 4 ? history.slice(0, VISIBLE) : history;
+            const older = history.length >= 4 ? history.slice(VISIBLE) : [];
+            return (
+              <>
+                <ol className="flex flex-col">{recent.map(row)}</ol>
+                {older.length > 0 ? (
+                  <details className="group">
+                    <summary className="cursor-pointer list-none py-3 text-sm font-semibold text-[#5ee08a] hover:underline">
+                      <span className="group-open:hidden">
+                        Show {older.length} older score{older.length === 1 ? "" : "s"}
+                      </span>
+                      <span className="hidden group-open:inline">Hide older scores</span>
+                    </summary>
+                    <ol className="flex flex-col">{older.map(row)}</ol>
+                  </details>
+                ) : null}
+              </>
+            );
+          })()
         )}
       </section>
 
