@@ -1,276 +1,134 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { formatPrecision, isLaunchDayCall, snapshotKindLabel } from "./format";
-import { buildScoreTimeline, layoutScoreTimeline } from "./score-timeline";
+import { isLaunchDayCall, snapshotKindLabel } from "./format";
+import { buildScoreTimeline, layoutScoreTimeline, timeTicks } from "./score-timeline";
 
-const TODAY = "2026-10-25";
+const TODAY = "2026-12-03";
+
+function snap(id: string, createdAt: string, flopRisk: number, extra: Partial<{ official: boolean; band: string }> = {}) {
+  return {
+    id,
+    createdAt,
+    kind: "scheduled",
+    flopRisk,
+    band: extra.band ?? (flopRisk <= 20 ? "Hit" : flopRisk <= 40 ? "Solid" : flopRisk <= 60 ? "Mixed" : "Flop"),
+    official: extra.official ?? false,
+    note: `Note for ${id}. More detail.`,
+    href: `/games/fable/snapshots/${id}`,
+  };
+}
+
+const EVENTS = [
+  { id: "old", type: "delay", date: "2024-05-01", headline: "Fable slips to 2026", status: "confirmed", gameSlug: "fable" },
+  { id: "year", type: "reveal", date: "2023-01-01", datePrecision: "year", headline: "Fable revealed", status: "confirmed", gameSlug: "fable" },
+  { id: "slip", type: "delay", date: "2026-11-10", headline: "Fable delayed to February 2027", status: "confirmed", gameSlug: "fable" },
+  { id: "other", type: "delay", date: "2026-11-12", headline: "Forza Horizon 6 PS5 delayed", status: "confirmed", gameSlug: null },
+  { id: "future", type: "launch", date: "2027-02-23", headline: "Fable releases", status: "confirmed", gameSlug: "fable" },
+];
 
 describe("score timeline", () => {
-  it("draws stored Flop Risk from the first snapshot through today and pins only this game", () => {
+  it("starts at the first score, not years earlier at development start", () => {
     const model = buildScoreTimeline({
       title: "Fable",
       gameSlug: "fable",
-      devStart: "2017-01-01",
-      today: TODAY,
-      events: [
-        {
-          id: "reveal",
-          type: "reveal",
-          date: "2026-10-20",
-          headline: "Dexerto reports Fable gets a new release date",
-          status: "confirmed",
-          gameSlug: "fable",
-        },
-        {
-          id: "slip",
-          type: "delay",
-          date: "2026-10-21",
-          headline: "Tech Edition reports Fable delayed to February 2027",
-          status: "confirmed",
-          gameSlug: "fable",
-        },
-        {
-          id: "earlier",
-          type: "delay",
-          date: "2025-02-01",
-          headline: "Fable delayed from 2025 to 2026 (Feb)",
-          status: "confirmed",
-          gameSlug: null,
-        },
-        {
-          id: "future",
-          type: "launch",
-          date: "2027-02-23",
-          headline: "Fable releases",
-          status: "confirmed",
-          gameSlug: "fable",
-        },
-        {
-          id: "other",
-          type: "delay",
-          date: "2026-10-24",
-          headline: "Forza Horizon 6 PS5 release delayed",
-          status: "confirmed",
-          gameSlug: null,
-        },
-        {
-          id: "horizon-launch",
-          type: "launch",
-          date: "2026-05-19",
-          headline: "Forza Horizon 6 launches (May 19); Fable moved to Feb 2027",
-          status: "confirmed",
-          gameSlug: null,
-        },
-        {
-          id: "quiet",
-          type: "layoffs",
-          date: "2024-01-01",
-          headline: "Studio layoffs",
-          status: "confirmed",
-          gameSlug: null,
-        },
-        {
-          id: "rumor",
-          type: "delay",
-          date: "2026-10-19",
-          headline: "Fable might slip",
-          status: "unconfirmed",
-          gameSlug: "fable",
-        },
-      ],
-      snapshots: [
-        {
-          id: "call",
-          createdAt: "2026-10-22T00:00:00Z",
-          kind: "launch",
-          flopRisk: 44,
-          band: "Mixed",
-          official: true,
-          note: null,
-        },
-        {
-          id: "now",
-          createdAt: "2026-10-25T12:00:00Z",
-          kind: "trigger",
-          flopRisk: 45,
-          band: "Mixed",
-          official: false,
-          note: null,
-        },
-      ],
-    });
-
-    assert.equal(model.start, "2017-01-01");
-    assert.equal(model.startReason, "development");
-    assert.equal(model.end, TODAY);
-    assert.deepEqual(
-      model.line.map((point) => [point.date, point.flopRisk, point.hold]),
-      [
-        ["2026-10-22", 44, false],
-        ["2026-10-25", 45, false],
-      ],
-    );
-    assert.equal(model.call?.flopRisk, 44);
-    assert.equal(model.marks[1].delta, 1);
-    assert.deepEqual(
-      model.pins.map((pin) => pin.id),
-      ["earlier", "reveal", "slip"],
-    );
-  });
-
-  it("holds the last stored score through today and does not invent a point before it", () => {
-    const model = buildScoreTimeline({
-      title: "Elden Ring",
-      gameSlug: "elden-ring",
-      devStart: "2017-01-01",
-      today: TODAY,
-      events: [],
-      snapshots: [
-        {
-          id: "call",
-          createdAt: "2026-10-24",
-          kind: "launch",
-          flopRisk: 13,
-          band: "Hit",
-          official: true,
-          note: null,
-        },
-        {
-          id: "lock",
-          createdAt: "2026-10-24",
-          kind: "lock",
-          flopRisk: 13,
-          band: "Hit",
-          official: false,
-          note: null,
-        },
-      ],
-    });
-    const held = model.line[model.line.length - 1];
-    assert.equal(model.line[0].date, "2026-10-24");
-    assert.equal(model.line[0].flopRisk, 13);
-    assert.equal(held.date, TODAY);
-    assert.equal(held.hold, true);
-    assert.equal(held.flopRisk, 13);
-    assert.equal(model.line.some((point) => point.date < "2026-10-24"), false);
-  });
-
-  it("keeps a short score on the real axis and runs that axis to launch", () => {
-    const model = buildScoreTimeline({
-      title: "Fable",
-      gameSlug: "fable",
-      devStart: "2017-01-01",
+      devStart: "2018-01-01",
       today: TODAY,
       releaseDate: "2027-02-23",
-      confidence: { low: 37, high: 53, label: "45 (likely 37–53)" },
-      events: [
-        {
-          id: "during",
-          type: "delay",
-          date: "2026-10-24",
-          headline: "A delay after scoring began",
-          status: "confirmed",
-          gameSlug: "fable",
-        },
-        {
-          id: "early",
-          type: "reveal",
-          date: "2017-01-01",
-          datePrecision: "year",
-          headline: "Work started",
-          status: "confirmed",
-          gameSlug: "fable",
-        },
-      ],
-      snapshots: [
-        {
-          id: "call",
-          createdAt: "2026-10-22",
-          kind: "launch",
-          flopRisk: 44,
-          band: "Mixed",
-          official: true,
-          note: null,
-        },
-        {
-          id: "now",
-          createdAt: "2026-10-25",
-          kind: "trigger",
-          flopRisk: 45,
-          band: "Mixed",
-          official: false,
-          note: null,
-        },
-      ],
+      events: EVENTS,
+      snapshots: [snap("a", "2026-10-22T10:00:00Z", 44)],
     });
-    assert.equal(model.end, "2027-02-23");
     assert.equal(model.scoringBegan, "2026-10-22");
-    assert.equal(model.line.some((point) => point.date < "2026-10-22" || point.date > TODAY), false);
-    assert.deepEqual(
-      model.line.map((point) => point.date),
-      ["2026-10-22", "2026-10-25"],
-    );
-
-    const layout = layoutScoreTimeline(model);
-    const call = layout.points.find((point) => point.official);
-    const latest = layout.points.find((point) => point.date === TODAY);
-    const plotWidth = layout.plot.right - layout.plot.left;
-    assert.ok(call && latest && layout.launch && layout.scoringBegan && layout.confidence);
-    assert.ok(latest.x > call.x);
-    assert.ok((latest.x - call.x) / plotWidth < 0.05);
-    assert.ok(layout.launch.x > latest.x);
-    assert.equal(layout.launch.label, "Feb 23, 2027");
-    assert.equal(layout.scoringBegan.label, "Scoring began Oct 22, 2026");
-    assert.equal(layout.bands.map((band) => band.label).join(","), "Hit,Solid,Mixed,Flop");
-    assert.ok(layout.confidence.yHigh < latest.y && latest.y < layout.confidence.yLow);
-
-    const onScore = layout.pins.find((pin) => pin.headline.startsWith("A delay"));
-    const early = layout.pins.find((pin) => pin.headline === "Work started");
-    assert.ok(onScore && early);
-    assert.equal(onScore.onScore, true);
-    assert.ok(Math.abs(onScore.y - call.y) < 0.01);
-    assert.equal(early.onScore, false);
-    assert.ok(early.y < layout.plot.bottom && early.y >= layout.plot.top);
-
-    const callLabel = layout.labels.find((label) => label.text === "Call 44");
-    const latestLabel = layout.labels.find((label) => label.text === "45");
-    assert.ok(callLabel && latestLabel);
-    const separated = Math.abs(callLabel.y - latestLabel.y) >= 14 || Math.abs(callLabel.x - latestLabel.x) >= 24;
-    assert.equal(separated, true);
+    assert.ok(model.start >= "2026-10-15" && model.start < "2026-10-22");
+    assert.equal(model.devStart, "2018-01-01");
+    // Launch within 120 days pulls the axis to it.
+    assert.ok(model.end >= "2027-02-23");
   });
-});
 
-describe("year-only dates", () => {
-  it("keeps a year-precision event as the year", () => {
+  it("plots only the first score, real changes and our call; re-checks that changed nothing are skipped", () => {
     const model = buildScoreTimeline({
       title: "Fable",
       gameSlug: "fable",
       devStart: null,
       today: TODAY,
-      events: [
-        {
-          id: "year",
-          type: "reveal",
-          date: "2017-01-01",
-          datePrecision: "year",
-          headline: "Second studio announced",
-          status: "confirmed",
-          gameSlug: "fable",
-        },
-        {
-          id: "month",
-          type: "delay",
-          date: "2025-02-01",
-          datePrecision: "month",
-          headline: "Slipped to 2026",
-          status: "confirmed",
-          gameSlug: "fable",
-        },
+      events: [],
+      snapshots: [
+        snap("a", "2026-10-22T10:00:00Z", 44),
+        snap("b", "2026-10-25T10:00:00Z", 44),
+        snap("c", "2026-11-11T10:00:00Z", 48),
+        snap("d", "2026-11-11T18:00:00Z", 47),
+        snap("e", "2026-11-25T10:00:00Z", 47, { official: true }),
       ],
-      snapshots: [],
     });
-    assert.equal(formatPrecision(model.pins[0].date, model.pins[0].precision), "2017");
-    assert.equal(formatPrecision(model.pins[1].date, model.pins[1].precision), "February 2025");
+    assert.deepEqual(model.marks.map((mark) => mark.id), ["a", "d", "e"]);
+    assert.deepEqual(model.marks.map((mark) => mark.delta), [null, 3, 0]);
+    assert.equal(model.storedCount, 5);
+    assert.equal(model.call?.id, "e");
+    assert.equal(model.line.at(-1)?.hold, true);
+    assert.equal(model.marks[1].href, "/games/fable/snapshots/d");
+  });
+
+  it("pins this game's dated news after the first score and lists the rest as earlier", () => {
+    const model = buildScoreTimeline({
+      title: "Fable",
+      gameSlug: "fable",
+      devStart: null,
+      today: TODAY,
+      events: EVENTS,
+      snapshots: [snap("a", "2026-10-22T10:00:00Z", 44), snap("b", "2026-11-10T12:00:00Z", 49)],
+    });
+    assert.deepEqual(model.pins.map((pin) => [pin.id, pin.number, pin.href]), [["slip", 1, "#e-slip"]]);
+    assert.deepEqual(model.earlier.map((event) => event.id), ["year", "old"]);
+  });
+
+  it("draws a step line and keeps a brand-new game readable", () => {
+    const model = buildScoreTimeline({
+      title: "New",
+      gameSlug: "new",
+      devStart: "2023-01-01",
+      today: TODAY,
+      events: [],
+      snapshots: [snap("a", "2026-12-01T10:00:00Z", 26)],
+    });
+    const layout = layoutScoreTimeline(model);
+    assert.ok(layout.path.startsWith("M"));
+    assert.match(layout.path, / H[\d.]+ V[\d.]+$/);
+    // The single point sits near the left, not crushed against the right edge.
+    assert.ok(layout.points[0].x < layout.plot.left + (layout.plot.right - layout.plot.left) * 0.25);
+    assert.ok(layout.markers.some((marker) => marker.label === "Today"));
+  });
+
+  it("names a far-off launch instead of stretching the axis to it", () => {
+    const model = buildScoreTimeline({
+      title: "Far",
+      gameSlug: "far",
+      devStart: null,
+      today: TODAY,
+      releaseDate: "2028-06-01",
+      events: [],
+      snapshots: [snap("a", "2026-11-01T10:00:00Z", 30)],
+    });
+    assert.ok(model.end < "2027-01-01");
+    assert.ok(!layoutScoreTimeline(model).markers.some((marker) => marker.label === "Launch"));
+  });
+
+  it("shows launch and the grading date for a released game", () => {
+    const model = buildScoreTimeline({
+      title: "GTA",
+      gameSlug: "gta",
+      devStart: null,
+      today: TODAY,
+      releaseDate: "2026-11-19",
+      events: [],
+      snapshots: [snap("a", "2026-10-22T10:00:00Z", 30, { official: true })],
+    });
+    const labels = layoutScoreTimeline(model).markers.map((marker) => marker.label);
+    assert.deepEqual(labels.sort(), ["Graded", "Launch", "Today"]);
+  });
+
+  it("picks ticks that fit the span", () => {
+    assert.match(timeTicks("2026-10-20", "2026-11-20")[0].label, /^Oct \d+$/);
+    assert.deepEqual(timeTicks("2026-10-20", "2027-03-01").map((tick) => tick.label), ["Nov", "Dec", "Jan 2027", "Feb"]);
+    assert.deepEqual(timeTicks("2022-03-01", "2026-12-01").map((tick) => tick.label), ["2023", "2024", "2025", "2026"]);
   });
 });
 
