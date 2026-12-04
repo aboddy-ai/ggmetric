@@ -59,7 +59,7 @@ const STEPS = [
   {
     title: "Graded and Locked",
     when: `${LOCK_AFTER_DAYS} days after release`,
-    text: "Critics, players, sales, retention and what happened to the studio make the Success Score. Its band is the result, and we're graded on how close our call was. So is the crowd.",
+    text: "Critics, players, sales, retention and what happened to the studio make the final grade. We show it as a Final Flop Score, the points it fell short of 100, so lower is better just like Flop Risk. Its band is the result, and we're graded on how close our call was. So is the crowd.",
   },
 ];
 
@@ -229,9 +229,11 @@ export default async function MethodologyPage() {
       </section>
 
       <section>
-        <SectionTitle kicker="After launch">Success Score</SectionTitle>
+        <SectionTitle kicker="After launch">Final Flop Score</SectionTitle>
         <p className="mt-1 max-w-3xl text-sm text-white/60">
-          {LOCK_AFTER_DAYS} days after release, five parts on a 0–100 scale. The band of the result is the outcome.
+          {LOCK_AFTER_DAYS} days after release, five parts on a 0–100 scale add up to the points a game earned. We show the
+          points it missed: a game that earns 78 has a Final Flop Score of 22. Lower is better, the same way Flop Risk reads,
+          and the same bands apply: 20 or under is a Hit, up to 40 Solid, up to 60 Mixed, over 60 a Flop.
         </p>
         <ul className="mt-4 grid gap-2 sm:grid-cols-2">
           {Object.entries(weights.success).map(([key, weight]) => {
