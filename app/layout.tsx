@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Script from "next/script";
 import { IBM_Plex_Mono, Outfit } from "next/font/google";
 import { SiteFooter } from "@/components/site-footer";
+import { HashScroll } from "@/components/hash-scroll";
 import { SiteHeader } from "@/components/site-header";
 import { loadDbCovers, loadedLogos } from "@/lib/db-covers";
 import { siteOrigin } from "@/lib/search";
@@ -67,6 +68,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <SiteHeader />
         <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6">{children}</main>
         <SiteFooter />
+        <HashScroll />
       </body>
     </html>
   );
