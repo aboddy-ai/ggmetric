@@ -174,11 +174,13 @@ export async function runIngest(options: IngestOptions = {}): Promise<IngestResu
   try {
     await ensureIngestRuns(client);
     let lastUntil: string | null = null;
+    let lastFinished: string | null = null;
     if (!options.since) {
-      const last = await client.query<{ until: string | null }>(
-        `SELECT max(window_until)::text AS until FROM ingest_runs`,
+      const last = await client.query<{ until: string | null; finished: string | null }>(
+        `SELECT max(window_until)::text AS until, max(finished_at)::text AS finished FROM ingest_runs`,
       );
       lastUntil = last.rows[0]?.until?.slice(0, 10) ?? null;
+      lastFinished = last.rows[0]?.finished ?? null;
     }
     const window = resolveWindow(options, lastUntil);
     // Hand-picked studios plus the ones the buzz check added. IGDB may add more during this run.
@@ -199,7 +201,9 @@ export async function runIngest(options: IngestOptions = {}): Promise<IngestResu
     await keepHeadlines(client, collected.items).catch(() => 0);
     // Merge headlines the GitHub relay fetched (sources that block Cloudflare).
     try {
-      const relay = await loadRelay(client, window);
+      // Also reads headlines saved after the last run finished (a late relay, or the 6-hour bank),
+      // even when they're dated before this window. Those were never read, so nothing is counted twice.
+      const relay = await loadRelay(client, window, lastFinished);
       const seenUrls = new Set(collected.items.map((item) => item.url));
       for (const item of relay.items) {
         if (seenUrls.has(item.url)) continue;
