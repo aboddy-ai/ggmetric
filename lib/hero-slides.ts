@@ -91,7 +91,12 @@ export type HeroLineupItem = {
   band: string | null;
   /** Short label under the title: "Day One", "Dec 9". */
   tag: string | null;
+  /** Where the card goes, when not the game's page (an Epic giveaway goes to Epic). */
+  href?: string | null;
 };
+
+/** Epic's free games for the hero: free now first, then what's next. */
+export type HeroEpic = { items: HeroLineupItem[]; nextDrop: string | null; mystery: boolean; freeNow: number };
 
 /** A service's games for the current month, already ranked best first. */
 export type HeroServiceMonth = {
@@ -121,7 +126,8 @@ export type HeroSlide = {
     | "countdown"
     | "holiday-gift"
     | "grade-day"
-    | "crowd-split";
+    | "crowd-split"
+    | "epic-free";
   subject: string;
   kicker: string;
   title: string;
@@ -146,7 +152,7 @@ export type HeroSlide = {
   /** Multi-game slides: the games shown in place of one cover. */
   lineup: HeroLineupItem[];
   /** Festive or celebration styling for seasonal and event slides. */
-  theme?: "christmas" | "celebration";
+  theme?: "christmas" | "celebration" | "epic";
 };
 
 const RARE_CAP = 2;
@@ -769,7 +775,33 @@ export type HeroOptions = {
   seed?: number;
   services?: (HeroServiceMonth | null)[];
   crowd?: HeroCrowdSplit[];
+  epic?: HeroEpic | null;
+  epicJokes?: string[];
 };
+
+/** Free on Epic: this week's giveaway (and next week's), with a rotating joke and the countdown to the next drop. */
+export function epicSlide(epic: HeroEpic | null | undefined, today: string, random: () => number, jokes: string[]): HeroSlide | null {
+  if (!epic || epic.items.length === 0 || epic.freeNow === 0) return null;
+  const joke = jokes.length ? jokes[Math.floor(random() * jokes.length)] : "";
+  const days = epic.nextDrop ? Math.max(0, daysBetween(today, epic.nextDrop.slice(0, 10))) : null;
+  const drop = days == null ? "" : days === 0 ? " The next one drops today." : days === 1 ? " The next one drops tomorrow." : ` The next one drops in ${days} days.`;
+  const slide = lineupSlide(
+    {
+      id: `epic-free:${epic.items[0].title}`,
+      type: "epic-free",
+      kicker: epic.mystery && christmasSeason(today) ? "Epic's holiday mystery games" : "Free on Epic this week",
+      title: epic.freeNow === 1 ? `Free This Week: ${epic.items[0].title}` : `${epic.freeNow} Free Games This Week`,
+      href: "/free-games",
+      stat: "",
+      statLabel: "",
+      line: `${joke}${drop}`.trim(),
+      cta: "Grab This Week's Free Games",
+    },
+    epic.items.slice(0, LINEUP_SIZE),
+  );
+  slide.theme = "epic";
+  return slide;
+}
 
 /** Christmas shopping season: Black Friday week through Christmas Day. */
 export function christmasSeason(today: string): boolean {
@@ -941,10 +973,11 @@ export function buildHeroSlides(facts: HeroFacts, today: string, options: HeroOp
     ...(options.services ?? []).map(serviceMonthSlide),
     comingUp(facts.games, today),
     countdown(facts.games, today, random),
+    epicSlide(options.epic, today, random, options.epicJokes ?? []),
   ].filter((slide): slide is HeroSlide => slide != null);
   // Different mix each visit. What's happening now (launches, this month's services, fresh moves) goes ahead of
   // the evergreen picks; each group is shuffled. The same game never gets two slides.
-  const TIMELY = new Set<HeroSlide["type"]>(["countdown", "coming-up", "service-month", "new-release", "biggest-move"]);
+  const TIMELY = new Set<HeroSlide["type"]>(["countdown", "coming-up", "service-month", "new-release", "biggest-move", "epic-free"]);
   const ordered = [
     ...shuffle(regular.filter((slide) => TIMELY.has(slide.type)), seed),
     ...shuffle(regular.filter((slide) => !TIMELY.has(slide.type)), seed + 1),
