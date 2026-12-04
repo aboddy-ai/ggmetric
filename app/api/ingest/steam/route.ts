@@ -2,6 +2,7 @@ import pg from "pg";
 import { saveSteam, steamJobs, type SteamPayload } from "@/ingest/lifecycle";
 import { runGamePassSync } from "@/ingest/gamepass";
 import { runPsPlusSync } from "@/ingest/psplus";
+import { runEpicSync } from "@/ingest/epic";
 import { recordSteamRun } from "@/ingest/status";
 import { hyperdriveUrl } from "@/lib/db";
 
@@ -52,7 +53,12 @@ export async function POST(request: Request) {
           ok: false,
           error: error instanceof Error ? error.message : "PS Plus sync failed",
         }));
-        return { ...saved, gamePass, psPlus };
+        // Epic free games: every 6 hours, and within the hour after a giveaway ends (Thursdays).
+        const epic = await runEpicSync(client).catch((error: unknown) => ({
+          ok: false,
+          error: error instanceof Error ? error.message : "Epic sync failed",
+        }));
+        return { ...saved, gamePass, psPlus, epic };
       }),
     );
   } catch (error) {
