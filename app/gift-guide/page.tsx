@@ -2,12 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { GameArt } from "@/components/game-art";
 import { JsonLd } from "@/components/json-ld";
+import { StoreFinePrint, StoreLinks } from "@/components/store-buttons";
 import { loadDbCovers } from "@/lib/db-covers";
 import { formatLongUtc } from "@/lib/format";
 import { giftPicks } from "@/lib/hero-slides";
 import { loadHeroFacts } from "@/lib/queries";
 import { bandFromFlopRisk } from "@/lib/scoring";
 import { crumbGraph, pageMeta, siteOrigin } from "@/lib/search";
+import { loadStoreInfo } from "@/lib/store-info";
+import { storeButtons, type StoreButton } from "@/lib/stores";
 
 const YEAR = new Date().getUTCFullYear();
 const DESCRIPTION = `The safest video game gifts for ${YEAR}, picked by Flop Risk and how recent games actually landed. Plus the honest truth: your gamer probably already bought it.`;
@@ -29,6 +32,14 @@ export default async function GiftGuidePage() {
   const today = new Date().toISOString().slice(0, 10);
   const [facts] = await Promise.all([loadHeroFacts(), loadDbCovers()]);
   const picks = giftPicks(facts.games, today, 12);
+  const stores = new Map<string, StoreButton[]>(
+    await Promise.all(
+      picks.map(async (game) => {
+        const info = await loadStoreInfo(game.slug).catch(() => null);
+        return [game.slug, info ? storeButtons(info) : []] as [string, StoreButton[]];
+      }),
+    ),
+  );
 
   return (
     <article className="mx-auto flex max-w-6xl flex-col gap-10">
@@ -77,12 +88,13 @@ export default async function GiftGuidePage() {
               const risk = game.launchFlopRisk ?? game.flopRisk;
               const band = game.outcomeBand ?? game.calledBand ?? (risk == null ? null : bandFromFlopRisk(risk));
               const out = game.releaseDate!.slice(0, 10);
+              const buy = stores.get(game.slug) ?? [];
               return (
-                <li key={game.slug}>
-                  <Link
-                    href={`/games/${game.slug}`}
-                    className="group flex h-full flex-col overflow-hidden rounded-md bg-[#1a1a1a] ring-1 ring-white/10 transition hover:-translate-y-1 hover:ring-[#c8102e]/70"
-                  >
+                <li
+                  key={game.slug}
+                  className="flex h-full flex-col overflow-hidden rounded-md bg-[#1a1a1a] ring-1 ring-white/10 transition hover:-translate-y-1 hover:ring-[#c8102e]/70"
+                >
+                  <Link href={`/games/${game.slug}`} className="group flex flex-1 flex-col">
                     <div className="relative">
                       <GameArt slug={game.slug} title={game.title} sizes="(min-width: 1024px) 270px, 50vw" className="w-full shadow-none" />
                       <span aria-hidden className="absolute inset-y-0 right-6 w-2 bg-[#c8102e]/90" />
@@ -105,11 +117,18 @@ export default async function GiftGuidePage() {
                       </div>
                     </div>
                   </Link>
+                  {buy.length > 0 ? (
+                    <div className="border-t border-white/10 px-4 py-3">
+                      <p className="mb-1.5 font-mono text-[10px] tracking-[0.14em] text-white/45 uppercase">Get it on</p>
+                      <StoreLinks buttons={buy} title={game.title} released={out <= today} compact />
+                    </div>
+                  ) : null}
                 </li>
               );
             })}
           </ul>
         )}
+        {picks.length > 0 ? <StoreFinePrint className="mt-3" /> : null}
       </section>
 
       <section className="grid gap-4 md:grid-cols-2">
