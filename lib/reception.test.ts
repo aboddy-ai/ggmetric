@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { crowdBand, emptyCounts } from "./crowd";
-import { bandShift, callDateFor, earlyRead, lockDateFor, shiftLabel, splitNote, stageAnswer, stageFor } from "./reception";
+import { bandShift, callDateFor, earlyRead, gradeRunDate, lockDateFor, shiftLabel, splitNote, stageAnswer, stageFor } from "./reception";
 
 describe("call story", () => {
   it("puts a game in the right stage", () => {
@@ -84,5 +84,13 @@ describe("call story", () => {
     assert.equal(crowdBand(counts, 3), null);
     counts.Mixed = 4;
     assert.equal(crowdBand(counts, 6), "Mixed");
+  });
+
+  it("posts the final score at the first 3-day run on or after the 90-day mark", () => {
+    // Released Dec 3: 90 days is Mar 3; runs fall on the 1st, 4th, 7th..., so Mar 4.
+    assert.equal(gradeRunDate("2026-12-03"), "2027-03-04");
+    // A 90-day mark that lands on a run day posts that day.
+    assert.equal(gradeRunDate("2026-11-30"), "2027-02-28");
+    assert.equal(gradeRunDate(null), null);
   });
 });
