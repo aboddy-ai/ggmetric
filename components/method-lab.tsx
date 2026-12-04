@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { bandsOff, bandsOffLabel } from "@/lib/format";
+import { bandsOff, bandsOffLabel, FINAL_SCORE_LABEL } from "@/lib/format";
 import {
   bandFromFlopRisk,
   bandFromSuccess,
@@ -349,7 +349,7 @@ export function MethodLab() {
         </div>
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
           <Result label="Called" value={band} color={BAND_COLOR[band]} note={`Flop Risk ${risk}`} />
-          <Result label="Landed" value={outcome} color={BAND_COLOR[outcome]} note={`Success Score ${Math.round(graded)}`} />
+          <Result label="Landed" value={outcome} color={BAND_COLOR[outcome]} note={`${FINAL_SCORE_LABEL} ${Math.round(100 - graded)}`} />
           <Result
             label="Grade"
             value={bandsOffLabel(gap)}
