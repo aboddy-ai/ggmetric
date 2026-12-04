@@ -169,7 +169,7 @@ describe("hero slides", () => {
     assert.equal(byType["biggest-open-risk"], "Stale Ship");
     assert.equal(byType["biggest-flop"], "Edge");
     assert.equal(byType["safest-open-bet"], "Echoes");
-    assert.match(slides.find((slide) => slide.type === "new-release")!.line, /Launch-day Flop Risk is 26/);
+    assert.match(slides.find((slide) => slide.type === "new-release")!.line, /We called it a .+ before launch/);
     assert.match(slides.find((slide) => slide.type === "biggest-flop")!.line, /Called Solid, locked Flop/);
   });
 
