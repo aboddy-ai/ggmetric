@@ -6,8 +6,8 @@ import { useEffect, useRef, useState } from "react";
 import {
   BookOpen,
   CalendarDays,
+  Gift,
   Grip,
-  Info,
   ListOrdered,
   Newspaper,
   Receipt,
@@ -88,13 +88,15 @@ const MENU: Item[] = [
       { href: "/methodology#try-it", label: "Try the Sandbox" },
       { href: "/methodology#corrections", label: "Corrections" },
       { href: "/data-health", label: "Data Health" },
+      { href: "/about", label: "About GGMetric" },
     ],
   },
   {
-    href: "/about",
-    label: "About",
-    blurb: "What GGMetric is and isn't",
-    mark: { icon: Info },
+    href: "/free-games",
+    label: "Free Games",
+    blurb: "This week's free Epic games, graded",
+    mark: { icon: Gift },
+    subs: [{ href: "/gift-guide", label: "Holiday Gift Guide" }],
   },
 ];
 
