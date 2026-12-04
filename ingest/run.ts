@@ -86,7 +86,7 @@ export type IngestResult = {
   discord?: number | string;
   sentiment?: SentimentSummary;
   reception?: ReceptionSummary;
-  indexNow?: number;
+  indexNow?: number | string;
   lifecycle?: LifecycleSummary;
   factNotes: string[];
   factsRead: number;
@@ -427,8 +427,8 @@ export async function runIngest(options: IngestOptions = {}): Promise<IngestResu
       // Tell Bing and other IndexNow engines which pages changed, so new scores get crawled fast.
       try {
         result.indexNow = await pingIndexNow(client);
-      } catch {
-        result.indexNow = 0;
+      } catch (error) {
+        result.indexNow = `failed: ${error instanceof Error ? error.message : "IndexNow request failed"}`;
       }
       return result;
     } catch (error) {
