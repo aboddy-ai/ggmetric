@@ -13,6 +13,7 @@ const STATIC_PATHS = [
   "/awards",
   "/highlights",
   "/calendar",
+  "/gift-guide",
   "/game-pass",
   "/ps-plus",
   "/methodology",
