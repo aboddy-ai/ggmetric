@@ -9,6 +9,7 @@
  * The range is a first version. It is not calibrated.
  */
 
+import { AI_SLOP_CAP, aiSlopPoints, aiSlopSeverity } from "./ai-slop";
 import { addMonths, formatPrecision } from "./format";
 
 export const FLAG_CAP = 4;
@@ -21,7 +22,8 @@ export type FlagParent =
   | "dev_turmoil"
   | "publisher_interference"
   | "public_sentiment"
-  | "team_genre_fit";
+  | "team_genre_fit"
+  | "ai_slop";
 
 const PARENT_NAME: Record<FlagParent, string> = {
   veteran_exodus: "Veteran Exodus",
@@ -29,7 +31,11 @@ const PARENT_NAME: Record<FlagParent, string> = {
   publisher_interference: "Publisher Interference",
   public_sentiment: "Public Sentiment",
   team_genre_fit: "Team-Genre Fit",
+  ai_slop: "AI Slop",
 };
+
+/** Most points a signal's flags can add. AI Slop runs 1–5 on its own; the rest stop at +4. */
+const PARENT_CAP: Partial<Record<FlagParent, number>> = { ai_slop: AI_SLOP_CAP };
 
 const SPEC_ORDER = [
   "director-left",
@@ -44,6 +50,7 @@ const SPEC_ORDER = [
   "review-copies",
   "outsourced",
   "new-genre",
+  "ai-slop",
 ] as const;
 
 export type FlagEvent = {
@@ -501,7 +508,7 @@ function applyCap(flags: Draft[], baseline: string | null): { flags: RedFlag[]; 
     let counted = 0;
     if (moves) {
       const used = countedByParent.get(flag.parent) ?? 0;
-      counted = Math.max(0, Math.min(flag.points, FLAG_CAP - used));
+      counted = Math.max(0, Math.min(flag.points, (PARENT_CAP[flag.parent] ?? FLAG_CAP) - used));
       countedByParent.set(flag.parent, used + counted);
     }
     return {
@@ -747,6 +754,23 @@ export function assessGame(input: {
         status: "active",
         detail: genre.headline,
         eventDate: day(genre.date),
+      }),
+    );
+  }
+
+  // AI Slop: stories about the game leaning on generative AI, or doing it badly. One flag, 1–5 points.
+  const aiStories = confirmedEvents.filter((event) => aboutGame(event, game) && aiSlopSeverity(claim(event)) > 0);
+  if (aiStories.length) {
+    const listed = aiStories.slice().sort((a, b) => (day(a.date) ?? "").localeCompare(day(b.date) ?? ""));
+    flags.push(
+      draft({
+        key: "ai-slop",
+        name: "AI Slop",
+        parent: "ai_slop",
+        points: aiSlopPoints(listed.map((event) => aiSlopSeverity(claim(event)))),
+        status: "active",
+        detail: listed.map((event) => event.headline).join(" · "),
+        eventDate: latestDay(listed),
       }),
     );
   }
