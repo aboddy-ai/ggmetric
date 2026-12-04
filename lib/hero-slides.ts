@@ -662,7 +662,11 @@ export function serviceMonthSlide(month: HeroServiceMonth | null): HeroSlide | n
       href: gamePass ? "/game-pass" : "/ps-plus",
       stat: String(month.total),
       statLabel: `Games in ${name}`,
-      line: `${more}Ranked by our score, best bet first.${dayOne.length ? ` Day One: ${dayOne.join(", ")}.` : ""}`,
+      line: `${more}${
+        month.items.slice(0, LINEUP_SIZE).some((item) => item.flopRisk != null || item.band)
+          ? "Ranked by our score, best bet first."
+          : "None of the top picks are scored yet."
+      }${dayOne.length ? ` Day One: ${dayOne.join(", ")}.` : ""}`,
       cta: gamePass ? "See All Game Pass Games" : "See All PS Plus Games",
     },
     month.items.slice(0, LINEUP_SIZE),
