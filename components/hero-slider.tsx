@@ -15,7 +15,7 @@ const BAND_COLOR: Record<string, string> = {
 };
 
 /** One game in a multi-game slide: cover, rank, our score, and a short tag. */
-function LineupCard({ item, rank }: { item: HeroLineupItem; rank: number | null }) {
+function LineupCard({ item, rank, gift = false }: { item: HeroLineupItem; rank: number | null; gift?: boolean }) {
   const [broken, setBroken] = useState(false);
   const scored = item.flopRisk != null || item.band != null;
   const color = (item.band && BAND_COLOR[item.band]) || "rgba(255,255,255,0.7)";
@@ -33,6 +33,13 @@ function LineupCard({ item, rank }: { item: HeroLineupItem; rank: number | null 
         ) : (
           <div className="grid size-full place-items-center p-2 text-center text-[11px] font-bold text-white/70">{item.title}</div>
         )}
+        {gift ? (
+          <>
+            <span aria-hidden className="absolute inset-y-0 right-5 w-1.5 bg-[#c8102e]/90" />
+            <span aria-hidden className="absolute inset-x-0 top-5 h-1.5 bg-[#c8102e]/90" />
+            <span aria-hidden className="absolute top-5 right-5 translate-x-1/2 -translate-y-1/2 text-lg drop-shadow md:text-2xl">🎀</span>
+          </>
+        ) : null}
         {rank != null && scored ? (
           <span className="absolute top-1 left-1 rounded-sm bg-black/80 px-1.5 py-0.5 text-[10px] font-extrabold text-[#5ee08a] md:text-xs">
             #{rank}
@@ -181,6 +188,9 @@ function HeroFrame({ slide, active }: { slide: HeroSlideView; active: boolean })
     slide.title
   );
   const hasArt = Boolean(slide.artSlug && slide.artTitle);
+  const christmas = slide.theme === "christmas";
+  const celebration = slide.theme === "celebration";
+  const kickerClass = christmas ? "text-[#f5c451]" : celebration ? "text-[#f5c451]" : "text-[#5ee08a]";
   const secondary = slide.secondary ? (
     <div className="border-l border-white/25 pl-4 md:pl-6">
       <div className="text-3xl font-extrabold tabular-nums sm:text-4xl md:text-5xl" style={{ color: slide.secondaryColor ?? "white" }}>
@@ -201,6 +211,28 @@ function HeroFrame({ slide, active }: { slide: HeroSlideView; active: boolean })
         />
       ) : null}
       <div className="pointer-events-none absolute inset-0" style={{ background: slide.wash }} />
+      {christmas ? (
+        <>
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0"
+            style={{ background: "radial-gradient(ellipse at 20% 0%, rgba(200,16,46,0.55), transparent 60%), radial-gradient(ellipse at 90% 100%, rgba(16,124,16,0.5), transparent 55%), rgba(10,4,6,0.35)" }}
+          />
+          <div aria-hidden className="hero-snow pointer-events-none absolute inset-0 opacity-70" />
+          <div aria-hidden className="hero-candy pointer-events-none absolute inset-x-0 top-0 h-2" />
+          <div aria-hidden className="hero-candy pointer-events-none absolute inset-x-0 bottom-0 h-2" />
+        </>
+      ) : null}
+      {celebration ? (
+        <>
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0"
+            style={{ background: "radial-gradient(ellipse at 50% -10%, rgba(245,196,81,0.35), transparent 60%)" }}
+          />
+          <div aria-hidden className="hero-confetti pointer-events-none absolute inset-0 opacity-80" />
+        </>
+      ) : null}
       <div
         className={`relative mx-auto grid w-full max-w-7xl items-center gap-x-4 gap-y-4 px-4 pt-6 pb-12 sm:px-8 md:min-h-[42rem] md:content-center md:gap-x-12 md:gap-y-0 md:py-12 md:pr-16 lg:pr-24 lg:pl-10 md:grid-cols-[minmax(0,1fr)_21.15rem] md:[grid-template-areas:'head_art'_'stats_art'_'line_art'_'cta_art'] ${
           hasArt
@@ -223,7 +255,7 @@ function HeroFrame({ slide, active }: { slide: HeroSlideView; active: boolean })
         ) : slide.lineup.length ? (
           <div className="grid w-full grid-cols-4 gap-2 [grid-area:art] md:w-[21.15rem] md:grid-cols-2 md:gap-x-4 md:gap-y-3 md:justify-self-center">
             {slide.lineup.map((item, itemIndex) => (
-              <LineupCard key={`${item.slug ?? item.title}-${itemIndex}`} item={item} rank={slide.type === "service-month" ? itemIndex + 1 : null} />
+              <LineupCard key={`${item.slug ?? item.title}-${itemIndex}`} item={item} rank={slide.type === "service-month" ? itemIndex + 1 : null} gift={christmas} />
             ))}
           </div>
         ) : (
@@ -237,7 +269,17 @@ function HeroFrame({ slide, active }: { slide: HeroSlideView; active: boolean })
         )}
 
         <div className="min-w-0 self-start [grid-area:head] md:self-end">
-          <p className="text-[10px] font-semibold tracking-[0.18em] text-[#5ee08a] uppercase md:text-[11px]">{slide.kicker}</p>
+          {christmas ? (
+            <p className="mb-2 inline-flex items-center gap-2 rounded-full bg-[#c8102e] px-3 py-1 text-[10px] font-extrabold tracking-[0.18em] text-white uppercase shadow-[0_0_24px_rgba(200,16,46,0.6)] md:text-[11px]">
+              <span aria-hidden>🎄</span> Merry Christmas from GGMetric
+            </p>
+          ) : null}
+          {celebration ? (
+            <p className="mb-2 inline-flex items-center gap-2 rounded-full bg-[#f5c451] px-3 py-1 text-[10px] font-extrabold tracking-[0.18em] text-black uppercase shadow-[0_0_24px_rgba(245,196,81,0.6)] md:text-[11px]">
+              <span aria-hidden>🎉</span> Final score day
+            </p>
+          ) : null}
+          <p className={`text-[10px] font-semibold tracking-[0.18em] uppercase md:text-[11px] ${kickerClass}`}>{slide.kicker}</p>
           {slide.studioSlug && slide.marks.length === 0 ? (
             <Link
               href={`/studios/${slide.studioSlug}`}
@@ -247,6 +289,11 @@ function HeroFrame({ slide, active }: { slide: HeroSlideView; active: boolean })
             </Link>
           ) : null}
           {active ? <h1 className={titleClass}>{slideTitle}</h1> : <p className={titleClass}>{slideTitle}</p>}
+          {christmas ? (
+            <p className="mt-3 inline-block -rotate-2 rounded-sm border border-dashed border-[#f5c451]/70 bg-[#fdf6e3] px-3 py-1.5 font-mono text-xs text-[#7a1020] shadow-lg">
+              To: your gamer · From: you (we won&apos;t tell)
+            </p>
+          ) : null}
           {slide.nameList ? (
             <p className="mt-2 max-w-3xl text-xs text-white/70 md:mt-3 md:text-sm">
               {slide.nameList}
@@ -319,7 +366,13 @@ function HeroFrame({ slide, active }: { slide: HeroSlideView; active: boolean })
           <div className="[grid-area:cta] md:mt-6">
             <Link
               href={slide.href}
-              className="group inline-flex w-full items-center justify-center gap-2 rounded-sm bg-[#5ee08a] px-5 py-2.5 text-sm font-extrabold text-black shadow-[0_0_24px_rgba(94,224,138,0.35)] transition hover:bg-[#7cf0a3] hover:shadow-[0_0_32px_rgba(94,224,138,0.55)] sm:w-auto"
+              className={`group inline-flex w-full items-center justify-center gap-2 rounded-sm px-5 py-2.5 text-sm font-extrabold transition sm:w-auto ${
+                christmas
+                  ? "bg-[#c8102e] text-white shadow-[0_0_24px_rgba(200,16,46,0.5)] hover:bg-[#e01a3a]"
+                  : celebration
+                    ? "bg-[#f5c451] text-black shadow-[0_0_24px_rgba(245,196,81,0.45)] hover:bg-[#ffd36b]"
+                    : "bg-[#5ee08a] text-black shadow-[0_0_24px_rgba(94,224,138,0.35)] hover:bg-[#7cf0a3] hover:shadow-[0_0_32px_rgba(94,224,138,0.55)]"
+              }`}
             >
               {slide.cta}
               <span aria-hidden className="transition-transform group-hover:translate-x-1">
