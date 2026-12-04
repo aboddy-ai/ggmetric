@@ -23,12 +23,14 @@ import { GAME_PASS_LOGO, PS_PLUS_LOGO } from "@/components/service-grid";
 import { addDays, gamePassEntry, listGamePass } from "@/lib/gamepass";
 import { listPsPlus, psPlusEntry } from "@/lib/psplus";
 
-const HOME_DESCRIPTION = "Flop Risk for the case-file studios. Lower is safer.";
+const HOME_DESCRIPTION =
+  "Know if a game will flop before it launches. Review sites score games after they ship; we make a dated call months ahead and grade it in public.";
 
 export const metadata: Metadata = pageMeta({
   title: "Scoreboard · GGMetric",
   description: HOME_DESCRIPTION,
   path: "/",
+  image: "/opengraph-image",
 });
 
 const CLOSED = new Set(["Hit", "Solid", "Mixed", "Flop"]);
