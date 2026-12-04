@@ -6,7 +6,6 @@ import { useEffect, useRef, useState } from "react";
 import {
   BookOpen,
   CalendarDays,
-  Gift,
   Grip,
   ListOrdered,
   Newspaper,
@@ -16,6 +15,7 @@ import {
 } from "lucide-react";
 
 const GAME_PASS_LOGO = "https://cms-assets.xboxservices.com/assets/dc/a1/dca12e01-f367-4d86-a2c8-1ef23bfd593a.png";
+const EPIC_LOGO = "https://cdn.simpleicons.org/epicgames/ffffff";
 const PS_PLUS_LOGO = "https://gmedia.playstation.com/is/image/SIEPDC/ps-plus-white-badge-01-22sep20?$400px--t$";
 
 type Mark = { icon: LucideIcon } | { logo: string; wide?: boolean };
@@ -52,12 +52,6 @@ const MENU: Item[] = [
     ],
   },
   {
-    href: "/awards",
-    label: "Awards",
-    blurb: "Biggest flops and safest bets",
-    mark: { icon: Trophy },
-  },
-  {
     href: "/game-pass",
     label: "Game Pass",
     blurb: "What's coming, landing and leaving",
@@ -68,6 +62,19 @@ const MENU: Item[] = [
     label: "PS Plus",
     blurb: "This month's lineup, graded",
     mark: { logo: PS_PLUS_LOGO },
+  },
+  {
+    href: "/free-games",
+    label: "Free Games",
+    blurb: "This week's free Epic games, graded",
+    mark: { logo: EPIC_LOGO },
+    subs: [{ href: "/gift-guide", label: "Holiday Gift Guide" }],
+  },
+  {
+    href: "/awards",
+    label: "Awards",
+    blurb: "Biggest flops and safest bets",
+    mark: { icon: Trophy },
   },
   {
     href: "/receipts",
@@ -90,13 +97,6 @@ const MENU: Item[] = [
       { href: "/data-health", label: "Data Health" },
       { href: "/about", label: "About GGMetric" },
     ],
-  },
-  {
-    href: "/free-games",
-    label: "Free Games",
-    blurb: "This week's free Epic games, graded",
-    mark: { icon: Gift },
-    subs: [{ href: "/gift-guide", label: "Holiday Gift Guide" }],
   },
 ];
 
