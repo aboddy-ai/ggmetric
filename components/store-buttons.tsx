@@ -11,6 +11,32 @@ const STYLE: Record<StoreKey, string> = {
   nintendo: "bg-[#e60012] hover:bg-[#f2111f] text-white",
 };
 
+/** Each store's own favicon, at a consistent 32px via Google's favicon service. */
+const STORE_DOMAIN: Record<StoreKey, string> = {
+  xbox: "www.xbox.com",
+  playstation: "www.playstation.com",
+  steam: "store.steampowered.com",
+  epic: "epicgames.com",
+  nintendo: "www.nintendo.com",
+};
+
+function StoreIcon({ store, size }: { store: StoreKey; size: string }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={`https://www.google.com/s2/favicons?domain=${STORE_DOMAIN[store]}&sz=32`}
+      alt=""
+      width={32}
+      height={32}
+      loading="lazy"
+      className={`${size} shrink-0 rounded-sm`}
+      onError={(event) => {
+        event.currentTarget.style.display = "none";
+      }}
+    />
+  );
+}
+
 type Gtag = (...args: unknown[]) => void;
 
 /** The row of store buttons. Compact = small pills with just the store name, for cards. */
@@ -42,16 +68,17 @@ export function StoreLinks({
             aria-label={`${button.direct ? (released ? "Buy" : "View") : "Find"} ${title} on ${button.label}`}
             className={
               compact
-                ? `inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] font-bold transition ${STYLE[button.store]}`
+                ? `inline-flex items-center gap-1.5 rounded px-2 py-1 text-[11px] font-bold transition ${STYLE[button.store]}`
                 : `inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-bold transition ${STYLE[button.store]}`
             }
           >
+            <StoreIcon store={button.store} size={compact ? "size-3.5" : "size-4"} />
             {compact ? null : button.direct ? (released ? "Buy on " : "View on ") : "Find on "}
             {button.label}
             {button.note && !compact ? (
               <span className="rounded bg-black/25 px-1.5 py-0.5 text-[11px] font-semibold">{button.note}</span>
             ) : null}
-            <ExternalLink className={compact ? "size-3 opacity-70" : "size-3.5 opacity-70"} aria-hidden />
+            {compact ? null : <ExternalLink className="size-3.5 opacity-70" aria-hidden />}
           </a>
         </li>
       ))}
