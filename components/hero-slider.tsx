@@ -219,7 +219,7 @@ function HeroFrame({ slide, active }: { slide: HeroSlideView; active: boolean })
         <div className="[grid-area:stats] md:mt-6">
           {slide.statLabel === "Flop Risk" ? (
             <div className="flex flex-wrap items-center gap-4 md:items-end md:gap-6">
-              <div className="[&>div]:size-24 sm:[&>div]:size-28 md:[&>div]:size-36">
+              <div className="shrink-0 [&>div]:size-28 md:[&>div]:size-36">
                 <ScoreRing
                   value={Number.isFinite(Number(slide.stat)) ? Number(slide.stat) : null}
                   caption="FLOP RISK"
@@ -227,6 +227,7 @@ function HeroFrame({ slide, active }: { slide: HeroSlideView; active: boolean })
                 />
               </div>
               {secondary}
+              <p className="min-w-0 flex-1 basis-40 text-sm text-white/85 md:hidden">{slide.line}</p>
             </div>
           ) : slide.stat ? (
             <div className="flex flex-wrap items-end gap-4 md:gap-6">
@@ -240,11 +241,19 @@ function HeroFrame({ slide, active }: { slide: HeroSlideView; active: boolean })
                 <div className="text-[10px] font-semibold tracking-[0.16em] text-white/70 uppercase md:text-[11px]">{slide.statLabel}</div>
               </div>
               {secondary}
+              <p className="min-w-0 flex-1 basis-40 text-sm text-white/85 md:hidden">{slide.line}</p>
             </div>
           ) : null}
         </div>
 
-        <p className="max-w-xl text-sm text-white/85 [grid-area:line] md:mt-4 md:text-base">{slide.line}</p>
+        {/* On phones the line sits beside the score (above); it gets its own row only when there's no score. */}
+        <p
+          className={`max-w-xl text-sm text-white/85 [grid-area:line] md:mt-4 md:block md:text-base ${
+            slide.statLabel === "Flop Risk" || slide.stat ? "hidden" : ""
+          }`}
+        >
+          {slide.line}
+        </p>
 
         {slide.href && slide.cta ? (
           <div className="[grid-area:cta] md:mt-6">
