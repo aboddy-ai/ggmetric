@@ -115,14 +115,24 @@ async function fillMedia(client: Db, igdb: ReturnType<typeof igdbClient>, summar
   ).rows;
   for (const game of unlinked) {
     await client.query("UPDATE games SET igdb_tried_at = now() WHERE id = $1", [game.id]);
-    const hits = await igdb<IgdbGame>("games", `search ${quote(game.title)}; fields id,name,game_type,category; limit 10;`);
+    const hits = await igdb<IgdbGame>(
+      "games",
+      `search ${quote(game.title)}; fields id,name,game_type,category,platforms.abbreviation,platforms.name; limit 10;`,
+    );
     const same = hits.filter((row) => normalTitle(row.name) === normalTitle(game.title));
     // Main game first; DLC and expansions (Ghost of Yōtei: Echoes of Sekigahara) match by exact title too.
     const hit = same.find((row) => isMainGame(row)) ?? same.find((row) => LINKABLE_TYPES.has(igdbType(row)));
     if (!hit) continue;
     const taken = await client.query("SELECT 1 FROM games WHERE igdb_id = $1", [hit.id]);
     if (taken.rows.length) continue;
-    await client.query("UPDATE games SET igdb_id = $2 WHERE id = $1", [game.id, hit.id]);
+    // Games added from Game Pass only know "Xbox"; take IGDB's full platform list once we're linked.
+    const platforms = (hit.platforms ?? []).map((row) => row.abbreviation || row.name || "").filter(Boolean);
+    await client.query(
+      `UPDATE games SET igdb_id = $2,
+         platforms = CASE WHEN platforms = ARRAY['Xbox']::text[] AND cardinality($3::text[]) > 0 THEN $3::text[] ELSE platforms END
+       WHERE id = $1`,
+      [game.id, hit.id, platforms],
+    );
     summary.mediaLinked.push(game.slug);
   }
   const due = (
