@@ -20,4 +20,10 @@ export function snapshotDateKeys(createdAts: string[]): string[] {
 /** Old game slugs that an apostrophe turned into a hyphen. */
 export const LEGACY_GAME_SLUGS: Record<string, string> = {
   "marvel-s-blade": "marvels-blade",
+  // Game Pass store labels that leaked into titles (fixed Dec 4, 2026).
+  "schedule-i-game-preview": "schedule-i",
+  "arkheron-game-preview": "arkheron",
+  "gravhounds-game-preview": "gravhounds",
+  "scramble-knights-online-game-preview": "scramble-knights-online",
+  "football-manager-27-console": "football-manager-27",
 };
