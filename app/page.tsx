@@ -123,8 +123,19 @@ export default async function HomePage() {
   const safest = [...byRisk].reverse().slice(0, 12);
   const matchRate = bandMatchRate(record.calledIt.length, record.graded.length);
   const thisMonth = today.slice(0, 7);
-  const gpMonth = rankEntries(gpEntries.filter((entry) => entry.month === thisMonth && !entry.leaving));
-  const psRanked = rankEntries(psThisMonth);
+  // Scored games first (best bet first), then Day One launches, then the rest; games with art ahead of blanks.
+  const heroOrder = <T extends { score: GamePassEntry["score"]; title: string; tags: string[] }>(entries: T[], poster: (entry: T) => string | null) => {
+    const ranked = rankEntries(entries);
+    const scored = ranked.filter((entry) => entry.score.kind === "call" || entry.score.kind === "graded");
+    const rest = ranked.filter((entry) => !scored.includes(entry));
+    const tier = (entry: T) => (entry.tags.includes("Day One") ? 0 : 1) + (poster(entry) ? 0 : 2);
+    return [...scored, ...rest.sort((a, b) => tier(a) - tier(b) || a.title.localeCompare(b.title))];
+  };
+  const gpMonth = heroOrder(
+    gpEntries.filter((entry) => entry.month === thisMonth && !entry.leaving),
+    (entry) => entry.poster_url ?? (entry.slug ? (gameArt(entry.slug)?.cover ?? null) : null),
+  );
+  const psRanked = heroOrder(psThisMonth, (entry) => entry.poster);
   const services: HeroServiceMonth[] = [
     {
       service: "Game Pass",
