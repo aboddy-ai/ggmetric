@@ -177,3 +177,26 @@ export async function crowdLedger(): Promise<CrowdLedgerRow[]> {
     .filter((entry) => entry.crowd != null)
     .sort((a, b) => a.title.localeCompare(b.title));
 }
+
+/** Open games (voting still on) with at least MIN_CROWD votes and a clear crowd pick. */
+export async function openCrowdSplits(): Promise<{ slug: string; votes: number; crowd: Band }[]> {
+  await ensureCrowd();
+  const rows = await query<{ slug: string; pick: Band; n: number }>(
+    `SELECT g.slug, v.pick, count(*)::int AS n
+     FROM crowd_votes v JOIN games g ON g.id = v.game_id
+     WHERE g.phase NOT IN ('locked', 'cancelled', 'post_launch')
+       AND (g.release_date IS NULL OR g.release_date > now()::date)
+     GROUP BY g.slug, v.pick`,
+  );
+  const bySlug = new Map<string, Record<Band, number>>();
+  for (const row of rows) {
+    const counts = bySlug.get(row.slug) ?? emptyCounts();
+    counts[row.pick] += row.n;
+    bySlug.set(row.slug, counts);
+  }
+  return [...bySlug.entries()].flatMap(([slug, counts]) => {
+    const votes = BANDS.reduce((sum, band) => sum + counts[band], 0);
+    const crowd = crowdBand(counts, votes);
+    return crowd ? [{ slug, votes, crowd }] : [];
+  });
+}
