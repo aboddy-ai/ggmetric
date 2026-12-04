@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { buildHeroSlides, heroStartIndex, isMajorEvent, type DecidedAward, type HeroEvent, type HeroFacts, type HeroGame, type HeroMove, type HeroStudio } from "./hero-slides";
+import { buildHeroSlides, heroStartIndex, isMajorEvent, serviceMonthSlide, type DecidedAward, type HeroEvent, type HeroFacts, type HeroGame, type HeroMove, type HeroStudio } from "./hero-slides";
 
 const TODAY = "2026-10-24";
 
@@ -48,23 +48,9 @@ function facts(partial: Partial<HeroFacts> = {}): HeroFacts {
 }
 
 describe("hero slides", () => {
-  it("opens on GTA VI, or the Watch List leader when GTA VI is absent", () => {
+  it("opens on the first slide; the order comes from the shuffle", () => {
     assert.equal(heroStartIndex([]), 0);
-    assert.equal(heroStartIndex([{ href: "/games/rainbow-six-mobile", type: "biggest-flop" }]), 0);
-    assert.equal(
-      heroStartIndex([
-        { href: "/games/rainbow-six-mobile", type: "biggest-flop" },
-        { href: "/games/grand-theft-auto-vi", type: "biggest-open-risk" },
-      ]),
-      1,
-    );
-    assert.equal(
-      heroStartIndex([
-        { href: "/games/rainbow-six-mobile", type: "biggest-flop" },
-        { href: "/games/fable", type: "biggest-open-risk" },
-      ]),
-      1,
-    );
+    assert.equal(heroStartIndex([{ href: "/games/a", type: "biggest-flop" }, { href: "/games/grand-theft-auto-vi", type: "biggest-open-risk" }]), 0);
   });
 
   it("collapses studios added the same day into one slate and puts it first", () => {
@@ -107,8 +93,8 @@ describe("hero slides", () => {
     assert.match(slides[0].line, /5 of 8 graded games were Hit or Solid/);
   });
 
-  it("takes the two newest rare slides, then fills the regular list, and caps at five", () => {
-    const slides = buildHeroSlides(
+  it("takes the two newest rare slides first, then a shuffled regular mix, capped at six", () => {
+    const input = () =>
       facts({
         studios: [
           studio({ slug: "old", name: "Old Studio", added: "2026-10-18" }),
@@ -123,12 +109,15 @@ describe("hero slides", () => {
           game({ slug: "called", title: "Called", successScore: 90, calledBand: "Hit", outcomeBand: "Hit" }),
         ],
         moves: [{ slug: "shipped", pointDelta: 6, changeNote: "The beta missed.", calledBand: "Solid", outcomeBand: null, flopRisk: 26 }],
-      }),
-      TODAY,
-    );
-    assert.equal(slides.length, 5);
-    assert.deepEqual(slides.map((slide) => slide.type), ["major-event", "now-tracked", "new-release", "biggest-move", "biggest-open-risk"]);
+      });
+    const slides = buildHeroSlides(input(), TODAY, { seed: 1 });
+    assert.ok(slides.length <= 6);
+    assert.deepEqual(slides.slice(0, 2).map((slide) => slide.type), ["major-event", "now-tracked"]);
     assert.equal(slides[1].subject, "Newer Studio");
+    // Same seed, same order; the regular slides are a shuffle, not a fixed list.
+    assert.deepEqual(buildHeroSlides(input(), TODAY, { seed: 1 }).map((slide) => slide.id), slides.map((slide) => slide.id));
+    const orders = new Set([1, 2, 3, 4, 5, 6, 7, 8].map((seed) => buildHeroSlides(input(), TODAY, { seed }).slice(2).map((slide) => slide.type).join()));
+    assert.ok(orders.size > 1);
   });
 
   it("skips a zero-point move and any move under five points", () => {
@@ -157,8 +146,9 @@ describe("hero slides", () => {
           game({ slug: "new-ship", title: "New Ship", releaseDate: "2026-10-23", locked: false, outcomeBand: null, launchFlopRisk: 26, flopRisk: 26 }),
           game({ slug: "stale", title: "Stale Ship", releaseDate: "2026-09-01", locked: false, outcomeBand: null, launchFlopRisk: 90, flopRisk: 90 }),
           game({ slug: "future", title: "Future", releaseDate: "2026-11-19", locked: false, outcomeBand: null, flopRisk: 30 }),
-          game({ slug: "edge", title: "Edge", calledBand: "Solid", outcomeBand: "Flop", flopRisk: 38 }),
-          game({ slug: "anthem", title: "Anthem", calledBand: "Mixed", outcomeBand: "Flop", flopRisk: 58 }),
+          game({ slug: "edge", title: "Edge", calledBand: "Solid", outcomeBand: "Flop", flopRisk: 38, releaseDate: "2026-03-01" }),
+          game({ slug: "anthem", title: "Anthem", calledBand: "Mixed", outcomeBand: "Flop", flopRisk: 58, releaseDate: "2026-03-01" }),
+          game({ slug: "ancient", title: "Ancient Miss", calledBand: "Hit", outcomeBand: "Flop", flopRisk: 10, releaseDate: "2025-01-01" }),
           game({ slug: "safe", title: "Echoes", locked: false, outcomeBand: null, flopRisk: 10, releaseDate: "2026-10-01" }),
         ],
       }),
@@ -232,10 +222,11 @@ describe("hero slides", () => {
     const slides = buildHeroSlides(
       facts({
         games: [
-          game({ slug: "match", title: "Match", calledBand: "Hit", outcomeBand: "Hit", successScore: null }),
-          game({ slug: "scored", title: "Scored", calledBand: "Hit", outcomeBand: "Hit", successScore: 70 }),
-          game({ slug: "higher", title: "Higher", calledBand: "Solid", outcomeBand: "Solid", successScore: 88 }),
-          game({ slug: "miss", title: "Miss", calledBand: "Hit", outcomeBand: "Flop", successScore: 99 }),
+          game({ slug: "match", title: "Match", calledBand: "Hit", outcomeBand: "Hit", successScore: null, releaseDate: "2026-04-01" }),
+          game({ slug: "scored", title: "Scored", calledBand: "Hit", outcomeBand: "Hit", successScore: 70, releaseDate: "2026-04-01" }),
+          game({ slug: "higher", title: "Higher", calledBand: "Solid", outcomeBand: "Solid", successScore: 88, releaseDate: "2026-04-01" }),
+          game({ slug: "stale", title: "Stale Destiny DLC", calledBand: "Solid", outcomeBand: "Solid", successScore: 99, releaseDate: "2025-06-01" }),
+          game({ slug: "miss", title: "Miss", calledBand: "Hit", outcomeBand: "Flop", successScore: 99, releaseDate: "2026-04-01" }),
         ],
       }),
       TODAY,
@@ -282,7 +273,61 @@ describe("hero slides", () => {
     );
     assert.equal(new Set(awards.map((slide) => slide.id)).size, 2);
     assert.equal(slides.some((slide) => slide.subject === "too-old"), false);
-    assert.equal(slides[heroStartIndex(slides)].href, "/games/grand-theft-auto-vi");
+    assert.equal(slides[heroStartIndex(slides)].type, "award-flop");
     assert.match(awards[0].line, /Hindsight/);
+  });
+
+  it("leaves out score moves older than a month", () => {
+    const slides = buildHeroSlides(
+      facts({
+        games: [game({ slug: "old-move", title: "Old Move", locked: false, outcomeBand: null })],
+        moves: [{ slug: "old-move", date: "2026-08-01", pointDelta: 12, changeNote: null, calledBand: "Solid", outcomeBand: null, flopRisk: 52 }],
+      }),
+      TODAY,
+    );
+    assert.equal(slides.some((slide) => slide.type === "biggest-move"), false);
+  });
+
+  it("shows a service's month as four ranked games with a link to the full list", () => {
+    const item = (title: string, flopRisk: number) => ({ slug: title.toLowerCase(), title, poster: null, flopRisk, band: "Solid", tag: "Day One" });
+    const slide = serviceMonthSlide({
+      service: "Game Pass",
+      month: "2026-12",
+      total: 9,
+      dayOne: ["Alpha", "Beta", "Gamma"],
+      items: [item("Alpha", 12), item("Beta", 20), item("Gamma", 31), item("Delta", 40), item("Echo", 55)],
+    })!;
+    assert.equal(slide.title, "Game Pass in December");
+    assert.equal(slide.href, "/game-pass");
+    assert.equal(slide.cta, "See All Game Pass Games");
+    assert.equal(slide.lineup.length, 4);
+    assert.match(slide.line, /9 games join in December/);
+    assert.match(slide.line, /Day One: Alpha, Beta\./);
+    assert.equal(serviceMonthSlide({ service: "PS Plus", month: "2026-12", total: 2, dayOne: [], items: [item("A", 1), item("B", 2)] }), null);
+  });
+
+  it("puts the calendar's next launches and a countdown for a game inside 90 days on the hero", () => {
+    const upcoming = (slug: string, releaseDate: string, flopRisk: number) =>
+      game({ slug, title: slug, releaseDate, locked: false, outcomeBand: null, flopRisk, calledBand: null });
+    const slides = buildHeroSlides(
+      facts({
+        games: [
+          upcoming("fable", "2027-01-15", 44),
+          upcoming("soon", "2026-11-01", 20),
+          upcoming("later", "2026-11-20", 35),
+          upcoming("far", "2027-06-01", 30),
+        ],
+      }),
+      TODAY,
+      { seed: 3 },
+    );
+    const coming = slides.find((slide) => slide.type === "coming-up");
+    assert.deepEqual(coming?.lineup.map((item) => item.title), ["soon", "later"]);
+    assert.equal(coming?.href, "/calendar");
+    const count = slides.find((slide) => slide.type === "countdown");
+    assert.ok(count);
+    assert.notEqual(count!.subject, "far");
+    assert.match(count!.kicker, /^Launches in \d+ days$/);
+    assert.match(count!.href ?? "", /#call-story$/);
   });
 });
