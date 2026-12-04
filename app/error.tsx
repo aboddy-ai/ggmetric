@@ -13,8 +13,8 @@ type YTApi = {
       host?: string;
       width?: string;
       height?: string;
-      playerVars?: Record<string, number>;
-      events?: { onReady?: () => void; onError?: () => void };
+      playerVars?: Record<string, number | string>;
+      events?: { onReady?: (event: { target: { mute: () => void; playVideo: () => void } }) => void; onError?: () => void };
     },
   ) => YTPlayer;
 };
@@ -65,10 +65,13 @@ function DogVideo({ id, title }: { id: string; title: string }) {
         host: "https://www.youtube-nocookie.com",
         width: "100%",
         height: "100%",
-        playerVars: { rel: 0, playsinline: 1 },
+        // Autoplay, muted (browsers only allow muted autoplay), looping.
+        playerVars: { autoplay: 1, mute: 1, loop: 1, playlist: id, controls: 0, rel: 0, playsinline: 1, modestbranding: 1 },
         events: {
-          onReady: () => {
+          onReady: (event) => {
             ready = true;
+            event.target.mute();
+            event.target.playVideo();
           },
           onError: () => setFailed(true),
         },
@@ -98,14 +101,17 @@ function DogVideo({ id, title }: { id: string; title: string }) {
   );
 }
 
-/** Dogs gaming. All allow embedding; one is picked at random each time this page shows. */
+/** Short, simple clips of dogs and games. All allow embedding; one is picked at random each time. */
 const DOG_VIDEOS = [
+  { id: "9hixKlO_YBA", title: "This dog takes gaming too seriously" },
+  { id: "IgrjU9wnieE", title: "Curious dog accidentally turns on the Xbox" },
+  { id: "-lioP-I72rg", title: "Husky yells at his owner for playing video games" },
+  { id: "ev4PZ9A_H18", title: "Gamer uses her dog's nose as an extra joystick" },
+  { id: "j2Dig9BHZ74", title: "Don't bother the dog, he's playing video games" },
+  { id: "GO2f1wtSv0Y", title: "Yorkie plays a video game" },
   { id: "dPuyagq27hs", title: "Dog throws a Hadouken" },
-  { id: "4IT8CEt5TF0", title: "Shiba Inu plays an NES game by himself" },
   { id: "6hHElT6zD-E", title: "Dog helps score a goal in Rocket League" },
   { id: "_3LRm36JXqc", title: "Rottweiler tries to turn on the TV with a PS4" },
-  { id: "Ycpze43FDTA", title: "Dog learns to play Minecraft" },
-  { id: "JqzYoXypaTE", title: "Husky plays Minecraft" },
 ];
 
 const PING_JOKES = [
