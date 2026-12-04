@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { buildHeroSlides, heroStartIndex, isMajorEvent, serviceMonthSlide, type DecidedAward, type HeroEvent, type HeroFacts, type HeroGame, type HeroMove, type HeroStudio } from "./hero-slides";
+import { buildHeroSlides, christmasSeason, giftPicks, heroStartIndex, isMajorEvent, serviceMonthSlide, type DecidedAward, type HeroEvent, type HeroFacts, type HeroGame, type HeroMove, type HeroStudio } from "./hero-slides";
 
 const TODAY = "2026-10-24";
 
@@ -329,5 +329,48 @@ describe("hero slides", () => {
     assert.notEqual(count!.subject, "far");
     assert.match(count!.kicker, /^Launches in \d+ days$/);
     assert.match(count!.href ?? "", /#call-story$/);
+  });
+
+  it("runs a Christmas gift card from Nov 20 to Dec 25 with recent safe picks", () => {
+    const out = (slug: string, releaseDate: string, flopRisk: number, outcomeBand: string | null = null) =>
+      game({ slug, title: slug, releaseDate, locked: outcomeBand != null, outcomeBand, flopRisk, launchFlopRisk: flopRisk, calledBand: null });
+    const games = [
+      out("hit", "2026-09-10", 30, "Hit"),
+      out("safe", "2026-11-19", 18),
+      out("solid", "2026-10-23", 26),
+      out("risky", "2026-11-01", 70),
+      out("dud", "2026-10-01", 20, "Flop"),
+      out("old", "2025-11-01", 10),
+    ];
+    assert.equal(christmasSeason("2026-12-03"), true);
+    assert.equal(christmasSeason("2026-12-26"), false);
+    assert.deepEqual(giftPicks(games, "2026-12-03").map((item) => item.slug), ["hit", "safe", "solid"]);
+    const slides = buildHeroSlides(facts({ games }), "2026-12-03", { seed: 1 });
+    assert.equal(slides[0].type, "holiday-gift");
+    assert.equal(slides[0].theme, "christmas");
+    assert.equal(slides[0].title, "The Perfect Gift for Your Gamer");
+    assert.match(slides[0].line, /probably already bought it/);
+    assert.equal(buildHeroSlides(facts({ games }), "2026-07-01").some((slide) => slide.type === "holiday-gift"), false);
+  });
+
+  it("celebrates Grade Day for a game graded in the last three days", () => {
+    const graded = game({ slug: "wolverine", title: "Wolverine", calledBand: "Solid", outcomeBand: "Hit", successScore: 84, releaseDate: "2026-07-26", gradedAt: "2026-10-23" });
+    const slides = buildHeroSlides(facts({ games: [graded] }), TODAY);
+    const party = slides.find((slide) => slide.type === "grade-day");
+    assert.equal(party?.theme, "celebration");
+    assert.equal(party?.secondary, "Hit");
+    assert.match(party!.line, /We called it Solid before launch; it landed Hit/);
+    const due = game({ slug: "due", title: "Due Today", locked: false, outcomeBand: null, releaseDate: "2026-07-26", gradedAt: null });
+    assert.equal(buildHeroSlides(facts({ games: [due] }), "2026-10-25").find((slide) => slide.type === "grade-day")?.kicker, "Grade Day is today");
+  });
+
+  it("shows Us vs. the Crowd only when readers disagree with our call", () => {
+    const open = game({ slug: "open", title: "Open Game", locked: false, outcomeBand: null, flopRisk: 50, calledBand: "Mixed", releaseDate: "2027-05-01" });
+    const split = buildHeroSlides(facts({ games: [open] }), TODAY, { crowd: [{ slug: "open", votes: 12, crowd: "Hit" }] });
+    const slide = split.find((item) => item.type === "crowd-split");
+    assert.equal(slide?.secondary, "Hit");
+    assert.match(slide!.line, /12 readers say Hit/);
+    const agree = buildHeroSlides(facts({ games: [open] }), TODAY, { crowd: [{ slug: "open", votes: 12, crowd: "Mixed" }] });
+    assert.equal(agree.some((item) => item.type === "crowd-split"), false);
   });
 });
