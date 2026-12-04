@@ -46,6 +46,9 @@ export type MonthCalendarWindow = {
 /** A game joining Game Pass or PlayStation Plus that day. */
 export type MonthCalendarService = { id: string; date: string; title: string; service: "gp" | "ps"; href: string; tier?: string };
 
+/** The day a released game's final score posts (first 3-day update after its 90-day mark). */
+export type MonthCalendarGrade = { slug: string; title: string; date: string; due: string; release: string };
+
 const SERVICE_TAG: Record<MonthCalendarService["service"], { label: string; cls: string }> = {
   gp: { label: "Game Pass", cls: "bg-[#107c10] text-white" },
   ps: { label: "PS Plus", cls: "bg-[#0070d1] text-white" },
@@ -75,12 +78,14 @@ export function MonthCalendar({
   announcements,
   windows = [],
   services = [],
+  grades = [],
 }: {
   today: string;
   games: MonthCalendarGame[];
   announcements: MonthCalendarAnnouncement[];
   windows?: MonthCalendarWindow[];
   services?: MonthCalendarService[];
+  grades?: MonthCalendarGrade[];
 }) {
   const todayParts = parseIso(today);
   const [year, setYear] = useState(todayParts.year);
@@ -127,6 +132,12 @@ export function MonthCalendar({
     for (const item of services) map.set(item.date.slice(0, 10), [...(map.get(item.date.slice(0, 10)) ?? []), item]);
     return map;
   }, [services]);
+
+  const gradesByDate = useMemo(() => {
+    const map = new Map<string, MonthCalendarGrade[]>();
+    for (const item of grades) map.set(item.date, [...(map.get(item.date) ?? []), item]);
+    return map;
+  }, [grades]);
 
   const cells = useMemo(() => monthCells(year, month), [year, month]);
   const monthKey = `${year}-${String(month).padStart(2, "0")}`;
@@ -267,6 +278,7 @@ export function MonthCalendar({
           }
           const dayGames = byDate.get(cell) ?? [];
           const dayAnnouncements = announcementsByDate.get(cell) ?? [];
+          const dayGrades = gradesByDate.get(cell) ?? [];
           // A game that releases and joins a subscription the same day shows once, with the subscription badge.
           const allServices = servicesByDate.get(cell) ?? [];
           const releaseHrefs = new Set(dayGames.map((game) => `/games/${game.slug}`));
@@ -347,6 +359,20 @@ export function MonthCalendar({
                     <span className={`w-fit rounded-[2px] px-1 text-[8px] font-bold uppercase sm:text-[9px] ${SERVICE_TAG[item.service].cls}`}>
                       {SERVICE_TAG[item.service].label}
                     </span>
+                    <span className="line-clamp-2">{item.title}</span>
+                  </Link>
+                ))}
+                {dayGrades.map((item) => (
+                  <Link
+                    key={`grade-${item.slug}`}
+                    href={`/games/${item.slug}#call-story`}
+                    title={`${item.title}: final score posts ${formatLongUtc(item.date)}. Out ${formatLongUtc(item.release)}; graded at our first 3-day update on or after day 90 (${formatLongUtc(item.due)}).`}
+                    onClick={(event) => event.stopPropagation()}
+                    className={`flex flex-col rounded-sm bg-white/[0.04] px-1 py-0.5 text-[10px] leading-tight text-white/85 hover:text-[#5ee08a] sm:text-xs ${
+                      cell < today ? "opacity-60" : ""
+                    }`}
+                  >
+                    <span className="w-fit rounded-[2px] bg-[#f5c451] px-1 text-[8px] font-bold text-black uppercase sm:text-[9px]">Final score</span>
                     <span className="line-clamp-2">{item.title}</span>
                   </Link>
                 ))}
