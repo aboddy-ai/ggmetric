@@ -94,7 +94,7 @@ export function HeroSlider({ slides, startIndex }: { slides: HeroSlideView[]; st
         </div>
       </div>
       {count > 1 ? (
-        <div className="pointer-events-none absolute inset-x-0 bottom-5 z-20 flex justify-center gap-2">
+        <div className="pointer-events-none absolute inset-x-0 bottom-4 z-20 md:bottom-5 flex justify-center gap-2">
           {slides.map((slide, slideIndex) => (
             <button
               key={slide.id}
@@ -112,10 +112,10 @@ export function HeroSlider({ slides, startIndex }: { slides: HeroSlideView[]; st
 }
 
 function HeroFrame({ slide, active }: { slide: HeroSlideView; active: boolean }) {
-  const titleClass =
-    slide.title.length > 48
-      ? "mt-2 max-w-3xl text-3xl font-extrabold tracking-tight text-balance text-white drop-shadow-[0_2px_16px_rgba(0,0,0,0.85)] sm:text-5xl"
-      : "mt-2 max-w-3xl text-4xl font-extrabold tracking-tight text-white drop-shadow-[0_2px_16px_rgba(0,0,0,0.85)] sm:text-6xl";
+  const long = slide.title.length > 48;
+  const titleClass = `mt-1 max-w-3xl font-extrabold tracking-tight text-balance text-white drop-shadow-[0_2px_16px_rgba(0,0,0,0.85)] md:mt-2 ${
+    long ? "text-xl sm:text-3xl md:text-5xl" : "text-2xl sm:text-4xl md:text-6xl"
+  }`;
   const shownMarks = slide.marks.slice(0, 3);
   const extraStudios = slide.marks.length - shownMarks.length;
   const markClass = shownMarks.length > 1 ? "h-8 max-w-full" : "h-12 max-w-full";
@@ -126,9 +126,19 @@ function HeroFrame({ slide, active }: { slide: HeroSlideView; active: boolean })
   ) : (
     slide.title
   );
+  const hasArt = Boolean(slide.artSlug && slide.artTitle);
+  const secondary = slide.secondary ? (
+    <div className="border-l border-white/25 pl-4 md:pl-6">
+      <div className="text-3xl font-extrabold tabular-nums sm:text-4xl md:text-5xl" style={{ color: slide.secondaryColor ?? "white" }}>
+        {slide.secondary}
+      </div>
+      <div className="text-[10px] font-semibold tracking-[0.16em] text-white/70 uppercase md:text-[11px]">{slide.secondaryLabel}</div>
+    </div>
+  ) : null;
 
+  // Phones: small cover beside the title, stats in one row under it, full-width button. Desktop: big cover on the right.
   return (
-    <div className="relative min-h-[36rem] overflow-hidden sm:min-h-[42rem]">
+    <div className="relative overflow-hidden md:min-h-[42rem]">
       {slide.cover && active ? (
         <div
           aria-hidden
@@ -137,21 +147,27 @@ function HeroFrame({ slide, active }: { slide: HeroSlideView; active: boolean })
         />
       ) : null}
       <div className="pointer-events-none absolute inset-0" style={{ background: slide.wash }} />
-      <div className="relative mx-auto grid min-h-[36rem] w-full max-w-7xl items-center justify-items-start gap-8 px-4 py-12 sm:min-h-[42rem] sm:px-8 md:grid-cols-[minmax(0,1fr)_21.15rem] md:gap-12 md:pr-16 lg:pr-24 lg:pl-10">
-        {slide.artSlug && slide.artTitle ? (
+      <div
+        className={`relative mx-auto grid w-full max-w-7xl items-center gap-x-4 gap-y-4 px-4 pt-6 pb-12 sm:px-8 md:min-h-[42rem] md:content-center md:gap-x-12 md:gap-y-0 md:py-12 md:pr-16 lg:pr-24 lg:pl-10 md:grid-cols-[minmax(0,1fr)_21.15rem] md:[grid-template-areas:'head_art'_'stats_art'_'line_art'_'cta_art'] ${
+          hasArt
+            ? "grid-cols-[6.5rem_minmax(0,1fr)] [grid-template-areas:'art_head'_'stats_stats'_'line_line'_'cta_cta'] sm:grid-cols-[9rem_minmax(0,1fr)]"
+            : "grid-cols-1 [grid-template-areas:'head'_'art'_'stats'_'line'_'cta']"
+        }`}
+      >
+        {hasArt ? (
           <GameArt
-            slug={slide.artSlug}
-            title={slide.artTitle}
+            slug={slide.artSlug!}
+            title={slide.artTitle!}
             window={slide.releaseWindow}
             band={null}
             alt={`${slide.artTitle} cover`}
             priority={active}
-            sizes="(min-width: 768px) 338px, 264px"
-            className="w-[11.75rem] justify-self-start shadow-[0_24px_60px_rgba(0,0,0,0.55)] sm:w-[16.45rem] md:order-2 md:w-[21.15rem] md:justify-self-center"
+            sizes="(min-width: 768px) 338px, 144px"
+            className="w-full self-start shadow-[0_24px_60px_rgba(0,0,0,0.55)] [grid-area:art] md:w-[21.15rem] md:self-center md:justify-self-center"
             cancelled={slide.artCancelled}
           />
         ) : (
-          <div className="flex w-full max-w-72 flex-col justify-center gap-2 md:order-2 md:w-72 md:justify-self-center">
+          <div className="flex w-full max-w-72 flex-col justify-center gap-2 [grid-area:art] md:w-72 md:justify-self-center">
             {shownMarks.map((mark) => (
               <Link key={mark.slug} href={`/studios/${mark.slug}`} className="block w-full min-w-0">
                 <StudioMark slug={mark.slug} name={mark.name} className={markClass} />
@@ -159,20 +175,20 @@ function HeroFrame({ slide, active }: { slide: HeroSlideView; active: boolean })
             ))}
           </div>
         )}
-        <div className="min-w-0 md:order-1">
-          <p className="text-[11px] font-semibold tracking-[0.18em] text-[#5ee08a] uppercase">{slide.kicker}</p>
+
+        <div className="min-w-0 self-start [grid-area:head] md:self-end">
+          <p className="text-[10px] font-semibold tracking-[0.18em] text-[#5ee08a] uppercase md:text-[11px]">{slide.kicker}</p>
           {slide.studioSlug && slide.marks.length === 0 ? (
-            <Link href={`/studios/${slide.studioSlug}`} className="mt-4 inline-flex max-w-full items-center gap-2 text-sm text-white/80 hover:text-white">
-              <StudioMark slug={slide.studioSlug} name={slide.studioName} className="h-5 max-w-full" />
+            <Link
+              href={`/studios/${slide.studioSlug}`}
+              className="mt-2 inline-flex max-w-full items-center gap-2 text-xs text-white/80 hover:text-white md:mt-4 md:text-sm"
+            >
+              <StudioMark slug={slide.studioSlug} name={slide.studioName} className="h-4 max-w-full md:h-5" />
             </Link>
           ) : null}
-          {active ? (
-            <h1 className={titleClass}>{slideTitle}</h1>
-          ) : (
-            <p className={titleClass}>{slideTitle}</p>
-          )}
+          {active ? <h1 className={titleClass}>{slideTitle}</h1> : <p className={titleClass}>{slideTitle}</p>}
           {slide.nameList ? (
-            <p className="mt-3 max-w-3xl text-sm text-white/70">
+            <p className="mt-2 max-w-3xl text-xs text-white/70 md:mt-3 md:text-sm">
               {slide.nameList}
               {extraStudios > 0 ? (
                 <>
@@ -185,64 +201,64 @@ function HeroFrame({ slide, active }: { slide: HeroSlideView; active: boolean })
             </p>
           ) : null}
           {slide.platforms.length || slide.releaseWindow ? (
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-2 flex flex-wrap gap-1.5 md:mt-3 md:gap-2">
               {slide.platforms.slice(0, 4).map((platform) => (
-                <span key={platform} className="rounded-sm bg-white/10 px-2 py-1 text-xs text-white/80">
+                <span key={platform} className="rounded-sm bg-white/10 px-1.5 py-0.5 text-[11px] text-white/80 md:px-2 md:py-1 md:text-xs">
                   {platform}
                 </span>
               ))}
               {slide.releaseWindow ? (
-                <span className="rounded-sm bg-white/10 px-2 py-1 text-xs text-white/80">{slide.releaseWindow}</span>
+                <span className="rounded-sm bg-white/10 px-1.5 py-0.5 text-[11px] text-white/80 md:px-2 md:py-1 md:text-xs">
+                  {slide.releaseWindow}
+                </span>
               ) : null}
             </div>
           ) : null}
+        </div>
+
+        <div className="[grid-area:stats] md:mt-6">
           {slide.statLabel === "Flop Risk" ? (
-            <div className="mt-6 flex flex-wrap items-end gap-6">
-              <ScoreRing
-                value={Number.isFinite(Number(slide.stat)) ? Number(slide.stat) : null}
-                caption="FLOP RISK"
-                band={slide.statBand}
-              />
-              {slide.secondary ? (
-                <div className="border-l border-white/25 pl-6">
-                  <div className="text-4xl font-extrabold tabular-nums sm:text-5xl" style={{ color: slide.secondaryColor ?? "white" }}>
-                    {slide.secondary}
-                  </div>
-                  <div className="text-[11px] font-semibold tracking-[0.16em] text-white/70 uppercase">{slide.secondaryLabel}</div>
-                </div>
-              ) : null}
+            <div className="flex flex-wrap items-center gap-4 md:items-end md:gap-6">
+              <div className="[&>div]:size-24 sm:[&>div]:size-28 md:[&>div]:size-36">
+                <ScoreRing
+                  value={Number.isFinite(Number(slide.stat)) ? Number(slide.stat) : null}
+                  caption="FLOP RISK"
+                  band={slide.statBand}
+                />
+              </div>
+              {secondary}
             </div>
           ) : slide.stat ? (
-            <div className="mt-6 flex flex-wrap items-end gap-6">
+            <div className="flex flex-wrap items-end gap-4 md:gap-6">
               <div>
-                <div className="text-6xl font-extrabold tabular-nums text-white sm:text-7xl" style={slide.secondaryColor && !slide.secondary ? { color: slide.secondaryColor } : undefined}>
+                <div
+                  className="text-5xl font-extrabold tabular-nums text-white sm:text-6xl md:text-7xl"
+                  style={slide.secondaryColor && !slide.secondary ? { color: slide.secondaryColor } : undefined}
+                >
                   {slide.stat}
                 </div>
-                <div className="text-[11px] font-semibold tracking-[0.16em] text-white/70 uppercase">{slide.statLabel}</div>
+                <div className="text-[10px] font-semibold tracking-[0.16em] text-white/70 uppercase md:text-[11px]">{slide.statLabel}</div>
               </div>
-              {slide.secondary ? (
-                <div className="border-l border-white/25 pl-6">
-                  <div className="text-4xl font-extrabold tabular-nums sm:text-5xl" style={{ color: slide.secondaryColor ?? "white" }}>
-                    {slide.secondary}
-                  </div>
-                  <div className="text-[11px] font-semibold tracking-[0.16em] text-white/70 uppercase">{slide.secondaryLabel}</div>
-                </div>
-              ) : null}
+              {secondary}
             </div>
           ) : null}
-          <p className="mt-4 max-w-xl text-sm text-white/85 sm:text-base">{slide.line}</p>
-          {slide.href && slide.cta ? (
+        </div>
+
+        <p className="max-w-xl text-sm text-white/85 [grid-area:line] md:mt-4 md:text-base">{slide.line}</p>
+
+        {slide.href && slide.cta ? (
+          <div className="[grid-area:cta] md:mt-6">
             <Link
               href={slide.href}
-              className="group mt-6 inline-flex items-center gap-2 rounded-sm bg-[#5ee08a] px-5 py-2.5 text-sm font-extrabold text-black shadow-[0_0_24px_rgba(94,224,138,0.35)] transition hover:bg-[#7cf0a3] hover:shadow-[0_0_32px_rgba(94,224,138,0.55)]"
+              className="group inline-flex w-full items-center justify-center gap-2 rounded-sm bg-[#5ee08a] px-5 py-2.5 text-sm font-extrabold text-black shadow-[0_0_24px_rgba(94,224,138,0.35)] transition hover:bg-[#7cf0a3] hover:shadow-[0_0_32px_rgba(94,224,138,0.55)] sm:w-auto"
             >
               {slide.cta}
               <span aria-hidden className="transition-transform group-hover:translate-x-1">
                 &rarr;
               </span>
             </Link>
-          ) : null}
-        </div>
+          </div>
+        ) : null}
       </div>
     </div>
   );
