@@ -78,8 +78,8 @@ export function gamePassEntry(row: GamePassRow, today: string, firstLook: string
 }
 
 /** Best first: graded games by Success Score, then calls by lowest Flop Risk, then everything still waiting. */
-export function rankEntries(entries: GamePassEntry[]): GamePassEntry[] {
-  const weight = (entry: GamePassEntry) =>
+export function rankEntries<T extends Pick<GamePassEntry, "score" | "title">>(entries: T[]): T[] {
+  const weight = (entry: T) =>
     entry.score.kind === "graded"
       ? 300 + (entry.score.value ?? 0)
       : entry.score.kind === "call"
