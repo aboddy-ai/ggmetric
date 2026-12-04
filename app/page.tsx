@@ -23,6 +23,7 @@ import { GAME_PASS_LOGO, PS_PLUS_LOGO } from "@/components/service-grid";
 import { addDays, gamePassEntry, listGamePass, rankEntries, type GamePassEntry } from "@/lib/gamepass";
 import { listPsPlus, psPlusEntry } from "@/lib/psplus";
 import { openCrowdSplits } from "@/lib/crowd";
+import { EPIC_JOKES, epicGoHref, epicVerdict, listEpicBoard } from "@/lib/epic";
 
 const HOME_DESCRIPTION =
   "Know if a game will flop before it launches. Review sites score games after they ship; we make a dated call months ahead and grade it in public.";
@@ -79,7 +80,27 @@ export default async function HomePage() {
     listGamePass(),
     listPsPlus(),
   ]);
-  const crowd = await openCrowdSplits().catch(() => []);
+  const [crowd, epicBoard] = await Promise.all([openCrowdSplits().catch(() => []), listEpicBoard()]);
+  const epicShort = (iso: string) =>
+    new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", month: "short", day: "numeric" }).format(new Date(iso));
+  const epic = {
+    freeNow: epicBoard.now.length,
+    nextDrop: epicBoard.nextDrop,
+    mystery: epicBoard.next.some((row) => row.mystery),
+    items: [...epicBoard.now, ...epicBoard.next].map((row) => {
+      const verdict = epicVerdict(row.game);
+      const live = epicBoard.now.includes(row);
+      return {
+        slug: row.game?.slug ?? null,
+        title: row.mystery ? "Mystery game" : row.title,
+        poster: row.image,
+        flopRisk: null,
+        band: verdict.band,
+        tag: live ? `Free till ${epicShort(row.endAt)}` : `Unlocks ${epicShort(row.startAt)}`,
+        href: live && row.pageSlug ? epicGoHref(row.pageSlug) : "/free-games",
+      };
+    }),
+  };
   const gpEntries = gamePass.rows.map((row) => gamePassEntry(row, today, gamePass.firstLook));
   const gpComing = gpEntries.filter((entry) => entry.coming).length;
   const gpAdded = gpEntries.filter((entry) => !entry.coming && entry.day && entry.day >= addDays(today, -30)).length;
@@ -160,6 +181,8 @@ export default async function HomePage() {
     seed: Date.now(),
     services: services.filter((service) => service.month === thisMonth),
     crowd,
+    epic,
+    epicJokes: EPIC_JOKES,
   });
   const highlights = selectHighlights(facts.events, today);
   const heroSlides: HeroSlideView[] = await Promise.all(
