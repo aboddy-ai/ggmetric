@@ -19,6 +19,8 @@ const STATIC_PATHS = [
   "/ps-plus",
   "/methodology",
   "/about",
+  "/privacy",
+  "/terms",
 ];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
