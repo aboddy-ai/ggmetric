@@ -22,6 +22,7 @@ import { JsonLd } from "@/components/json-ld";
 import { GAME_PASS_LOGO, PS_PLUS_LOGO } from "@/components/service-grid";
 import { addDays, gamePassEntry, listGamePass, rankEntries, type GamePassEntry } from "@/lib/gamepass";
 import { listPsPlus, psPlusEntry } from "@/lib/psplus";
+import { openCrowdSplits } from "@/lib/crowd";
 
 const HOME_DESCRIPTION =
   "Know if a game will flop before it launches. Review sites score games after they ship; we make a dated call months ahead and grade it in public.";
@@ -78,6 +79,7 @@ export default async function HomePage() {
     listGamePass(),
     listPsPlus(),
   ]);
+  const crowd = await openCrowdSplits().catch(() => []);
   const gpEntries = gamePass.rows.map((row) => gamePassEntry(row, today, gamePass.firstLook));
   const gpComing = gpEntries.filter((entry) => entry.coming).length;
   const gpAdded = gpEntries.filter((entry) => !entry.coming && entry.day && entry.day >= addDays(today, -30)).length;
@@ -157,6 +159,7 @@ export default async function HomePage() {
   const slides = buildHeroSlides(facts, today, {
     seed: Date.now(),
     services: services.filter((service) => service.month === thisMonth),
+    crowd,
   });
   const highlights = selectHighlights(facts.events, today);
   const heroSlides: HeroSlideView[] = await Promise.all(
