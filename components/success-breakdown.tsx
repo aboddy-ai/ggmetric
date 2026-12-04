@@ -1,4 +1,5 @@
-import { SUCCESS_WEIGHTS, WEIGHT_VERSIONS, type SuccessKey } from "@/lib/scoring";
+import { FINAL_SCORE_LABEL, finalFlopScore } from "@/lib/format";
+import { LOCK_AFTER_DAYS, SUCCESS_WEIGHTS, WEIGHT_VERSIONS, type SuccessKey } from "@/lib/scoring";
 import type { SuccessComponentRow } from "@/lib/queries";
 
 const ORDER = Object.keys(SUCCESS_WEIGHTS) as SuccessKey[];
@@ -23,7 +24,9 @@ export function SuccessBreakdown({
     <section className="mt-4 rounded-md bg-card px-5 py-5 ring-1 ring-white/10">
       <h3 className="text-lg font-extrabold tracking-tight">How It Was Graded</h3>
       <p className="mt-1 text-sm text-muted-foreground">
-        Success Score {score} out of 100{band ? ` (${band})` : ""}, graded 180 days after release.
+        {FINAL_SCORE_LABEL} {finalFlopScore(score)} out of 100{band ? ` (${band})` : ""}: the points it fell short of a
+        perfect game, so lower is better, same as Flop Risk. Graded {LOCK_AFTER_DAYS} days after release. Each part below is
+        what it earned.
       </p>
       <ul className="mt-4 flex flex-col gap-4">
         {used.map((key) => {
