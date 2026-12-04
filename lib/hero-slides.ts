@@ -31,6 +31,8 @@ export type HeroGame = {
 
 export type HeroMove = {
   slug: string;
+  /** Day the score moved. Moves older than a month don't make the hero. */
+  date?: string | null;
   pointDelta: number;
   changeNote: string | null;
   calledBand: string | null;
@@ -74,6 +76,26 @@ export type DecidedAward = {
 
 export type HeroMark = { slug: string; name: string };
 
+/** One game in a multi-game slide (a service's month, the calendar). */
+export type HeroLineupItem = {
+  slug: string | null;
+  title: string;
+  poster: string | null;
+  flopRisk: number | null;
+  band: string | null;
+  /** Short label under the title: "Day One", "Dec 9". */
+  tag: string | null;
+};
+
+/** A service's games for the current month, already ranked best first. */
+export type HeroServiceMonth = {
+  service: "Game Pass" | "PS Plus";
+  month: string;
+  total: number;
+  dayOne: string[];
+  items: HeroLineupItem[];
+};
+
 export type HeroSlide = {
   id: string;
   type:
@@ -87,7 +109,10 @@ export type HeroSlide = {
     | "safest-open-bet"
     | "called-it"
     | "award-flop"
-    | "award-safe";
+    | "award-safe"
+    | "service-month"
+    | "coming-up"
+    | "countdown";
   subject: string;
   kicker: string;
   title: string;
@@ -109,18 +134,59 @@ export type HeroSlide = {
   artTitle: string | null;
   artCancelled: boolean;
   marks: HeroMark[];
+  /** Multi-game slides: the games shown in place of one cover. */
+  lineup: HeroLineupItem[];
 };
 
 const RARE_CAP = 2;
-const SLIDE_CAP = 5;
+const SLIDE_CAP = 6;
+/** Graded games (called it, biggest flop) stay on the hero for about a year after release. */
+const GRADED_FRESH_DAYS = 400;
+const MOVE_FRESH_DAYS = 30;
+const COUNTDOWN_DAYS = 90;
+const COMING_UP_DAYS = 45;
+const LINEUP_SIZE = 4;
 
-/** The first slide is GTA VI when that game is in the set, otherwise the Watch List leader. */
+/** The order is already shuffled, so the hero opens on the first slide. */
 export function heroStartIndex(slides: Pick<HeroSlide, "href" | "type">[]): number {
-  if (slides.length <= 1) return 0;
-  const gta = slides.findIndex((slide) => slide.href === "/games/grand-theft-auto-vi");
-  if (gta >= 0) return gta;
-  const watch = slides.findIndex((slide) => slide.type === "biggest-open-risk");
-  return watch >= 0 ? watch : 0;
+  void slides;
+  return 0;
+}
+
+/** Small seeded generator so a seed gives the same order (tests, and server and client agreeing). */
+function seeded(seed: number): () => number {
+  let state = Math.floor(Math.abs(seed)) % 2147483647 || 1;
+  // Warm up so small or nearby seeds (1, 2, 3; consecutive timestamps) don't start out alike.
+  for (let i = 0; i < 8; i += 1) state = (state * 48271) % 2147483647;
+  return () => {
+    state = (state * 48271) % 2147483647;
+    return state / 2147483647;
+  };
+}
+
+export function shuffle<T>(items: T[], seed: number): T[] {
+  const random = seeded(seed);
+  const out = items.slice();
+  for (let i = out.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+function daysBetween(from: string, to: string): number {
+  return Math.round((Date.parse(`${to.slice(0, 10)}T00:00:00Z`) - Date.parse(`${from.slice(0, 10)}T00:00:00Z`)) / 86_400_000);
+}
+
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const MONTH_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+export function monthName(yearMonth: string): string {
+  return MONTH_NAMES[Number(yearMonth.slice(5, 7)) - 1] ?? yearMonth;
+}
+
+function shortDate(iso: string): string {
+  return `${MONTH_SHORT[Number(iso.slice(5, 7)) - 1]} ${Number(iso.slice(8, 10))}`;
 }
 
 function addDays(isoDate: string, days: number): string {
@@ -213,6 +279,10 @@ export function heroCta(type: HeroSlide["type"], opts: { scoreRose?: boolean; st
       return "See Why It Won";
     case "major-event":
       return opts.scoreRose ? "See the Damage" : "What It Means for the Score";
+    case "countdown":
+      return "Make Your Call Before Launch";
+    case "coming-up":
+      return "Open the Calendar";
     default:
       return "See the Full Story";
   }
@@ -247,6 +317,7 @@ function gameSlide(
     artTitle: game.title,
     artCancelled: game.cancelled,
     marks: [],
+    lineup: [],
   };
 }
 
@@ -303,6 +374,7 @@ function nowTrackedSlides(studios: HeroStudio[], today: string): { slide: HeroSl
         artTitle: null,
         artCancelled: false,
         marks: ordered.map((studio) => ({ slug: studio.slug, name: studio.name })),
+        lineup: [],
       };
       return { slide, date: day };
     });
@@ -357,6 +429,7 @@ function majorEventSlides(
         artTitle: event.gameTitle,
         artCancelled: event.gameSlug != null && cancelled.has(event.gameSlug),
         marks: event.gameSlug || !event.studioSlug ? [] : [{ slug: event.studioSlug, name: event.studioName ?? "Studio" }],
+        lineup: [],
       };
       return { slide, date: event.date!.slice(0, 10) };
     });
@@ -384,10 +457,11 @@ function newRelease(games: HeroGame[], today: string): HeroSlide | null {
   });
 }
 
-function biggestMove(games: HeroGame[], moves: HeroMove[]): HeroSlide | null {
+function biggestMove(games: HeroGame[], moves: HeroMove[], today: string): HeroSlide | null {
   const bySlug = new Map(games.map((game) => [game.slug, game]));
   const ranked = moves
     .filter((move) => move.pointDelta !== 0 && Math.abs(move.pointDelta) >= 5)
+    .filter((move) => move.date == null || inWindow(move.date, today, MOVE_FRESH_DAYS))
     .map((move) => ({ move, game: bySlug.get(move.slug) }))
     .filter((row): row is { move: HeroMove; game: HeroGame } => Boolean(row.game));
   ranked.sort((a, b) => {
@@ -441,9 +515,9 @@ function biggestOpenRisk(games: HeroGame[]): HeroSlide | null {
   });
 }
 
-function biggestFlop(games: HeroGame[]): HeroSlide | null {
+function biggestFlop(games: HeroGame[], today: string): HeroSlide | null {
   const misses = games
-    .filter((game) => game.locked && CLOSED.has(game.outcomeBand ?? ""))
+    .filter((game) => game.locked && CLOSED.has(game.outcomeBand ?? "") && inWindow(game.releaseDate, today, GRADED_FRESH_DAYS))
     .map((game) => ({ game, miss: bandsOff(game.calledBand, game.outcomeBand) }))
     .filter((row): row is { game: HeroGame; miss: number } => row.miss != null && row.miss > 0);
   misses.sort((a, b) => {
@@ -523,10 +597,11 @@ function safestOpenBet(games: HeroGame[]): HeroSlide | null {
   });
 }
 
-function calledIt(games: HeroGame[]): HeroSlide | null {
+function calledIt(games: HeroGame[], today: string): HeroSlide | null {
   const matches = games.filter(
     (game) =>
       game.locked &&
+      inWindow(game.releaseDate, today, GRADED_FRESH_DAYS) &&
       game.calledBand &&
       game.outcomeBand &&
       game.calledBand === game.outcomeBand &&
@@ -545,6 +620,113 @@ function calledIt(games: HeroGame[]): HeroSlide | null {
     secondaryColor: null,
     line: `Called ${game.calledBand} and locked ${game.outcomeBand}. Success Score is ${game.successScore}.`,
   });
+}
+
+function lineupSlide(
+  fields: Pick<HeroSlide, "id" | "type" | "kicker" | "title" | "href" | "stat" | "statLabel" | "line" | "cta">,
+  lineup: HeroLineupItem[],
+): HeroSlide {
+  return {
+    ...fields,
+    subject: fields.title,
+    studioSlug: null,
+    studioName: null,
+    nameList: null,
+    platforms: [],
+    releaseWindow: null,
+    statBand: null,
+    secondary: null,
+    secondaryLabel: null,
+    secondaryColor: null,
+    artSlug: null,
+    artTitle: null,
+    artCancelled: false,
+    marks: [],
+    lineup,
+  };
+}
+
+/** "Game Pass in December": the month's games, ranked by our score. Needs at least three. */
+export function serviceMonthSlide(month: HeroServiceMonth | null): HeroSlide | null {
+  if (!month || month.items.length < 3) return null;
+  const name = monthName(month.month);
+  const gamePass = month.service === "Game Pass";
+  const dayOne = month.dayOne.slice(0, 2);
+  const more = month.total > month.items.length ? `${month.total} games join in ${name}. ` : "";
+  return lineupSlide(
+    {
+      id: `service-month:${month.service}:${month.month}`,
+      type: "service-month",
+      kicker: gamePass ? "Coming to Game Pass" : "This month on PS Plus",
+      title: `${month.service} in ${name}`,
+      href: gamePass ? "/game-pass" : "/ps-plus",
+      stat: String(month.total),
+      statLabel: `Games in ${name}`,
+      line: `${more}Ranked by our score, best bet first.${dayOne.length ? ` Day One: ${dayOne.join(", ")}.` : ""}`,
+      cta: gamePass ? "See All Game Pass Games" : "See All PS Plus Games",
+    },
+    month.items.slice(0, LINEUP_SIZE),
+  );
+}
+
+function scoredUpcoming(games: HeroGame[], today: string, days: number): HeroGame[] {
+  const horizon = addDays(today, days);
+  return games
+    .filter((game) => {
+      if (game.cancelled || game.locked || game.flopRisk == null || !game.releaseDate) return false;
+      const day = game.releaseDate.slice(0, 10);
+      return day > today && day <= horizon;
+    })
+    .sort((a, b) => a.releaseDate!.localeCompare(b.releaseDate!) || compareTitle(a.title, b.title));
+}
+
+/** The next few scored launches on the calendar. */
+function comingUp(games: HeroGame[], today: string): HeroSlide | null {
+  const upcoming = scoredUpcoming(games, today, COMING_UP_DAYS);
+  if (upcoming.length < 2) return null;
+  const shown = upcoming.slice(0, LINEUP_SIZE);
+  const safest = shown.slice().sort((a, b) => a.flopRisk! - b.flopRisk!)[0];
+  return lineupSlide(
+    {
+      id: `coming-up:${today}`,
+      type: "coming-up",
+      kicker: "From the calendar",
+      title: "Launching Soon",
+      href: "/calendar",
+      stat: String(upcoming.length),
+      statLabel: `Launches in ${COMING_UP_DAYS} days`,
+      line: `The next scored launches, soonest first. Safest of the bunch: ${safest.title} at ${safest.flopRisk}.`,
+      cta: heroCta("coming-up"),
+    },
+    shown.map((game) => ({
+      slug: game.slug,
+      title: game.title,
+      poster: null,
+      flopRisk: game.flopRisk,
+      band: game.calledBand ?? bandFromFlopRisk(game.flopRisk!),
+      tag: shortDate(game.releaseDate!),
+    })),
+  );
+}
+
+/** "Launches in 82 days": one scored game inside the 90-day window, picked by the seed. */
+function countdown(games: HeroGame[], today: string, random: () => number): HeroSlide | null {
+  const window = scoredUpcoming(games, today, COUNTDOWN_DAYS);
+  if (!window.length) return null;
+  const game = window[Math.floor(random() * window.length)];
+  const days = daysBetween(today, game.releaseDate!);
+  const band = game.calledBand ?? bandFromFlopRisk(game.flopRisk!);
+  const slide = gameSlide("countdown", game, {
+    kicker: days === 1 ? "Launches tomorrow" : `Launches in ${days} days`,
+    stat: String(game.flopRisk),
+    statLabel: "Flop Risk",
+    secondary: String(days),
+    secondaryLabel: days === 1 ? "Day to go" : "Days to go",
+    secondaryColor: "#f4f4f5",
+    line: `Out ${formatPrecision(game.releaseDate!.slice(0, 10), "day")}. We have it at ${band} right now. Think we're wrong? Your Call closes at launch.`,
+  });
+  slide.href = `/games/${game.slug}#call-story`;
+  return slide;
 }
 
 function decidedAwardSlides(awards: DecidedAward[], today: string): { slide: HeroSlide; date: string }[] {
@@ -567,7 +749,15 @@ function decidedAwardSlides(awards: DecidedAward[], today: string): { slide: Her
     });
 }
 
-export function buildHeroSlides(facts: HeroFacts, today: string): HeroSlide[] {
+export type HeroOptions = {
+  /** Shuffle seed. Same seed, same order. */
+  seed?: number;
+  services?: (HeroServiceMonth | null)[];
+};
+
+export function buildHeroSlides(facts: HeroFacts, today: string, options: HeroOptions = {}): HeroSlide[] {
+  const seed = options.seed ?? Number(today.replace(/-/g, ""));
+  const random = seeded(seed + 7);
   const cancelled = new Set(facts.games.filter((game) => game.cancelled).map((game) => game.slug));
   const rare = [
     ...nowTrackedSlides(facts.studios, today),
@@ -579,12 +769,29 @@ export function buildHeroSlides(facts: HeroFacts, today: string): HeroSlide[] {
     .map((entry) => entry.slide);
   const regular = [
     newRelease(facts.games, today),
-    biggestMove(facts.games, facts.moves),
+    biggestMove(facts.games, facts.moves, today),
     biggestOpenRisk(facts.games),
-    biggestFlop(facts.games),
+    biggestFlop(facts.games, today),
     newAnnouncement(facts.events, today, cancelled),
     safestOpenBet(facts.games),
-    calledIt(facts.games),
+    calledIt(facts.games, today),
+    ...(options.services ?? []).map(serviceMonthSlide),
+    comingUp(facts.games, today),
+    countdown(facts.games, today, random),
   ].filter((slide): slide is HeroSlide => slide != null);
-  return [...rare, ...regular].slice(0, SLIDE_CAP);
+  // Different mix each visit. What's happening now (launches, this month's services, fresh moves) goes ahead of
+  // the evergreen picks; each group is shuffled. The same game never gets two slides.
+  const TIMELY = new Set<HeroSlide["type"]>(["countdown", "coming-up", "service-month", "new-release", "biggest-move"]);
+  const ordered = [
+    ...shuffle(regular.filter((slide) => TIMELY.has(slide.type)), seed),
+    ...shuffle(regular.filter((slide) => !TIMELY.has(slide.type)), seed + 1),
+  ];
+  const seen = new Set(rare.map((slide) => slide.artSlug).filter(Boolean));
+  const picked: HeroSlide[] = [];
+  for (const slide of ordered) {
+    if (slide.artSlug && seen.has(slide.artSlug)) continue;
+    if (slide.artSlug) seen.add(slide.artSlug);
+    picked.push(slide);
+  }
+  return [...rare, ...picked].slice(0, SLIDE_CAP);
 }
