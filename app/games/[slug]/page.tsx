@@ -387,7 +387,8 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
           confidence: chartRange
             ? { low: chartRange.low, high: chartRange.high, label: chartRange.label }
             : null,
-          events: data.events.map((event) => ({
+          // Only news shown on this page, so every pin links to its story here.
+          events: highlightRows.map((event) => ({
             id: event.id,
             type: event.type,
             date: event.date,
@@ -413,6 +414,7 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
               band: snapshot.band,
               official: ours,
               note: snapshot.change_note,
+              href: `/games/${game.slug}/snapshots/${snapshotKeys.get(snapshot.id) ?? snapshot.id}`,
             };
           }),
         })}
