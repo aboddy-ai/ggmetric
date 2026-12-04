@@ -1033,6 +1033,7 @@ export async function loadHeroFacts(): Promise<HeroFacts> {
     ),
     query<{
       slug: string;
+      date: string;
       point_delta: number;
       change_note: string | null;
       called_band: string | null;
@@ -1041,6 +1042,7 @@ export async function loadHeroFacts(): Promise<HeroFacts> {
     }>(
       `WITH ordered AS (
          SELECT g.slug,
+                snap.created_at::date::text AS date,
                 snap.flop_risk::float8 AS flop_risk,
                 snap.change_note,
                 snap.band,
@@ -1057,7 +1059,7 @@ export async function loadHeroFacts(): Promise<HeroFacts> {
          JOIN games g ON g.id = snap.game_id
          WHERE snap.flop_risk IS NOT NULL
        )
-       SELECT slug,
+       SELECT slug, date,
               (flop_risk - previous_risk)::float8 AS point_delta,
               change_note,
               called_band,
@@ -1126,6 +1128,7 @@ export async function loadHeroFacts(): Promise<HeroFacts> {
     })),
     moves: moves.map((move) => ({
       slug: move.slug,
+      date: move.date,
       pointDelta: move.point_delta,
       changeNote: move.change_note,
       calledBand: move.called_band,
