@@ -190,3 +190,36 @@
 .band-solid { color: var(--solid); }
 .band-mixed { color: var(--mixed); }
 .band-flop { color: var(--flop); }
+
+/* Seasonal hero slides. */
+@keyframes hero-snow {
+  from { background-position: 0 0, 40px 60px, 130px 20px; }
+  to { background-position: 0 600px, 40px 660px, 130px 620px; }
+}
+.hero-snow {
+  background-image:
+    radial-gradient(2px 2px at 20px 30px, rgba(255, 255, 255, 0.9) 50%, transparent 51%),
+    radial-gradient(3px 3px at 80px 120px, rgba(255, 255, 255, 0.7) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 160px 80px, rgba(255, 255, 255, 0.8) 50%, transparent 51%);
+  background-size: 200px 200px, 240px 240px, 180px 180px;
+  animation: hero-snow 18s linear infinite;
+}
+.hero-candy {
+  background: repeating-linear-gradient(135deg, #c8102e 0 14px, #ffffff 14px 28px);
+}
+.hero-confetti {
+  background-image:
+    radial-gradient(4px 4px at 30px 40px, #f5c451 50%, transparent 51%),
+    radial-gradient(4px 4px at 110px 90px, #5ee08a 50%, transparent 51%),
+    radial-gradient(3px 3px at 70px 150px, #ff6b6b 50%, transparent 51%),
+    radial-gradient(3px 3px at 160px 30px, #6bb7ff 50%, transparent 51%),
+    radial-gradient(5px 2px at 190px 130px, #c084fc 50%, transparent 51%);
+  background-size: 220px 200px;
+  animation: hero-snow 26s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-snow,
+  .hero-confetti {
+    animation: none;
+  }
+}
