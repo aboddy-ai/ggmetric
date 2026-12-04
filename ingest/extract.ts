@@ -1,4 +1,5 @@
 import { personClaimStatus, type ClaimStatus } from "../lib/guardrails";
+import { isAiControversy } from "../lib/ai-slop";
 import { outletAllowed } from "../lib/outlets";
 import { hasAlias, hostOf, normalize, outletKey, stripOutletSuffix, titleAliases } from "./text";
 import type { Catalog, CatalogStudio, Classified, Cluster, ClusterSource, EventType, FeedItem } from "./types";
@@ -323,6 +324,8 @@ export function classifyType(title: string): EventType | null {
   if (/\b(acquires|acquired|has acquired|to acquire|bought by)\b/i.test(title)) return "acquisition";
   if (/\b(scrapped|(?:rebooted|restart(?:ed|s)?)\s+(?:development|the game|from scratch))\b/i.test(title)) return "restart";
   if (/\b(engine switch|switches to unreal|moving to unreal)\b/i.test(title)) return "engine";
+  // Criticism for leaning on generative AI is a controversy, even when the headline also says "patch" or "review".
+  if (isAiControversy(title)) return "controversy";
   if (/\b(patch notes|hotfix|hot-fix|title update)\b/i.test(title) || /\b(hotfix|patch)\b/i.test(title)) return "patch";
   if (/\b(?:gets|got|received|releases) (?:its |a |another )?(?:first |second |third |fourth |new )?(?:update|hotfix|patch)\b/i.test(title)) {
     return "patch";
