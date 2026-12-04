@@ -35,8 +35,9 @@ type Gtag = (...args: unknown[]) => void;
 
 /** Stop analytics now and clear Google Analytics cookies. */
 function stopAnalytics() {
-  const w = window as unknown as Record<string, unknown> & { gtag?: Gtag };
-  if (GA_ID) w[`ga-disable-${GA_ID}`] = true;
+  const w = window as unknown as Record<string, unknown> & { gtag?: Gtag; __GG_GA_ID?: string };
+  const id = GA_ID || w.__GG_GA_ID;
+  if (id) w[`ga-disable-${id}`] = true;
   try {
     w.gtag?.("consent", "update", { analytics_storage: "denied", ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied" });
   } catch {
