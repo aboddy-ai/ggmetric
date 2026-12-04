@@ -1,8 +1,8 @@
 import type { QueryResult, QueryResultRow } from "pg";
 import { studioQuery } from "@/ingest/extract";
 import { trackedStudios } from "@/ingest/tracked";
-import { sweepQueries } from "@/ingest/feeds";
-import { RELAY_FEEDS, saveRelay } from "@/ingest/relay";
+import { collectFeeds, sweepQueries } from "@/ingest/feeds";
+import { RELAY_FEEDS, keepHeadlines, saveRelay } from "@/ingest/relay";
 import { query } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -51,7 +51,18 @@ export async function POST(request: Request) {
   if (!body || typeof body !== "object") return Response.json({ error: "bad body" }, { status: 400 });
   try {
     const saved = await saveRelay(db, body as Parameters<typeof saveRelay>[1]);
-    return Response.json(saved);
+    // Bank our own outlet feeds too (every 6 hours with the relay), so busy feeds can't roll headlines
+    // off between the 3-day pulls. GNews is left off to save its daily quota.
+    let banked: number | string = 0;
+    try {
+      const until = new Date().toISOString().slice(0, 10);
+      const since = new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 10);
+      const own = await collectFeeds({ studios: [], openGameTitles: [], since, until, gnewsKey: "" });
+      banked = await keepHeadlines(db, own.items);
+    } catch (error) {
+      banked = error instanceof Error ? error.message : "bank failed";
+    }
+    return Response.json({ ...saved, banked });
   } catch (error) {
     return Response.json({ error: error instanceof Error ? error.message : "relay failed" }, { status: 500 });
   }
