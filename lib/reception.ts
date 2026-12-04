@@ -32,6 +32,18 @@ export function lockDateFor(release: string | null): string | null {
   return release ? addDaysIso(release, LOCK_AFTER_DAYS) : null;
 }
 
+/**
+ * The day the final score actually posts. Updates run every third day of the month (the 1st, 4th, 7th, ... 31st,
+ * 09:00 UTC), so a game is graded at the first run on or after its 90-day mark: up to two days late, never early.
+ */
+export function gradeRunDate(release: string | null): string | null {
+  const due = lockDateFor(release);
+  if (!due) return null;
+  let day = due;
+  while ((Number(day.slice(8, 10)) - 1) % 3 !== 0) day = addDaysIso(day, 1);
+  return day;
+}
+
 export function callDateFor(release: string | null): string | null {
   return release ? addDaysIso(release, -CALL_LEAD_DAYS) : null;
 }
