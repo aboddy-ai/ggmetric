@@ -1,5 +1,6 @@
 import { Lock } from "lucide-react";
 import { YourCall } from "@/components/your-call";
+import { FINAL_SCORE_LABEL, finalFlopScore } from "@/lib/format";
 import { BAND_MEANING, CALL_LEAD_DAYS, shiftLabel, splitNote, type EarlyRead, type Stage } from "@/lib/reception";
 import type { Band } from "@/lib/scoring";
 
@@ -109,7 +110,9 @@ export function CallStory(props: CallStoryProps) {
                 <BandWord band={outcome} />
               </div>
               <p className="mt-1 text-sm text-white/70">
-                {props.successScore != null ? `Success Score ${props.successScore}/100. ` : ""}
+                {props.successScore != null
+                  ? `${FINAL_SCORE_LABEL} ${finalFlopScore(props.successScore)}/100, lower is better, same as Flop Risk. `
+                  : ""}
                 {verdict ?? (call ? "" : "We had no call on file before launch.")}
               </p>
             </>
