@@ -998,6 +998,7 @@ export async function loadHeroFacts(): Promise<HeroFacts> {
       called_band: string | null;
       outcome_band: string | null;
       success_score: number | null;
+      graded_at: string | null;
     }>(
       `SELECT g.slug, g.title,
               s.slug AS studio_slug, s.name AS studio_name,
@@ -1007,7 +1008,8 @@ export async function loadHeroFacts(): Promise<HeroFacts> {
               launch.flop_risk::float8 AS launch_flop_risk,
               pred.band AS called_band,
               lock.band AS outcome_band,
-              lock.success_score::float8 AS success_score
+              lock.success_score::float8 AS success_score,
+              lock.created_at::date::text AS graded_at
        FROM games g
        JOIN studios s ON s.id = g.studio_id
        LEFT JOIN LATERAL (
@@ -1025,7 +1027,7 @@ export async function loadHeroFacts(): Promise<HeroFacts> {
          LIMIT 1
        ) launch ON true
        LEFT JOIN LATERAL (
-         SELECT band, success_score FROM score_snapshots
+         SELECT band, success_score, created_at FROM score_snapshots
          WHERE game_id = g.id AND kind = 'lock'
          ORDER BY created_at DESC
          LIMIT 1
@@ -1125,6 +1127,7 @@ export async function loadHeroFacts(): Promise<HeroFacts> {
       calledBand: game.called_band,
       outcomeBand: game.outcome_band,
       successScore: game.success_score,
+      gradedAt: game.graded_at,
     })),
     moves: moves.map((move) => ({
       slug: move.slug,
