@@ -292,6 +292,12 @@ export default async function MethodologyPage() {
               Flags dated after a game&apos;s starting score add their points, up to +4 on a signal. The stored score is
               never rewritten, and a cleared flag stays in the history.
             </p>
+            <p className="mt-2">
+              AI Slop is its own small flag: when a game is criticized for leaning on generative AI, or using it badly, it
+              adds 1 to 5 points. A report of AI use is 1, criticism for it is 2, and slop calls, review bombs or AI
+              replacing actors and artists are 3. Each further story adds 1, up to 5, so it never outweighs Public
+              Sentiment.
+            </p>
           </Panel>
           <Panel title="How Public Sentiment Is Measured">
             <p>
