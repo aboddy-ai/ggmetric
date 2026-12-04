@@ -44,7 +44,7 @@ export type MonthCalendarWindow = {
 };
 
 /** A game joining Game Pass or PlayStation Plus that day. */
-export type MonthCalendarService = { id: string; date: string; title: string; service: "gp" | "ps"; href: string; tier?: string };
+export type MonthCalendarService = { id: string; date: string; title: string; service: "gp" | "ps" | "epic"; href: string; tier?: string };
 
 /** The day a released game's final score posts (first 3-day update after its 90-day mark). */
 export type MonthCalendarGrade = { slug: string; title: string; date: string; due: string; release: string };
@@ -52,6 +52,7 @@ export type MonthCalendarGrade = { slug: string; title: string; date: string; du
 const SERVICE_TAG: Record<MonthCalendarService["service"], { label: string; cls: string }> = {
   gp: { label: "Game Pass", cls: "bg-[#107c10] text-white" },
   ps: { label: "PS Plus", cls: "bg-[#0070d1] text-white" },
+  epic: { label: "Free on Epic", cls: "bg-white text-black" },
 };
 
 const BAND_COLOR: Record<string, string> = {
@@ -350,7 +351,11 @@ export function MonthCalendar({
                   <Link
                     key={item.id}
                     href={item.href}
-                    title={`${item.title} joins ${item.service === "gp" ? "Game Pass" : `PlayStation Plus${item.tier ? ` ${item.tier}` : ""}`}`}
+                    title={
+                      item.service === "epic"
+                        ? `${item.title} is free to keep on the Epic Games Store`
+                        : `${item.title} joins ${item.service === "gp" ? "Game Pass" : `PlayStation Plus${item.tier ? ` ${item.tier}` : ""}`}`
+                    }
                     onClick={(event) => event.stopPropagation()}
                     className={`flex flex-col rounded-sm bg-white/[0.04] px-1 py-0.5 text-[10px] leading-tight text-white/85 hover:text-[#5ee08a] sm:text-xs ${
                       cell < today ? "opacity-60" : ""
