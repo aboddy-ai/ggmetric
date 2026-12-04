@@ -1,11 +1,12 @@
 import { gamePassEntry, listGamePass } from "./gamepass";
 import { listPsPlus } from "./psplus";
+import { listEpicBoard } from "./epic";
 
 /** A game joining Game Pass or PlayStation Plus on a known day, for the release calendar. */
-export type ServiceDate = { id: string; date: string; title: string; service: "gp" | "ps"; href: string; tier?: string };
+export type ServiceDate = { id: string; date: string; title: string; service: "gp" | "ps" | "epic"; href: string; tier?: string };
 
 export async function listServiceDates(today: string): Promise<ServiceDate[]> {
-  const [gamePass, psPlus] = await Promise.all([listGamePass(), listPsPlus()]);
+  const [gamePass, psPlus, epic] = await Promise.all([listGamePass(), listPsPlus(), listEpicBoard()]);
   const out: ServiceDate[] = [];
   for (const row of gamePass.rows) {
     const entry = gamePassEntry(row, today, gamePass.firstLook);
@@ -28,6 +29,16 @@ export async function listServiceDates(today: string): Promise<ServiceDate[]> {
       service: "ps",
       href: row.slug ? `/games/${row.slug}` : "/ps-plus",
       tier: row.tier,
+    });
+  }
+  // Epic giveaways, on the day they unlock (Chicago time).
+  for (const row of [...epic.past, ...epic.now, ...epic.next]) {
+    out.push({
+      id: `epic-${row.offerId}-${row.startAt}`,
+      date: new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(new Date(row.startAt)),
+      title: row.mystery ? "Mystery game" : row.title,
+      service: "epic",
+      href: "/free-games",
     });
   }
   return out;
