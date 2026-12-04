@@ -5,7 +5,54 @@ import { useEffect, useRef, useState } from "react";
 import { GameArt } from "@/components/game-art";
 import { ScoreRing } from "@/components/score-ring";
 import { StudioMark } from "@/components/studio-mark";
-import type { HeroSlide } from "@/lib/hero-slides";
+import type { HeroLineupItem, HeroSlide } from "@/lib/hero-slides";
+
+const BAND_COLOR: Record<string, string> = {
+  Hit: "var(--hit)",
+  Solid: "var(--solid)",
+  Mixed: "var(--mixed)",
+  Flop: "var(--flop)",
+};
+
+/** One game in a multi-game slide: cover, rank, our score, and a short tag. */
+function LineupCard({ item, rank }: { item: HeroLineupItem; rank: number | null }) {
+  const color = (item.band && BAND_COLOR[item.band]) || "rgba(255,255,255,0.7)";
+  const body = (
+    <>
+      <div className="relative aspect-[3/4] w-full overflow-hidden rounded-sm bg-white/10 shadow-[0_16px_40px_rgba(0,0,0,0.5)]">
+        {item.poster ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={item.poster} alt={`${item.title} cover`} loading="lazy" className="size-full object-cover transition group-hover:scale-[1.03]" />
+        ) : (
+          <div className="grid size-full place-items-center p-2 text-center text-[11px] font-bold text-white/70">{item.title}</div>
+        )}
+        {rank != null ? (
+          <span className="absolute top-1 left-1 rounded-sm bg-black/80 px-1.5 py-0.5 text-[10px] font-extrabold text-[#5ee08a] md:text-xs">
+            #{rank}
+          </span>
+        ) : null}
+        {item.flopRisk != null || item.band ? (
+          <span
+            className="absolute right-1 bottom-1 rounded-sm bg-black/85 px-1.5 py-0.5 text-xs font-extrabold tabular-nums md:text-sm"
+            style={{ color }}
+            title={item.flopRisk != null ? `Flop Risk ${item.flopRisk}${item.band ? ` (${item.band})` : ""}` : `Graded ${item.band}`}
+          >
+            {item.flopRisk != null ? item.flopRisk : item.band}
+          </span>
+        ) : null}
+      </div>
+      <div className="mt-1 truncate text-[11px] font-semibold text-white md:text-xs">{item.title}</div>
+      {item.tag ? <div className="truncate text-[10px] text-white/60 md:text-[11px]">{item.tag}</div> : null}
+    </>
+  );
+  return item.slug ? (
+    <Link href={`/games/${item.slug}`} className="group block min-w-0">
+      {body}
+    </Link>
+  ) : (
+    <div className="group min-w-0">{body}</div>
+  );
+}
 
 export type HeroSlideView = HeroSlide & {
   cover: string | null;
@@ -166,6 +213,12 @@ function HeroFrame({ slide, active }: { slide: HeroSlideView; active: boolean })
             className="w-full self-start shadow-[0_24px_60px_rgba(0,0,0,0.55)] [grid-area:art] md:w-[21.15rem] md:self-center md:justify-self-center"
             cancelled={slide.artCancelled}
           />
+        ) : slide.lineup.length ? (
+          <div className="grid w-full grid-cols-4 gap-2 [grid-area:art] md:w-[21.15rem] md:grid-cols-2 md:gap-x-4 md:gap-y-3 md:justify-self-center">
+            {slide.lineup.map((item, itemIndex) => (
+              <LineupCard key={`${item.slug ?? item.title}-${itemIndex}`} item={item} rank={slide.type === "service-month" ? itemIndex + 1 : null} />
+            ))}
+          </div>
         ) : (
           <div className="flex w-full max-w-72 flex-col justify-center gap-2 [grid-area:art] md:w-72 md:justify-self-center">
             {shownMarks.map((mark) => (
