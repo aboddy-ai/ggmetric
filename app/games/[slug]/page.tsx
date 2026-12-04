@@ -20,7 +20,7 @@ import { isCancelledPhase } from "@/lib/cancelled";
 import { citationLine } from "@/lib/citation";
 import { isUpcomingLaunch } from "@/lib/highlights";
 import { highlightOutletAllowed } from "@/lib/outlets";
-import { bandsOff, bandsOffLabel, formatLongUtc, formatNumber, formatPrecision, gameAnswer, isLaunchDayCall, snapshotKindLabel } from "@/lib/format";
+import { bandsOff, bandsOffLabel, FINAL_SCORE_LABEL, finalFlopScore, formatLongUtc, formatNumber, formatPrecision, gameAnswer, isLaunchDayCall, snapshotKindLabel } from "@/lib/format";
 import { getCancellationReason, getGamePage, getGameTrivia, getGameVideos, getSuccessBreakdown } from "@/lib/queries";
 import { gameTrivia } from "@/lib/game-trivia";
 import { TrailerStrip } from "@/components/trailer-strip";
@@ -546,8 +546,12 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
         <details className="mt-3">
           <summary className="cursor-pointer text-xs font-semibold text-[#5ee08a]">What is not scored</summary>
           <dl className="mt-3 grid max-w-xl grid-cols-[9rem_1fr] gap-y-2 text-sm">
-            <dt className="text-muted-foreground">Success Score</dt>
-            <dd>{prediction?.success_score ?? lock?.success_score ?? "Not scored"}</dd>
+            <dt className="text-muted-foreground">{FINAL_SCORE_LABEL}</dt>
+            <dd>
+              {(prediction?.success_score ?? lock?.success_score) != null
+                ? finalFlopScore(Number(prediction?.success_score ?? lock?.success_score))
+                : "Not scored"}
+            </dd>
             <dt className="text-muted-foreground">Live Risk</dt>
             <dd>{prediction?.live_risk ?? lock?.live_risk ?? "Not scored"}</dd>
             <dt className="text-muted-foreground">Development</dt>
