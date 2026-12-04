@@ -140,6 +140,11 @@
   }
 }
 
+/* Anchor targets land below the sticky header instead of under it. */
+[id] {
+  scroll-margin-top: 4.5rem;
+}
+
 /* Scrollbars: thin, no arrows, a faint thumb that turns brand green on hover. Everywhere on the site. */
 ::-webkit-scrollbar {
   width: 6px;
