@@ -5,6 +5,8 @@
  * corner of a years-long axis.
  */
 
+import { gradeRunDate } from "./reception";
+
 const DAY = 86400000;
 
 export type TimelineEvent = {
@@ -121,7 +123,6 @@ function citesTitle(headline: string, title: string): boolean {
 /** How far ahead of today a launch or grading date may pull the axis. Farther dates are named, not plotted. */
 const LOOKAHEAD_DAYS = 120;
 const MIN_SPAN_DAYS = 28;
-const LOCK_AFTER_DAYS = 90;
 
 export function buildScoreTimeline(input: {
   title: string;
@@ -197,7 +198,8 @@ export function buildScoreTimeline(input: {
   if (last && last.date < today) line.push({ date: today, flopRisk: last.flopRisk, hold: true, markId: null });
 
   const releaseDate = input.releaseDate ? isoDay(input.releaseDate) : null;
-  const lockDate = releaseDate ? addDays(releaseDate, LOCK_AFTER_DAYS) : null;
+  // The grade posts at the first 3-day update on or after day 90.
+  const lockDate = gradeRunDate(releaseDate);
   const horizon = addDays(today, LOOKAHEAD_DAYS);
   let end = today;
   for (const date of [releaseDate, lockDate]) {
