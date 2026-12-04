@@ -27,7 +27,10 @@ import { TrailerStrip } from "@/components/trailer-strip";
 import { GameFaq } from "@/components/game-faq";
 import { ShareKit } from "@/components/share-kit";
 import { SuccessBreakdown } from "@/components/success-breakdown";
-import { listStoreLinks, listViewerCounts } from "@/lib/site-pages";
+import { listViewerCounts } from "@/lib/site-pages";
+import { loadStoreInfo } from "@/lib/store-info";
+import { storeButtons } from "@/lib/stores";
+import { StoreButtons } from "@/components/store-buttons";
 import { assessGame, confidenceRange } from "@/lib/red-flags";
 import { bandFromFlopRisk } from "@/lib/scoring";
 import { callDateFor, earlyRead, lockDateFor, shiftLabel, stageAnswer, stageFor } from "@/lib/reception";
@@ -296,10 +299,11 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
     reading?.flop_risk == null || !assessment.range
       ? null
       : confidenceRange(reading.flop_risk, assessment.range.halfWidth);
-  const [storeLinks, viewerCounts] = await Promise.all([
-    listStoreLinks(game.id),
+  const [storeInfo, viewerCounts] = await Promise.all([
+    isCancelledPhase(game.phase) ? Promise.resolve(null) : loadStoreInfo(game.slug).catch(() => null),
     listViewerCounts(game.id),
   ]);
+  const buyButtons = storeInfo ? storeButtons(storeInfo) : [];
 
   const shownMetrics = [...new Set(data.metrics.map((metric) => metric.metric))]
     .map((name) => latestMetric(name))
@@ -350,6 +354,8 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
       />
 
       <p className="max-w-3xl text-base leading-7 text-white/85">{answer}</p>
+
+      <StoreButtons buttons={buyButtons} title={game.title} released={released} />
 
       <CallStory
         slug={game.slug}
@@ -635,7 +641,7 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
 
       <ShareKit path={`/games/${game.slug}`} title={game.title} post={sharePost} />
 
-      <EverywhereHub buy={storeLinks} viewers={viewerCounts} />
+      <EverywhereHub buy={[]} viewers={viewerCounts} />
     </div>
   );
 
