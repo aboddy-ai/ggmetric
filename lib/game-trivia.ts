@@ -69,8 +69,8 @@ export function gameTrivia(input: TriviaInput): FaqItem[] {
       q: `Can ${t} still turn into a Hit?`,
       a:
         input.read === "Hit"
-          ? `It's tracking as one right now. To stay there, its Success Score has to hold at 80 or more when we grade it${input.lockLabel ? ` on ${input.lockLabel}` : ""}, once sales and the studio's next moves count too.`
-          : `It needs a Success Score of 80 or more when we grade it${input.lockLabel ? ` on ${input.lockLabel}` : ""}. ${input.read ? `Reviews alone put it at ${input.read} so far; strong sales and good news from the studio can still lift it.` : "Reviews aren't in yet, so it's wide open."}`,
+          ? `It's tracking as one right now. To stay there, its Final Flop Score has to stay at 20 or lower when we grade it${input.lockLabel ? ` on ${input.lockLabel}` : ""}, once sales and the studio's next moves count too.`
+          : `It needs a Final Flop Score of 20 or lower when we grade it${input.lockLabel ? ` on ${input.lockLabel}` : ""}. ${input.read ? `Reviews alone put it at ${input.read} so far; strong sales and good news from the studio can still lift it.` : "Reviews aren't in yet, so it's wide open."}`,
     });
   }
 
