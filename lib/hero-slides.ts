@@ -1,5 +1,6 @@
 import { awardHeroIsLive } from "./awards";
 import { bandsOff, bandsOffLabel, formatPrecision, scoreMoveReason } from "./format";
+import { bandFromFlopRisk } from "./scoring";
 
 const CLOSED = new Set(["Hit", "Solid", "Mixed", "Flop"]);
 
@@ -370,14 +371,16 @@ function newRelease(games: HeroGame[], today: string): HeroSlide | null {
   const game = candidates[0];
   if (!game) return null;
   const risk = game.launchFlopRisk ?? game.flopRisk!;
+  const band = game.calledBand && CLOSED.has(game.calledBand) ? game.calledBand : bandFromFlopRisk(risk);
+  const out = game.releaseDate ? `Out ${formatPrecision(game.releaseDate.slice(0, 10), "day")}. ` : "";
   return gameSlide("new-release", game, {
     kicker: "New release",
     stat: String(risk),
     statLabel: "Flop Risk",
-    secondary: null,
-    secondaryLabel: null,
-    secondaryColor: null,
-    line: `Launch-day Flop Risk is ${risk}.`,
+    secondary: band,
+    secondaryLabel: "Our call",
+    secondaryColor: `var(--${band.toLowerCase()})`,
+    line: `${out}We called it a ${band} before launch. See how it's landing so far; we grade it 90 days after release.`,
   });
 }
 
