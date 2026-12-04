@@ -20,12 +20,15 @@ export async function changedPaths(db: Db): Promise<string[]> {
   return ["/", "/rankings", "/receipts", ...rows.map((row) => `/games/${row.slug}`)];
 }
 
-/** Sends changed URLs to IndexNow (Bing, Yandex, Seznam and others share it). Returns how many were sent. */
-export async function pingIndexNow(db: Db): Promise<number> {
+/**
+ * Sends changed URLs to IndexNow (Bing, Yandex, Seznam and others share it).
+ * Returns how many were sent, or a short reason when nothing went out, so the run report shows why.
+ */
+export async function pingIndexNow(db: Db): Promise<number | string> {
   const origin = siteOrigin();
-  if (!origin.startsWith("https://")) return 0;
+  if (!origin.startsWith("https://")) return `skipped: site origin is ${origin || "unset"}`;
   const paths = await changedPaths(db);
-  if (!paths.length) return 0;
+  if (!paths.length) return "skipped: no score changes in the last 6 hours";
   const host = new URL(origin).host;
   const response = await fetch("https://api.indexnow.org/indexnow", {
     method: "POST",
@@ -36,6 +39,9 @@ export async function pingIndexNow(db: Db): Promise<number> {
       keyLocation: `${origin}/${INDEXNOW_KEY}.txt`,
       urlList: paths.map((path) => `${origin}${path}`),
     }),
+    signal: AbortSignal.timeout(15_000),
   });
-  return response.ok ? paths.length : 0;
+  if (response.ok) return paths.length;
+  const body = (await response.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 160);
+  return `failed: HTTP ${response.status}${body ? ` ${body}` : ""}`;
 }
