@@ -20,7 +20,8 @@ export async function loadStoreInfo(slug: string): Promise<StoreInfo | null> {
   const game = games[0];
   if (!game) return null;
 
-  const [xbox, epic, links] = await Promise.all([
+  const [standard, xbox, epic, links] = await Promise.all([
+    safe(() => query<{ xbox_store_id: string | null }>("SELECT xbox_store_id FROM games WHERE id = $1", [game.id])),
     safe(() =>
       query<{ store_id: string; in_catalog: boolean }>(
         `SELECT t.store_id, COALESCE(s.in_catalog, false) AS in_catalog
@@ -53,7 +54,8 @@ export async function loadStoreInfo(slug: string): Promise<StoreInfo | null> {
     title: game.title,
     platforms: game.platforms ?? [],
     steamAppId: game.steam_app_id ? Number(game.steam_app_id) : null,
-    xboxStoreId: xbox[0]?.store_id ?? null,
+    // The Standard Edition from the hourly lookup; the Game Pass entry only as a fallback.
+    xboxStoreId: standard[0]?.xbox_store_id ?? xbox[0]?.store_id ?? null,
     onGamePass: Boolean(xbox[0]?.in_catalog),
     epicPageSlug: epic[0]?.page_slug ?? null,
     sourceUrls,
