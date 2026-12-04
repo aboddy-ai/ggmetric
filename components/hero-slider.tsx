@@ -59,6 +59,19 @@ function LineupCard({ item, rank, gift = false }: { item: HeroLineupItem; rank: 
       {item.tag ? <div className="truncate text-[10px] text-white/60 md:text-[11px]">{item.tag}</div> : null}
     </>
   );
+  if (item.href) {
+    // Plain link: /go/ redirects must not be prefetched (that would count a click nobody made).
+    const outbound = item.href.startsWith("/go/");
+    return (
+      <a
+        href={item.href}
+        className="group block min-w-0"
+        {...(outbound ? { target: "_blank", rel: "nofollow noopener" } : {})}
+      >
+        {body}
+      </a>
+    );
+  }
   return item.slug ? (
     <Link href={`/games/${item.slug}`} className="group block min-w-0">
       {body}
@@ -190,7 +203,8 @@ function HeroFrame({ slide, active }: { slide: HeroSlideView; active: boolean })
   const hasArt = Boolean(slide.artSlug && slide.artTitle);
   const christmas = slide.theme === "christmas";
   const celebration = slide.theme === "celebration";
-  const kickerClass = christmas ? "text-[#f5c451]" : celebration ? "text-[#f5c451]" : "text-[#5ee08a]";
+  const epicTheme = slide.theme === "epic";
+  const kickerClass = christmas || celebration ? "text-[#f5c451]" : epicTheme ? "text-white/80" : "text-[#5ee08a]";
   const secondary = slide.secondary ? (
     <div className="border-l border-white/25 pl-4 md:pl-6">
       <div className="text-3xl font-extrabold tabular-nums sm:text-4xl md:text-5xl" style={{ color: slide.secondaryColor ?? "white" }}>
@@ -222,6 +236,13 @@ function HeroFrame({ slide, active }: { slide: HeroSlideView; active: boolean })
           <div aria-hidden className="hero-candy pointer-events-none absolute inset-x-0 top-0 h-2" />
           <div aria-hidden className="hero-candy pointer-events-none absolute inset-x-0 bottom-0 h-2" />
         </>
+      ) : null}
+      {epicTheme ? (
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0"
+          style={{ background: "radial-gradient(ellipse at 80% 10%, rgba(255,255,255,0.16), transparent 55%), linear-gradient(100deg, rgba(10,10,10,0.92), rgba(18,18,18,0.6))" }}
+        />
       ) : null}
       {celebration ? (
         <>
@@ -272,6 +293,11 @@ function HeroFrame({ slide, active }: { slide: HeroSlideView; active: boolean })
           {christmas ? (
             <p className="mb-2 inline-flex items-center gap-2 rounded-full bg-[#c8102e] px-3 py-1 text-[10px] font-extrabold tracking-[0.18em] text-white uppercase shadow-[0_0_24px_rgba(200,16,46,0.6)] md:text-[11px]">
               <span aria-hidden>🎄</span> Merry Christmas from GGMetric
+            </p>
+          ) : null}
+          {epicTheme ? (
+            <p className="mb-2 inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 text-[10px] font-extrabold tracking-[0.18em] text-black uppercase md:text-[11px]">
+              Free to keep · Epic Games Store
             </p>
           ) : null}
           {celebration ? (
@@ -369,7 +395,9 @@ function HeroFrame({ slide, active }: { slide: HeroSlideView; active: boolean })
               className={`group inline-flex w-full items-center justify-center gap-2 rounded-sm px-5 py-2.5 text-sm font-extrabold transition sm:w-auto ${
                 christmas
                   ? "bg-[#c8102e] text-white shadow-[0_0_24px_rgba(200,16,46,0.5)] hover:bg-[#e01a3a]"
-                  : celebration
+                  : epicTheme
+                    ? "bg-white text-black shadow-[0_0_24px_rgba(255,255,255,0.25)] hover:bg-white/85"
+                    : celebration
                     ? "bg-[#f5c451] text-black shadow-[0_0_24px_rgba(245,196,81,0.45)] hover:bg-[#ffd36b]"
                     : "bg-[#5ee08a] text-black shadow-[0_0_24px_rgba(94,224,138,0.35)] hover:bg-[#7cf0a3] hover:shadow-[0_0_32px_rgba(94,224,138,0.55)]"
               }`}
