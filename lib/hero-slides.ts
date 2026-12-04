@@ -1,5 +1,5 @@
 import { awardHeroIsLive } from "./awards";
-import { bandsOff, bandsOffLabel, formatPrecision, scoreMoveReason } from "./format";
+import { bandsOff, bandsOffLabel, FINAL_SCORE_LABEL, finalFlopScore, formatPrecision, scoreMoveReason } from "./format";
 import { gradeRunDate } from "./reception";
 import { bandFromFlopRisk } from "./scoring";
 
@@ -624,12 +624,12 @@ function calledIt(games: HeroGame[], today: string): HeroSlide | null {
   if (!game) return null;
   return gameSlide("called-it", game, {
     kicker: "Called it",
-    stat: String(game.successScore),
-    statLabel: "Success Score",
+    stat: String(finalFlopScore(game.successScore!)),
+    statLabel: FINAL_SCORE_LABEL,
     secondary: null,
     secondaryLabel: null,
     secondaryColor: null,
-    line: `Called ${game.calledBand} and locked ${game.outcomeBand}. Success Score is ${game.successScore}.`,
+    line: `Called ${game.calledBand} and locked ${game.outcomeBand}. ${FINAL_SCORE_LABEL} ${finalFlopScore(game.successScore!)}: lower is better, same as Flop Risk.`,
   });
 }
 
@@ -849,8 +849,8 @@ function gradeDaySlides(games: HeroGame[], today: string): { slide: HeroSlide; d
       const verdict = miss === 0 ? "We called it." : miss == null ? "" : `${bandsOffLabel(Math.abs(miss))}.`;
       const slide = gameSlide("grade-day", game, {
         kicker: "It's Grade Day",
-        stat: game.successScore == null ? "" : String(game.successScore),
-        statLabel: game.successScore == null ? "" : "Success Score",
+        stat: game.successScore == null ? "" : String(finalFlopScore(game.successScore)),
+        statLabel: game.successScore == null ? "" : FINAL_SCORE_LABEL,
         secondary: game.outcomeBand,
         secondaryLabel: "Final grade",
         secondaryColor: `var(--${game.outcomeBand!.toLowerCase()})`,
@@ -858,6 +858,7 @@ function gradeDaySlides(games: HeroGame[], today: string): { slide: HeroSlide; d
       });
       slide.cta = "See How We Did";
       slide.theme = "celebration";
+      slide.statBand = game.outcomeBand;
       return { slide, date: game.gradedAt!.slice(0, 10) };
     });
   if (graded.length) return graded;
