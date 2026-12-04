@@ -3,6 +3,22 @@ import { findExisting, type KnownGame } from "./dedupe";
 import { slugify } from "./text";
 
 /**
+ * Game Pass names some games with store labels ("Schedule I (Game Preview)", "Football Manager 27 Console").
+ * Strip them so we match the real game and IGDB, and never create a page named after a store listing.
+ */
+export function gameTitle(title: string): string {
+  let clean = title.replace(/[™®©]/g, "").trim();
+  for (let pass = 0; pass < 2; pass++) {
+    clean = clean
+      .replace(/\s*[([](game preview|early access|preview|xbox series x\|s|xbox one|xbox|windows|pc)[)\]]\s*$/i, "")
+      .replace(/\s*[-–—:]\s*(game preview|early access)\s*$/i, "")
+      .replace(/\s+(console edition|console|xbox edition|windows edition|for xbox|for windows|xbox series x\|s)\s*$/i, "")
+      .trim();
+  }
+  return clean || title.trim();
+}
+
+/**
  * Xbox Game Pass tracker. Once a day (driven by the hourly job) we read Microsoft's public Game Pass lists
  * (the same ones the Xbox app shows) and keep our own history of what came, left, and came back:
  * - "Coming to Game Pass", "Leaving soon", and the full console and PC catalogs.
@@ -312,7 +328,8 @@ export async function runGamePassSync(db: Db, today: string, options: { force?: 
     let created = 0;
     for (const row of unlinked) {
       const year = row.release_date ? Date.parse(`${row.release_date}T00:00:00Z`) / 1000 : undefined;
-      const same = findExisting(known, { id: -1, name: row.title, first_release_date: year });
+      const name = gameTitle(row.title);
+      const same = findExisting(known, { id: -1, name, first_release_date: year });
       if (same) {
         await db.query("UPDATE gp_titles SET game_id = $2 WHERE store_id = $1", [row.store_id, same.id]);
         summary.gamesLinked!.push(same.slug);
@@ -323,7 +340,7 @@ export async function runGamePassSync(db: Db, today: string, options: { force?: 
       if (!maker) continue;
       const upcoming = !row.release_date || row.release_date > today;
       const studioId = await ensureStudio(db, maker, upcoming);
-      const base = slugify(row.title.replace(/[™®©]/g, ""));
+      const base = slugify(name);
       const taken = await db.query("SELECT 1 FROM games WHERE slug = $1", [base]);
       const slug = taken.rows.length ? `${base}-${row.release_date?.slice(0, 4) ?? row.store_id.toLowerCase()}` : base;
       const made = await db.query<{ id: string }>(
@@ -331,7 +348,7 @@ export async function runGamePassSync(db: Db, today: string, options: { force?: 
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (slug) DO NOTHING RETURNING id`,
         [
           slug,
-          row.title.replace(/[™®©]/g, "").trim(),
+          name,
           studioId,
           ["Xbox"],
           row.category,
