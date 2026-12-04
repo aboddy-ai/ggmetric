@@ -101,24 +101,52 @@ function DogVideo({ id, title }: { id: string; title: string }) {
   );
 }
 
-/** Short, simple clips of dogs and games. All allow embedding; one is picked at random each time. */
-const DOG_VIDEOS = [
-  { id: "9hixKlO_YBA", title: "This dog takes gaming too seriously" },
-  { id: "IgrjU9wnieE", title: "Curious dog accidentally turns on the Xbox" },
-  { id: "-lioP-I72rg", title: "Husky yells at his owner for playing video games" },
-  { id: "ev4PZ9A_H18", title: "Gamer uses her dog's nose as an extra joystick" },
-  { id: "j2Dig9BHZ74", title: "Don't bother the dog, he's playing video games" },
-  { id: "GO2f1wtSv0Y", title: "Yorkie plays a video game" },
-  { id: "dPuyagq27hs", title: "Dog throws a Hadouken" },
-  { id: "6hHElT6zD-E", title: "Dog helps score a goal in Rocket League" },
-  { id: "_3LRm36JXqc", title: "Rottweiler tries to turn on the TV with a PS4" },
+type Clip = { id: string; title: string; kind: "dog" | "smash" };
+
+/** Short clips. All allow embedding; one is picked at random, and its kind picks the jokes. */
+const CLIPS: Clip[] = [
+  { id: "9hixKlO_YBA", title: "This dog takes gaming too seriously", kind: "dog" },
+  { id: "IgrjU9wnieE", title: "Curious dog accidentally turns on the Xbox", kind: "dog" },
+  { id: "-lioP-I72rg", title: "Husky yells at his owner for playing video games", kind: "dog" },
+  { id: "ev4PZ9A_H18", title: "Gamer uses her dog's nose as an extra joystick", kind: "dog" },
+  { id: "j2Dig9BHZ74", title: "Don't bother the dog, he's playing video games", kind: "dog" },
+  { id: "GO2f1wtSv0Y", title: "Yorkie plays a video game", kind: "dog" },
+  { id: "dPuyagq27hs", title: "Dog throws a Hadouken", kind: "dog" },
+  { id: "6hHElT6zD-E", title: "Dog helps score a goal in Rocket League", kind: "dog" },
+  { id: "_3LRm36JXqc", title: "Rottweiler tries to turn on the TV with a PS4", kind: "dog" },
+  { id: "-5fuGKtUi8Q", title: "Guy destroys his brand new PS5", kind: "smash" },
+  { id: "1RRVNZgEMW4", title: "Gamer smashes a faulty Xbox 360", kind: "smash" },
+  { id: "FZ2faq1nUK4", title: "Guy breaks his TV with a thrown controller", kind: "smash" },
+  { id: "ZA8XtCB8is4", title: "When you rage and break the controller", kind: "smash" },
 ];
 
-const PING_JOKES = [
-  "Your ping is too high. Kidding, it's ours. We're rubber-banding.",
-  "We'd blame your ping, but we checked, and it's our server lagging.",
-  "Ping: 999 ms. We're unplugging the router and plugging it back in.",
-];
+const JOKES: Record<Clip["kind"], { line: string[]; lead: string[] }> = {
+  dog: {
+    line: [
+      "Your ping is too high. Kidding, it's ours. We're rubber-banding.",
+      "We'd blame your ping, but we checked, and it's our server lagging.",
+      "Ping: 999 ms. We're unplugging the router and plugging it back in.",
+    ],
+    lead: [
+      "While we reconnect, here's a dog who games better than our servers.",
+      "Our server is a good boy, but not a smart one. Here's one who is.",
+    ],
+  },
+  smash: {
+    line: [
+      "Our server took one look at your request and did this.",
+      "We asked the database nicely. Then we tried the method below.",
+      "Your ping is fine. Our patience with the server is not.",
+    ],
+    lead: [
+      "Live footage of our server room right now:",
+      "Our IT department, reacting to this error:",
+      "How we're fixing it (please don't try this at home):",
+    ],
+  },
+};
+
+const pickOne = <T,>(list: T[]): T => list[Math.floor(Math.random() * list.length)];
 
 const SUGGESTIONS = [
   { href: "/rankings", label: "Rankings" },
@@ -128,12 +156,10 @@ const SUGGESTIONS = [
 
 export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   // Picked after mount so the server and browser never disagree.
-  const [pick, setPick] = useState<{ video: (typeof DOG_VIDEOS)[number]; joke: string } | null>(null);
+  const [pick, setPick] = useState<{ video: Clip; line: string; lead: string } | null>(null);
   useEffect(() => {
-    setPick({
-      video: DOG_VIDEOS[Math.floor(Math.random() * DOG_VIDEOS.length)],
-      joke: PING_JOKES[Math.floor(Math.random() * PING_JOKES.length)],
-    });
+    const video = pickOne(CLIPS);
+    setPick({ video, line: pickOne(JOKES[video.kind].line), lead: pickOne(JOKES[video.kind].lead) });
     console.error(error);
   }, [error]);
 
@@ -142,8 +168,8 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
       <div>
         <p className="font-mono text-[11px] tracking-[0.18em] text-white/45 uppercase">Connection lost</p>
         <h1 className="font-display mt-1 text-3xl font-extrabold md:text-4xl">Sorry, We&apos;re Having Issues</h1>
-        <p className="mt-2 text-white/75">{pick?.joke ?? PING_JOKES[0]} Give it a second and try again.</p>
-        <p className="mt-1 text-white/75">While we reconnect, here&apos;s a dog who games better than our servers.</p>
+        <p className="mt-2 text-white/75">{pick?.line ?? JOKES.dog.line[0]} Give it a second and try again.</p>
+        {pick ? <p className="mt-1 text-white/75">{pick.lead}</p> : null}
       </div>
 
       <div className="aspect-video w-full overflow-hidden rounded-lg bg-black ring-1 ring-white/10">
