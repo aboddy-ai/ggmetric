@@ -31,7 +31,7 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-const OPT_OUT_SCRIPT = `window.__GG_OPTOUT=/(?:^|; )gg_consent=out/.test(document.cookie)||navigator.globalPrivacyControl===true;`;
+const OPT_OUT_SCRIPT = `window.__GG_GA_ID=${JSON.stringify(process.env.NEXT_PUBLIC_GA_ID ?? "")};window.__GG_OPTOUT=/(?:^|; )gg_consent=out/.test(document.cookie)||navigator.globalPrivacyControl===true;`;
 
 // Google Tag Manager. GA4 and any other tags are configured inside the GTM container.
 const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID;
