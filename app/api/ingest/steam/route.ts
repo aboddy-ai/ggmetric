@@ -3,6 +3,7 @@ import { saveSteam, steamJobs, type SteamPayload } from "@/ingest/lifecycle";
 import { runGamePassSync } from "@/ingest/gamepass";
 import { runPsPlusSync } from "@/ingest/psplus";
 import { runEpicSync } from "@/ingest/epic";
+import { runXboxStoreLinks } from "@/ingest/xbox-store";
 import { recordSteamRun } from "@/ingest/status";
 import { hyperdriveUrl } from "@/lib/db";
 
@@ -58,7 +59,12 @@ export async function POST(request: Request) {
           ok: false,
           error: error instanceof Error ? error.message : "Epic sync failed",
         }));
-        return { ...saved, gamePass, psPlus, epic };
+        // Xbox store buttons: link a few more games to their Standard Edition each hour.
+        const xboxStore = await runXboxStoreLinks(client).catch((error: unknown) => ({
+          ok: false,
+          error: error instanceof Error ? error.message : "Xbox store links failed",
+        }));
+        return { ...saved, gamePass, psPlus, epic, xboxStore };
       }),
     );
   } catch (error) {
