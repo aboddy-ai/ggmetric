@@ -1,3 +1,5 @@
+import { RelatedReading } from "@/components/related-reading";
+import { articlesForStudio } from "@/lib/article-links";
 import { loadDbCovers } from "@/lib/db-covers";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -155,6 +157,8 @@ export default async function StudioPage({ params }: { params: Promise<{ slug: s
           </ul>
         </section>
       ) : null}
+
+      <RelatedReading articles={articlesForStudio(slug)} />
 
       <section>
         <h2 className="mb-1 text-2xl font-extrabold tracking-tight">Highlights</h2>
