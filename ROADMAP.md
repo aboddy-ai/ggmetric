@@ -24,3 +24,8 @@ Store buttons on game pages already route through `/go/buy/<store>/<slug>`, whic
 
 - Christmas gift card runs Nov 20 to Dec 25 (built).
 - Next: other holidays with their own styling, if they earn a spot.
+
+## Articles
+
+- Live at /articles. Each article is a file in content/articles/ (see lib/articles.ts for block types). Purposes: studio call, reaction, drama check, guide, worth your money, and "Game I Want" concepts.
+- Poll votes live in the article_poll_votes table (created on first vote).
