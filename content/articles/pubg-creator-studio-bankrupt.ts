@@ -11,7 +11,7 @@ const article: Article = {
     label: "Not Surprised",
     text: "Self-funded, a brand-new engine, and the real product a decade away. That's three red flags before anyone played a minute.",
   },
-  tags: ["PUBG", "Brendan Greene", "Studio Closures", "Survival"],
+  tags: ["PUBG", "Brendan Greene", "Studio Closures", "Survival", "Elite Dangerous"],
   gameSlugs: ["pubg-black-budget"],
   studioSlugs: ["pubg-corp"],
   highlightIds: [],
@@ -66,9 +66,22 @@ const article: Article = {
         { text: "Players hated it", hit: false, note: "Recent Steam reviews were Very Positive. The people who stayed liked it. There just weren't many." },
       ],
     },
+    { type: "h2", text: "Even Elite Dangerous Couldn't Carry a Galaxy Everywhere" },
     {
       type: "p",
-      text: "Elite Dangerous is one of my most-played games ever, so I get the appeal of a game that generates a world too big to finish. But Frontier built its 1:1 Milky Way as an established studio with a business behind it. Warhorse shipped Kingdom Come: Deliverance as one focused game before chasing anything bigger. Greene tried to fund the tech, the tech demo and the dream all at once. That math almost never works.",
+      text: "Elite Dangerous is one of my most-played games ever, so trust me: I would have loved a game like this if it was done right. A world too big to finish is the dream. But look at what it cost a studio that actually pulled it off. Frontier had decades of history and a real business behind its 1:1 Milky Way, and it still couldn't keep every version alive.",
+    },
+    {
+      type: "timeline",
+      items: [
+        { date: "May 2021", text: "Odyssey, the on-foot expansion, launches on PC first and launches rough. Consoles are pushed back.", url: "https://www.pcgamer.com/au/elite-dangerous-console-development-halted-so-developers-can-focus-on-pc" },
+        { date: "Mar 2022", text: "Frontier cancels all console development. Xbox and PlayStation get critical fixes only, no new content, no Odyssey, no next-gen versions.", url: "https://wccftech.com/elite-dangerous-odyssey-cancelled-consoles" },
+        { date: "Mar 2022", text: "Console players can't even move their accounts to PC at the time. Frontier says it's only exploring transfers.", url: "https://pcgamer.com/elite-dangerous-console-development-halted-so-developers-can-focus-on-pc" },
+      ],
+    },
+    {
+      type: "p",
+      text: "Frontier's reason was simple: running two codebases wasn't sustainable, so it picked PC and cut everyone else loose. That's a successful, funded studio, with a game people love, admitting it couldn't afford to maintain its ports. Now picture a self-funded team of 25 building a new engine, a tech demo, a survival game and a planet-sized dream all at once. If Elite had to shrink its scope to survive, PlayerUnknown never stood a chance at the scope it picked.",
     },
     {
       type: "callout",
@@ -105,6 +118,8 @@ const article: Article = {
     { title: "TechPowerUp: PUBG creator's studio files for bankruptcy", url: "https://www.techpowerup.com/355488/pubg-creators-game-studio-files-for-bankruptcy-after-gen-ai-game-flops" },
     { title: "Unboxholics: PUBG creator's studio bankrupt", url: "https://unboxholics.com/en/news/gaming/140090-pubg-creators-studio-files-for-bankruptcy" },
     { title: "Engadget: PUBG's creator is downsizing his studio", url: "https://engadget.com/2186871/pubg-creator-is-downsizing-his-studio-and-ending-development-of-a-game" },
+    { title: "PC Gamer: Elite Dangerous console development halted", url: "https://pcgamer.com/elite-dangerous-console-development-halted-so-developers-can-focus-on-pc" },
+    { title: "Wccftech: Elite Dangerous: Odyssey cancelled for consoles", url: "https://wccftech.com/elite-dangerous-odyssey-cancelled-consoles" },
   ],
 };
 
