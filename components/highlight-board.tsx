@@ -28,6 +28,8 @@ import { CiteControl } from "@/components/cite-control";
 import { GameArt } from "@/components/game-art";
 import { StudioMark } from "@/components/studio-mark";
 import { buttonVariants } from "@/components/ui/button";
+import { HIGHLIGHT_ARTICLES } from "@/lib/article-highlight-map";
+import { articleHref } from "@/lib/articles";
 import { citationLine } from "@/lib/citation";
 import { formatPrecision } from "@/lib/format";
 import { highlightBelongsToStudio, highlightSentence } from "@/lib/highlights";
@@ -328,6 +330,7 @@ function FeedItem({
   const citePath = row.game_slug ? `/games/${row.game_slug}#e-${row.id}` : `/highlights#e-${row.id}`;
   const citeWhen = row.date ? formatPrecision(row.date, row.date_precision) : "date not set";
   const sentence = highlightSentence(row.headline, row.summary);
+  const article = HIGHLIGHT_ARTICLES[row.id];
   const showBody = showSummary && sentence.length > 0 && sentence !== row.headline.trim();
   const headline = href ? (
     <Link href={href} className="font-semibold hover:text-[#5ee08a]">{row.headline}</Link>
@@ -376,6 +379,11 @@ function FeedItem({
         ) : null}
         {showBody ? (
           <p className="mt-2 max-w-3xl text-sm leading-relaxed text-white/70">{sentence}</p>
+        ) : null}
+        {article ? (
+          <Link href={articleHref(article.slug)} className="mt-1 inline-block text-xs font-bold text-[#5ee08a] hover:underline">
+            Read More: {article.title} →
+          </Link>
         ) : null}
         <CiteControl
           path={citePath}
