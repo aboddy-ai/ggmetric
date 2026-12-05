@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 640" font-family="Arial, Helvetica, sans-serif">
+<rect width="1100" height="640" fill="#0d0d0d"/>
+<text x="550" y="44" text-anchor="middle" fill="#fff" font-size="26" font-weight="800">Zombie Evolution Tree</text>
+<text x="550" y="72" text-anchor="middle" fill="#9a9a9a" font-size="15">Eat to evolve. Players are worth far more than NPCs. Respawning costs your top tier.</text>
+<rect x="470" y="96" width="160" height="56" rx="10" fill="#2b1214" stroke="#ff5c6c" stroke-width="2"/>
+<text x="550" y="122" text-anchor="middle" fill="#fff" font-size="16" font-weight="800">FRESH TURN</text>
+<text x="550" y="142" text-anchor="middle" fill="#bdbdbd" font-size="12">basic shambler</text>
+<path d="M550 152 C 550 180, 137.5 170, 137.5 196" stroke="#ff5c6c" stroke-width="3" fill="none"/>
+<text x="137.5" y="216" text-anchor="middle" fill="#ff5c6c" font-size="15" font-weight="800" letter-spacing="2">BRUTE</text>
+<rect x="25.5" y="236" width="224" height="82" rx="10" fill="#161616" stroke="#ff5c6c" stroke-width="1.5"/>
+<text x="137.5" y="262" text-anchor="middle" fill="#7d7d7d" font-size="11" font-weight="700">TIER 1 · 5 FEEDS</text>
+<text x="137.5" y="286" text-anchor="middle" fill="#fff" font-size="18" font-weight="800">Bruiser</text>
+<text x="137.5" y="306" text-anchor="middle" fill="#bdbdbd" font-size="12">Shoulders through doors</text>
+<path d="M137.5 318 V 348" stroke="#ff5c6c" stroke-width="3"/>
+<rect x="25.5" y="348" width="224" height="82" rx="10" fill="#161616" stroke="#ff5c6c" stroke-width="2.5"/>
+<text x="137.5" y="374" text-anchor="middle" fill="#7d7d7d" font-size="11" font-weight="700">TIER 2 · 25 FEEDS</text>
+<text x="137.5" y="398" text-anchor="middle" fill="#fff" font-size="18" font-weight="800">Juggernaut</text>
+<text x="137.5" y="418" text-anchor="middle" fill="#bdbdbd" font-size="12">Armor plating, slow</text>
+<path d="M137.5 430 V 460" stroke="#ff5c6c" stroke-width="3"/>
+<rect x="25.5" y="460" width="224" height="82" rx="10" fill="#161616" stroke="#ff5c6c" stroke-width="3.5"/>
+<text x="137.5" y="486" text-anchor="middle" fill="#7d7d7d" font-size="11" font-weight="700">TIER 3 · 60 FEEDS</text>
+<text x="137.5" y="510" text-anchor="middle" fill="#fff" font-size="18" font-weight="800">Siege Breaker</text>
+<text x="137.5" y="530" text-anchor="middle" fill="#bdbdbd" font-size="12">Tears compound walls down</text>
+<path d="M550 152 C 550 180, 412.5 170, 412.5 196" stroke="#c77dff" stroke-width="3" fill="none"/>
+<text x="412.5" y="216" text-anchor="middle" fill="#c77dff" font-size="15" font-weight="800" letter-spacing="2">STALKER</text>
+<rect x="300.5" y="236" width="224" height="82" rx="10" fill="#161616" stroke="#c77dff" stroke-width="1.5"/>
+<text x="412.5" y="262" text-anchor="middle" fill="#7d7d7d" font-size="11" font-weight="700">TIER 1 · 5 FEEDS</text>
+<text x="412.5" y="286" text-anchor="middle" fill="#fff" font-size="18" font-weight="800">Runner</text>
+<text x="412.5" y="306" text-anchor="middle" fill="#bdbdbd" font-size="12">Sprints, climbs fences</text>
+<path d="M412.5 318 V 348" stroke="#c77dff" stroke-width="3"/>
+<rect x="300.5" y="348" width="224" height="82" rx="10" fill="#161616" stroke="#c77dff" stroke-width="2.5"/>
+<text x="412.5" y="374" text-anchor="middle" fill="#7d7d7d" font-size="11" font-weight="700">TIER 2 · 25 FEEDS</text>
+<text x="412.5" y="398" text-anchor="middle" fill="#fff" font-size="18" font-weight="800">Leaper</text>
+<text x="412.5" y="418" text-anchor="middle" fill="#bdbdbd" font-size="12">Pounces from rooftops</text>
+<path d="M412.5 430 V 460" stroke="#c77dff" stroke-width="3"/>
+<rect x="300.5" y="460" width="224" height="82" rx="10" fill="#161616" stroke="#c77dff" stroke-width="3.5"/>
+<text x="412.5" y="486" text-anchor="middle" fill="#7d7d7d" font-size="11" font-weight="700">TIER 3 · 60 FEEDS</text>
+<text x="412.5" y="510" text-anchor="middle" fill="#fff" font-size="18" font-weight="800">Shade</text>
+<text x="412.5" y="530" text-anchor="middle" fill="#bdbdbd" font-size="12">Near-invisible in the dark</text>
+<path d="M550 152 C 550 180, 687.5 170, 687.5 196" stroke="#9be15d" stroke-width="3" fill="none"/>
+<text x="687.5" y="216" text-anchor="middle" fill="#9be15d" font-size="15" font-weight="800" letter-spacing="2">SPREADER</text>
+<rect x="575.5" y="236" width="224" height="82" rx="10" fill="#161616" stroke="#9be15d" stroke-width="1.5"/>
+<text x="687.5" y="262" text-anchor="middle" fill="#7d7d7d" font-size="11" font-weight="700">TIER 1 · 5 FEEDS</text>
+<text x="687.5" y="286" text-anchor="middle" fill="#fff" font-size="18" font-weight="800">Spitter</text>
+<text x="687.5" y="306" text-anchor="middle" fill="#bdbdbd" font-size="12">Acid that burns gear</text>
+<path d="M687.5 318 V 348" stroke="#9be15d" stroke-width="3"/>
+<rect x="575.5" y="348" width="224" height="82" rx="10" fill="#161616" stroke="#9be15d" stroke-width="2.5"/>
+<text x="687.5" y="374" text-anchor="middle" fill="#7d7d7d" font-size="11" font-weight="700">TIER 2 · 25 FEEDS</text>
+<text x="687.5" y="398" text-anchor="middle" fill="#fff" font-size="18" font-weight="800">Bloater</text>
+<text x="687.5" y="418" text-anchor="middle" fill="#bdbdbd" font-size="12">Bursts into infection gas</text>
+<path d="M687.5 430 V 460" stroke="#9be15d" stroke-width="3"/>
+<rect x="575.5" y="460" width="224" height="82" rx="10" fill="#161616" stroke="#9be15d" stroke-width="3.5"/>
+<text x="687.5" y="486" text-anchor="middle" fill="#7d7d7d" font-size="11" font-weight="700">TIER 3 · 60 FEEDS</text>
+<text x="687.5" y="510" text-anchor="middle" fill="#fff" font-size="18" font-weight="800">Plague Mother</text>
+<text x="687.5" y="530" text-anchor="middle" fill="#bdbdbd" font-size="12">Raises the dead she touches</text>
+<path d="M550 152 C 550 180, 962.5 170, 962.5 196" stroke="#ffcf7a" stroke-width="3" fill="none"/>
+<text x="962.5" y="216" text-anchor="middle" fill="#ffcf7a" font-size="15" font-weight="800" letter-spacing="2">HIVE</text>
+<rect x="850.5" y="236" width="224" height="82" rx="10" fill="#161616" stroke="#ffcf7a" stroke-width="1.5"/>
+<text x="962.5" y="262" text-anchor="middle" fill="#7d7d7d" font-size="11" font-weight="700">TIER 1 · 5 FEEDS</text>
+<text x="962.5" y="286" text-anchor="middle" fill="#fff" font-size="18" font-weight="800">Screamer</text>
+<text x="962.5" y="306" text-anchor="middle" fill="#bdbdbd" font-size="12">Shriek pulls the horde</text>
+<path d="M962.5 318 V 348" stroke="#ffcf7a" stroke-width="3"/>
+<rect x="850.5" y="348" width="224" height="82" rx="10" fill="#161616" stroke="#ffcf7a" stroke-width="2.5"/>
+<text x="962.5" y="374" text-anchor="middle" fill="#7d7d7d" font-size="11" font-weight="700">TIER 2 · 25 FEEDS</text>
+<text x="962.5" y="398" text-anchor="middle" fill="#fff" font-size="18" font-weight="800">Herald</text>
+<text x="962.5" y="418" text-anchor="middle" fill="#bdbdbd" font-size="12">Marks humans for others</text>
+<path d="M962.5 430 V 460" stroke="#ffcf7a" stroke-width="3"/>
+<rect x="850.5" y="460" width="224" height="82" rx="10" fill="#161616" stroke="#ffcf7a" stroke-width="3.5"/>
+<text x="962.5" y="486" text-anchor="middle" fill="#7d7d7d" font-size="11" font-weight="700">TIER 3 · 60 FEEDS</text>
+<text x="962.5" y="510" text-anchor="middle" fill="#fff" font-size="18" font-weight="800">Hive Mind</text>
+<text x="962.5" y="530" text-anchor="middle" fill="#bdbdbd" font-size="12">Commands NPC hordes</text>
+<text x="550" y="618" text-anchor="middle" fill="#ffcf7a" font-size="14">Hybrids: max two branches and mix them, like a Shade that spits acid or a Juggernaut that screams</text>
+</svg>
