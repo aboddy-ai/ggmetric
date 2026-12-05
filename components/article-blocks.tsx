@@ -189,6 +189,14 @@ export function ArticleBlocks({ blocks, polls, games }: { blocks: ArticleBlock[]
                 />
               </div>
             );
+          case "image":
+            return (
+              <figure key={index} className="overflow-hidden rounded-lg ring-1 ring-white/10">
+                {/* eslint-disable-next-line @next/next/no-img-element -- our own static SVG art */}
+                <img src={block.src} alt={block.alt} loading="lazy" className="block h-auto w-full bg-[#0d0d0d]" />
+                {block.caption ? <figcaption className="bg-[#141414] px-3 py-2 text-xs leading-5 text-white/60">{block.caption}</figcaption> : null}
+              </figure>
+            );
           case "factcheck":
             return (
               <div key={index} className="flex flex-col gap-3">
