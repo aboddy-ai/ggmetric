@@ -39,6 +39,9 @@ export default function ArticlesPage() {
             >
               {article.heroGame ? (
                 <GameArt slug={article.heroGame} title={article.title} className="w-20 shrink-0 shadow-none" />
+              ) : article.heroImage ? (
+                // eslint-disable-next-line @next/next/no-img-element -- our own static SVG art
+                <img src={article.heroImage} alt="" className="aspect-[3/4] w-20 shrink-0 rounded-sm object-cover" />
               ) : null}
               <span className="min-w-0">
                 <span className="text-[11px] font-bold tracking-wide text-[#5ee08a] uppercase">
