@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1150 520" font-family="Arial, Helvetica, sans-serif">
+<rect width="1150" height="520" fill="#0d0d0d"/>
+<text x="575" y="44" text-anchor="middle" fill="#fff" font-size="26" font-weight="800">Human Evolution Tree</text>
+<text x="575" y="72" text-anchor="middle" fill="#9a9a9a" font-size="15">Humans level by surviving days, building, healing and rescuing. You keep it until you turn.</text>
+<text x="115.0" y="112" text-anchor="middle" fill="#4aa3ff" font-size="15" font-weight="800" letter-spacing="2">SCAVENGER</text>
+<rect x="10.0" y="130" width="210" height="96" rx="10" fill="#161616" stroke="#4aa3ff" stroke-width="1.5"/>
+<text x="115.0" y="158" text-anchor="middle" fill="#7d7d7d" font-size="11" font-weight="700">TIER 1</text>
+<text x="115.0" y="186" text-anchor="middle" fill="#fff" font-size="18" font-weight="800">Looter</text>
+<text x="115.0" y="208" text-anchor="middle" fill="#bdbdbd" font-size="12">Finds more per search</text>
+<path d="M115.0 226 V 260" stroke="#4aa3ff" stroke-width="3"/>
+<rect x="10.0" y="260" width="210" height="96" rx="10" fill="#161616" stroke="#4aa3ff" stroke-width="2.5"/>
+<text x="115.0" y="288" text-anchor="middle" fill="#7d7d7d" font-size="11" font-weight="700">TIER 2</text>
+<text x="115.0" y="316" text-anchor="middle" fill="#fff" font-size="18" font-weight="800">Pathfinder</text>
+<text x="115.0" y="338" text-anchor="middle" fill="#bdbdbd" font-size="12">Real-map shortcuts</text>
+<path d="M115.0 356 V 390" stroke="#4aa3ff" stroke-width="3"/>
+<rect x="10.0" y="390" width="210" height="96" rx="10" fill="#161616" stroke="#4aa3ff" stroke-width="3.5"/>
+<text x="115.0" y="418" text-anchor="middle" fill="#7d7d7d" font-size="11" font-weight="700">TIER 3</text>
+<text x="115.0" y="446" text-anchor="middle" fill="#fff" font-size="18" font-weight="800">Ghost</text>
+<text x="115.0" y="468" text-anchor="middle" fill="#bdbdbd" font-size="12">Zombies lose your scent</text>
+<text x="345.0" y="112" text-anchor="middle" fill="#5ee08a" font-size="15" font-weight="800" letter-spacing="2">BUILDER</text>
+<rect x="240.0" y="130" width="210" height="96" rx="10" fill="#161616" stroke="#5ee08a" stroke-width="1.5"/>
+<text x="345.0" y="158" text-anchor="middle" fill="#7d7d7d" font-size="11" font-weight="700">TIER 1</text>
+<text x="345.0" y="186" text-anchor="middle" fill="#fff" font-size="18" font-weight="800">Handyman</text>
+<text x="345.0" y="208" text-anchor="middle" fill="#bdbdbd" font-size="12">Barricades and traps</text>
+<path d="M345.0 226 V 260" stroke="#5ee08a" stroke-width="3"/>
+<rect x="240.0" y="260" width="210" height="96" rx="10" fill="#161616" stroke="#5ee08a" stroke-width="2.5"/>
+<text x="345.0" y="288" text-anchor="middle" fill="#7d7d7d" font-size="11" font-weight="700">TIER 2</text>
+<text x="345.0" y="316" text-anchor="middle" fill="#fff" font-size="18" font-weight="800">Engineer</text>
+<text x="345.0" y="338" text-anchor="middle" fill="#bdbdbd" font-size="12">Generators and turrets</text>
+<path d="M345.0 356 V 390" stroke="#5ee08a" stroke-width="3"/>
+<rect x="240.0" y="390" width="210" height="96" rx="10" fill="#161616" stroke="#5ee08a" stroke-width="3.5"/>
+<text x="345.0" y="418" text-anchor="middle" fill="#7d7d7d" font-size="11" font-weight="700">TIER 3</text>
+<text x="345.0" y="446" text-anchor="middle" fill="#fff" font-size="18" font-weight="800">Architect</text>
+<text x="345.0" y="468" text-anchor="middle" fill="#bdbdbd" font-size="12">Designs whole compounds</text>
+<text x="575.0" y="112" text-anchor="middle" fill="#ffcf7a" font-size="15" font-weight="800" letter-spacing="2">MEDIC</text>
+<rect x="470.0" y="130" width="210" height="96" rx="10" fill="#161616" stroke="#ffcf7a" stroke-width="1.5"/>
+<text x="575.0" y="158" text-anchor="middle" fill="#7d7d7d" font-size="11" font-weight="700">TIER 1</text>
+<text x="575.0" y="186" text-anchor="middle" fill="#fff" font-size="18" font-weight="800">Field Medic</text>
+<text x="575.0" y="208" text-anchor="middle" fill="#bdbdbd" font-size="12">Patches wounds</text>
+<path d="M575.0 226 V 260" stroke="#ffcf7a" stroke-width="3"/>
+<rect x="470.0" y="260" width="210" height="96" rx="10" fill="#161616" stroke="#ffcf7a" stroke-width="2.5"/>
+<text x="575.0" y="288" text-anchor="middle" fill="#7d7d7d" font-size="11" font-weight="700">TIER 2</text>
+<text x="575.0" y="316" text-anchor="middle" fill="#fff" font-size="18" font-weight="800">Chemist</text>
+<text x="575.0" y="338" text-anchor="middle" fill="#bdbdbd" font-size="12">Brews inhibitor doses</text>
+<path d="M575.0 356 V 390" stroke="#ffcf7a" stroke-width="3"/>
+<rect x="470.0" y="390" width="210" height="96" rx="10" fill="#161616" stroke="#ffcf7a" stroke-width="3.5"/>
+<text x="575.0" y="418" text-anchor="middle" fill="#7d7d7d" font-size="11" font-weight="700">TIER 3</text>
+<text x="575.0" y="446" text-anchor="middle" fill="#fff" font-size="18" font-weight="800">Virologist</text>
+<text x="575.0" y="468" text-anchor="middle" fill="#bdbdbd" font-size="12">Doses last much longer</text>
+<text x="805.0" y="112" text-anchor="middle" fill="#ff8c42" font-size="15" font-weight="800" letter-spacing="2">FIGHTER</text>
+<rect x="700.0" y="130" width="210" height="96" rx="10" fill="#161616" stroke="#ff8c42" stroke-width="1.5"/>
+<text x="805.0" y="158" text-anchor="middle" fill="#7d7d7d" font-size="11" font-weight="700">TIER 1</text>
+<text x="805.0" y="186" text-anchor="middle" fill="#fff" font-size="18" font-weight="800">Brawler</text>
+<text x="805.0" y="208" text-anchor="middle" fill="#bdbdbd" font-size="12">Melee that saves ammo</text>
+<path d="M805.0 226 V 260" stroke="#ff8c42" stroke-width="3"/>
+<rect x="700.0" y="260" width="210" height="96" rx="10" fill="#161616" stroke="#ff8c42" stroke-width="2.5"/>
+<text x="805.0" y="288" text-anchor="middle" fill="#7d7d7d" font-size="11" font-weight="700">TIER 2</text>
+<text x="805.0" y="316" text-anchor="middle" fill="#fff" font-size="18" font-weight="800">Marksman</text>
+<text x="805.0" y="338" text-anchor="middle" fill="#bdbdbd" font-size="12">Headshots, quiet kills</text>
+<path d="M805.0 356 V 390" stroke="#ff8c42" stroke-width="3"/>
+<rect x="700.0" y="390" width="210" height="96" rx="10" fill="#161616" stroke="#ff8c42" stroke-width="3.5"/>
+<text x="805.0" y="418" text-anchor="middle" fill="#7d7d7d" font-size="11" font-weight="700">TIER 3</text>
+<text x="805.0" y="446" text-anchor="middle" fill="#fff" font-size="18" font-weight="800">Hunter</text>
+<text x="805.0" y="468" text-anchor="middle" fill="#bdbdbd" font-size="12">Tracks evolved zombies</text>
+<text x="1035.0" y="112" text-anchor="middle" fill="#c77dff" font-size="15" font-weight="800" letter-spacing="2">LEADER</text>
+<rect x="930.0" y="130" width="210" height="96" rx="10" fill="#161616" stroke="#c77dff" stroke-width="1.5"/>
+<text x="1035.0" y="158" text-anchor="middle" fill="#7d7d7d" font-size="11" font-weight="700">TIER 1</text>
+<text x="1035.0" y="186" text-anchor="middle" fill="#fff" font-size="18" font-weight="800">Organizer</text>
+<text x="1035.0" y="208" text-anchor="middle" fill="#bdbdbd" font-size="12">Party bonuses</text>
+<path d="M1035.0 226 V 260" stroke="#c77dff" stroke-width="3"/>
+<rect x="930.0" y="260" width="210" height="96" rx="10" fill="#161616" stroke="#c77dff" stroke-width="2.5"/>
+<text x="1035.0" y="288" text-anchor="middle" fill="#7d7d7d" font-size="11" font-weight="700">TIER 2</text>
+<text x="1035.0" y="316" text-anchor="middle" fill="#fff" font-size="18" font-weight="800">Warden</text>
+<text x="1035.0" y="338" text-anchor="middle" fill="#bdbdbd" font-size="12">Runs a compound</text>
+<path d="M1035.0 356 V 390" stroke="#c77dff" stroke-width="3"/>
+<rect x="930.0" y="390" width="210" height="96" rx="10" fill="#161616" stroke="#c77dff" stroke-width="3.5"/>
+<text x="1035.0" y="418" text-anchor="middle" fill="#7d7d7d" font-size="11" font-weight="700">TIER 3</text>
+<text x="1035.0" y="446" text-anchor="middle" fill="#fff" font-size="18" font-weight="800">Commander</text>
+<text x="1035.0" y="468" text-anchor="middle" fill="#bdbdbd" font-size="12">Calls region-wide raids</text>
+</svg>
