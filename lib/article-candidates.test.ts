@@ -22,9 +22,15 @@ function event(partial: Partial<CandidateInput>): CandidateInput {
   };
 }
 
-test("routine notes and unconfirmed events are never pitched", () => {
+test("routine notes and future launches are never pitched", () => {
   assert.equal(scoreCandidate(event({ type: "note", sourceCount: 9 }), TODAY), null);
-  assert.equal(scoreCandidate(event({ type: "closure", status: "unconfirmed" }), TODAY), null);
+  assert.equal(scoreCandidate(event({ type: "launch", date: "2027-02-23", sourceCount: 9 }), TODAY), null);
+});
+
+test("unconfirmed relay closures still qualify, flagged for confirmation", () => {
+  const c = scoreCandidate(event({ type: "shutdown", status: "unconfirmed", headline: "EA announces closure of BioWare", date: "2026-11-27" }), TODAY);
+  assert.ok(c);
+  assert.ok(c.reasons.includes("unconfirmed"));
 });
 
 test("a fresh, widely covered studio bankruptcy is a strong studio call", () => {
