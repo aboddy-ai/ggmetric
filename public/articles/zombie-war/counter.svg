@@ -18,7 +18,7 @@
   <text x="810" y="225" text-anchor="middle" fill="#fff" font-size="14">Hunt humans · break compounds</text>
   <text x="810" y="250" text-anchor="middle" fill="#fff" font-size="14">Every human eaten = evolution</text>
   <text x="810" y="300" text-anchor="middle" fill="#ffcf7a" font-size="14" font-weight="700">Killed? Respawn weaker,</text>
-  <text x="810" y="322" text-anchor="middle" fill="#ffcf7a" font-size="14">paid for from the Hive's biomass.</text>
+  <text x="810" y="322" text-anchor="middle" fill="#ffcf7a" font-size="14">paid for from biomass in the Hives.</text>
   <text x="810" y="344" text-anchor="middle" fill="#ffcf7a" font-size="14">Hive empty = you stay dead.</text>
   <!-- arrows -->
   <path d="M345 200 H 650" stroke="#ff5c6c" stroke-width="5" marker-end="url(#a1)"/>
