@@ -1,0 +1,121 @@
+/**
+ * GGMetric articles. Each one lives in content/articles/<slug>.ts as data (blocks), so we can add interactive
+ * pieces (polls, timelines, game cards) without a CMS. Rules every article follows:
+ *  - It has a purpose: a plug, a studio call, a reaction (surprised or not), drama, or a guide.
+ *  - It has a verdict box: our honest take in one line.
+ *  - Every fact links to a source. Opinion is labeled as ours.
+ */
+
+export type ArticlePurpose = "studio-call" | "reaction" | "drama" | "guide" | "plug";
+
+export const PURPOSE_LABEL: Record<ArticlePurpose, string> = {
+  "studio-call": "Studio Call",
+  reaction: "Reaction",
+  drama: "Drama Check",
+  guide: "Guide",
+  plug: "Worth Your Money",
+};
+
+export type ArticleBlock =
+  | { type: "p"; text: string }
+  | { type: "h2"; text: string }
+  | { type: "list"; items: string[]; ordered?: boolean }
+  | { type: "quote"; text: string; who: string; url?: string }
+  | { type: "callout"; tone: "info" | "warn" | "hot"; title: string; text: string }
+  | { type: "stats"; items: { value: string; label: string; url?: string }[] }
+  | { type: "timeline"; items: { date: string; text: string; url?: string }[] }
+  | { type: "checklist"; title: string; items: { text: string; hit: boolean; note?: string }[] }
+  | { type: "game"; slug: string; note?: string }
+  | { type: "studio"; slug: string; note?: string }
+  | { type: "poll"; id: string; question: string; options: string[] }
+  | { type: "youtube"; id: string; title: string }
+  | { type: "factcheck"; items: { claim: string; verdict: "true" | "false" | "unproven" | "mixed"; note: string; url?: string }[] };
+
+export type Article = {
+  slug: string;
+  title: string;
+  /** One or two sentences under the title, also the meta description. */
+  dek: string;
+  published: string;
+  updated?: string;
+  author: string;
+  purpose: ArticlePurpose;
+  /** Our take in one line, e.g. { label: "Not Surprised", text: "..." }. */
+  verdict: { label: string; text: string };
+  tags: string[];
+  gameSlugs: string[];
+  studioSlugs: string[];
+  /** Highlight (event) ids that get a "Read More" link to this article. */
+  highlightIds: string[];
+  /** Header art: a game's cover from our art set, or none (a styled title card is drawn). */
+  heroGame?: string;
+  blocks: ArticleBlock[];
+  sources: { title: string; url: string }[];
+};
+
+/** The small, client-safe part of an article: enough for links, cards and "Read More". */
+export type ArticleLink = Pick<
+  Article,
+  "slug" | "title" | "dek" | "published" | "purpose" | "gameSlugs" | "studioSlugs" | "highlightIds" | "heroGame"
+>;
+
+export function toLink(article: Article): ArticleLink {
+  const { slug, title, dek, published, purpose, gameSlugs, studioSlugs, highlightIds, heroGame } = article;
+  return { slug, title, dek, published, purpose, gameSlugs, studioSlugs, highlightIds, heroGame };
+}
+
+export function articleHref(slug: string): string {
+  return `/articles/${slug}`;
+}
+
+/** Newest first. */
+export function sortArticles<T extends { published: string }>(articles: T[]): T[] {
+  return [...articles].sort((a, b) => b.published.localeCompare(a.published));
+}
+
+/** Problems that should fail the build: missing fields, bad slugs, broken polls. */
+export function articleProblems(articles: Article[]): string[] {
+  const problems: string[] = [];
+  const slugs = new Set<string>();
+  const polls = new Set<string>();
+  for (const article of articles) {
+    const where = article.slug || "(no slug)";
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(article.slug)) problems.push(`${where}: slug must be kebab-case`);
+    if (slugs.has(article.slug)) problems.push(`${where}: duplicate slug`);
+    slugs.add(article.slug);
+    if (!article.title.trim() || !article.dek.trim()) problems.push(`${where}: needs a title and dek`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(article.published)) problems.push(`${where}: published must be YYYY-MM-DD`);
+    if (!article.verdict.label.trim() || !article.verdict.text.trim()) problems.push(`${where}: needs a verdict`);
+    if (article.sources.length === 0) problems.push(`${where}: needs at least one source`);
+    for (const source of article.sources) {
+      if (!/^https:\/\//.test(source.url)) problems.push(`${where}: source "${source.title}" needs an https URL`);
+    }
+    for (const block of article.blocks) {
+      if (block.type === "poll") {
+        if (polls.has(block.id)) problems.push(`${where}: duplicate poll id ${block.id}`);
+        polls.add(block.id);
+        if (block.options.length < 2 || block.options.length > 6) problems.push(`${where}: poll ${block.id} needs 2-6 options`);
+      }
+      if (block.type === "youtube" && !/^[\w-]{11}$/.test(block.id)) problems.push(`${where}: bad YouTube id ${block.id}`);
+    }
+  }
+  return problems;
+}
+
+/** Light inline formatting for article text: **bold** and [label](https://url). Returns safe segments. */
+export type InlinePart = { kind: "text" | "bold"; text: string } | { kind: "link"; text: string; href: string };
+
+export function parseInline(text: string): InlinePart[] {
+  const parts: InlinePart[] = [];
+  const pattern = /\*\*([^*]+)\*\*|\[([^\]]+)\]\(((?:https:\/\/|\/)[^)\s]+)\)/g;
+  let last = 0;
+  for (const match of text.matchAll(pattern)) {
+    const index = match.index ?? 0;
+    if (index > last) parts.push({ kind: "text", text: text.slice(last, index) });
+    if (match[1]) parts.push({ kind: "bold", text: match[1] });
+    else parts.push({ kind: "link", text: match[2], href: match[3] });
+    last = index + match[0].length;
+  }
+  if (last < text.length) parts.push({ kind: "text", text: text.slice(last) });
+  return parts;
+}
