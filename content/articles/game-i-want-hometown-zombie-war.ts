@@ -35,24 +35,24 @@ const article: Article = {
         "**Real players and NPCs.** Survivors team up in compounds, the safe points of the map. Some of the people out there are players. Some aren't. You won't always know which.",
         "**Bitten isn't over.** A scarce drug holds the infection back. It buys you time, never a cure.",
         "**Dying switches your team.** Killed or turned, you come back as a zombie and hunt the people you were just playing with.",
-        "**A live headcount.** Every region tracks humans vs. zombies, and NPCs count on both sides, so the world never feels empty. Humans hit zero, zombies win. Zombies hit zero, humans win. Either way, the region resets and a new outbreak starts.",
+        "**A live headcount.** Every region tracks real human players vs. real zombie players. NPCs fill the world on both sides but never count toward the win. Humans hit zero, zombies win. Zombies hit zero, humans win. Either way, the region resets and a new outbreak starts.",
         "**Two evolution trees.** Humans level up by surviving. Zombies evolve by eating, and they get weird.",
       ],
     },
     { type: "h2", text: "The Twist: Dying Doesn't Take You Out. It Switches Your Team." },
     {
       type: "p",
-      text: "This is the part that makes it different. When a human player gets killed, or finally turns from a bite, they become a zombie. Now their job is to eat the humans. Every death moves the counter both ways: one less human, one more zombie. NPCs work the same way. An NPC survivor who gets bitten turns into an NPC zombie, and the headcount counts them all. Nobody is ever asked to pick a side. You start human, and the only way onto the zombie side is to die. That's what makes a region feel alive. Lose a firefight at the pharmacy and you've just made the horde stronger.",
+      text: "This is the part that makes it different. When a human player gets killed, or finally turns from a bite, they become a zombie. Now their job is to eat the humans. Every death moves the counter both ways: one less human, one more zombie. NPCs keep the world full on both sides, and an NPC survivor who gets bitten turns into an NPC zombie, but only real players count toward the end game. So even with 10 real survivors left against 100 real zombies, the city still feels alive and the game is still playable. Nobody is ever asked to pick a side. You start human, and the only way onto the zombie side is to die. That's what makes a region feel alive. Lose a firefight at the pharmacy and you've just made the horde stronger.",
     },
     {
       type: "image",
       src: "/articles/zombie-war/counter.svg",
-      alt: "Diagram of the humans vs. zombies headcount, counting players and NPCs on both sides: killed humans join the zombies and feed the Hive, killed zombies cost Hive biomass to respawn, and a region resets when either side hits zero.",
+      alt: "Diagram of the humans vs. zombies headcount, which counts real players only: killed humans join the zombies and feed the Hive, killed zombies cost Hive biomass to respawn, and a region resets when either side hits zero.",
       caption: "The headcount. The Hive's biomass is how zombie respawns can run out, so zombies can actually hit zero.",
     },
     {
       type: "p",
-      text: "Zombies that get killed respawn weaker, but respawning isn't free. Every human the zombies eat adds biomass to a shared Hive pool for that region. Every zombie respawn spends some, and so does every new NPC zombie the Hive spawns, so feeding the Hive grows the horde. Humans don't win by killing every zombie once. They win by killing them faster than the horde can feed. Starve the Hive, and the dead stay dead. That's how the zombie count can actually hit zero.",
+      text: "Zombies that get killed respawn weaker, but respawning isn't free. Every human the zombies eat adds biomass to a shared Hive pool for that region. Every zombie respawn spends some, and so does every new NPC zombie the Hive spawns, so feeding the Hive grows the horde. Eating NPCs feeds it too, just a lot less than eating players. Humans don't win by killing every zombie once. They win by killing them faster than the horde can feed. Starve the Hive, and the dead stay dead. That's how the zombie count can actually hit zero.",
     },
     { type: "h2", text: "Bitten Isn't Dead (Yet)" },
     {
@@ -95,7 +95,7 @@ const article: Article = {
     },
     {
       type: "p",
-      text: "Each city or region runs its own outbreak with its own headcount, so Houston can fall while Dallas holds. NPC survivors and NPC zombies fill out the quiet areas, so a small town still feels like an outbreak even when few players are online. You drop into your region at a random spot near your city, never your actual address. Real world location games have to take privacy seriously or they're dead on arrival.",
+      text: "Each city or region runs its own outbreak with its own headcount, so Houston can fall while Dallas holds. NPC survivors and NPC zombies fill out the quiet areas, so a small town still feels like an outbreak even when few players are online. They make the world feel full. They just don't decide who wins. You drop into your region at a random spot near your city, never your actual address. Real world location games have to take privacy seriously or they're dead on arrival.",
     },
     { type: "h2", text: "Who Got Close" },
     {
@@ -120,7 +120,7 @@ const article: Article = {
         {
           text: "New players joining a fallen city",
           hit: true,
-          note: "New players always start human. Nobody gets asked to switch sides. During a Last Stand, a few reinforcement slots drop newcomers in at the last compounds, and NPC survivors keep the world populated."
+          note: "New players always start human. Nobody gets asked to switch sides. During a Last Stand, a few reinforcement slots drop newcomers in at the last compounds, and NPC survivors keep the fight from feeling empty."
         },
         {
           text: "Turned players rage-quitting",
