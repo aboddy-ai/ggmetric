@@ -45,6 +45,17 @@ test("a lone, single-source delay stays below the bar", () => {
   assert.equal(scoreCandidate(event({ type: "delay", date: "2026-10-01" }), TODAY), null);
 });
 
+test("a fresh studio shutdown from the news relay qualifies even with one source and no studio link", () => {
+  const c = scoreCandidate(event({ type: "shutdown", headline: "EA announces closure of BioWare", date: "2026-11-27", gameSlug: null, studioSlug: null }), TODAY);
+  assert.ok(c);
+  assert.equal(c.purpose, "studio-call");
+});
+
+test("reveals and patches are not article material on their own", () => {
+  assert.equal(scoreCandidate(event({ type: "reveal", headline: "Season 1 Reloaded unveiled" }), TODAY), null);
+  assert.equal(scoreCandidate(event({ type: "patch", headline: "Second update is out" }), TODAY), null);
+});
+
 test("covered or passed highlights are skipped and results are ranked", () => {
   const events = [
     event({ id: "a", type: "layoffs", sourceCount: 5 }),
