@@ -49,7 +49,13 @@ const article: Article = {
         "Asmongold celebrated, then invited Gillett to his WoW guild.",
         "Jasontheween publicly blasted the hire, and Asmongold mocked him for it.",
         "Reporter Zach Bussey found Gillett had been chatting in seven streamers' channels, including Asmongold's, which set off another round of takes.",
+        "YouTuber Endymion called out PC Gamer for digging into Gillett's donations when it never did the same for Dan Clancy, and the clip spread fast.",
       ],
+    },
+    { type: "h2", text: "The Double Standard Question" },
+    {
+      type: "p",
+      text: "Endymion's point is worth taking seriously, even if it's not airtight. PC Gamer didn't go easy on Clancy: it [covered the fight over Twitch's 50/50 revenue split](https://www.pcgamer.com/hardware/streaming/twitch-ceo-dan-clancy-is-stepping-down/) under him. But a new CEO's political donations becoming the headline is new. We couldn't find any outlet reporting Clancy's donations, or any public record showing he leans left, so \"they only check one side\" can't be proven either way. What we can say: if a CEO's donation history is news now, it should be news for the next one too, whichever way they vote.",
     },
     { type: "h2", text: "Fact Check" },
     {
@@ -72,6 +78,12 @@ const article: Article = {
           verdict: "unproven",
           note: "Neither Twitch nor Gillett has said anything like that. His stated first job is listening to streamers.",
           url: "https://www.fandompulse.com/p/the-chuds-are-in-control-streamers",
+        },
+        {
+          claim: "PC Gamer never said anything bad about Clancy because he leaned left.",
+          verdict: "mixed",
+          note: "PC Gamer did cover Clancy's controversies, like the revenue split. We found no reporting on Clancy's donations, and no public record that he leans left. The donation spotlight is new with Gillett.",
+          url: "https://www.pcgamer.com/hardware/streaming/twitch-ceo-dan-clancy-is-stepping-down/",
         },
         {
           claim: "Big streamers are leaving Twitch over him.",
