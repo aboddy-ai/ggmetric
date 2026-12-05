@@ -54,7 +54,7 @@ const article: Article = {
     },
     {
       type: "p",
-      text: "Zombies that get killed respawn weaker, but respawning isn't free. Every human the zombies eat adds biomass to a shared Hive pool for that region. Every zombie respawn spends some, and so does every new NPC zombie the Hive spawns, so feeding the Hive grows the horde. Eating NPCs feeds it too, just a lot less than eating players. Humans don't win by killing every zombie once. They win by killing them faster than the horde can feed. Starve the Hive, and the dead stay dead. That's how the zombie count can actually hit zero.",
+      text: "Zombies that get killed respawn weaker, but respawning isn't free. Every human the zombies eat adds biomass, and that biomass is stored inside the zombies' Hives. Every zombie respawn spends some, and so does every new NPC zombie the Hive spawns, so feeding the Hive grows the horde. Eating NPCs feeds it too, just a lot less than eating players. Humans don't win by killing every zombie once. They win by killing them faster than the horde can feed. Raid a Hive and you burn the biomass stored inside it. Starve the Hives, and the dead stay dead. That's how the zombie count can actually hit zero.",
     },
     { type: "h2", text: "Stay Active or Drop Off the Count" },
     {
@@ -102,7 +102,7 @@ const article: Article = {
       type: "callout",
       tone: "warn",
       title: "Raids Are Real",
-      text: "Compounds and Hives can be raided and destroyed. If you're logged off inside one, nobody can hurt you while it stands. But if it falls while you're gone, you wake up in a burning, destroyed safe zone that isn't safe anymore.",
+      text: "Compounds and Hives can be raided and destroyed. If you're logged off inside one, nobody can hurt you while it stands. But if it falls while you're gone, you wake up in a burning, destroyed safe zone that isn't safe anymore. Burning a Hive also burns the biomass stored inside, which is the humans' best weapon.",
     },
     { type: "h2", text: "Logging Off Is a Gamble" },
     {
@@ -156,6 +156,7 @@ const article: Article = {
       items: [
         "**Seasons.** One outbreak is a season, and how long it runs depends on player counts. A busy city burns fast. A quiet one can grind on.",
         "**Winning pays.** When your side wins, you keep everything you have equipped and get extra skill points going into the next season.",
+        "**Losing still counts.** The losing side starts over. That's the realism. But nobody leaves empty-handed: everyone's season score, like days survived, people rescued, humans eaten and Hives burned, turns into currency to spend on a head start next season, like a starter kit or a quicker first tier. It's earned only by playing and can never be bought with real money.",
         "**Caravans.** You can move between regions by caravan. Longer trips take more resources, or different ones, so heading across the country is a real expedition.",
         "**Player killing.** Allowed in certain zones. But when zombies are around, the game should push survivors to team up, not shoot each other in the back.",
         "**Voice chat.** Players will use Discord anyway, so talking is free. Proximity chat gets a twist: when a zombie talks, nearby humans only hear distorted grunts and screams. When a human talks, nearby zombies hear muffled pieces of a language they've forgotten.",
