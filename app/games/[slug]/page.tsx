@@ -1,3 +1,5 @@
+import { RelatedReading } from "@/components/related-reading";
+import { articlesForGame } from "@/lib/article-links";
 import { loadDbCovers } from "@/lib/db-covers";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -356,6 +358,7 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
       <p className="max-w-3xl text-base leading-7 text-white/85">{answer}</p>
 
       <StoreButtons buttons={buyButtons} title={game.title} released={released} />
+      <RelatedReading articles={articlesForGame(slug)} />
 
       <CallStory
         slug={game.slug}
