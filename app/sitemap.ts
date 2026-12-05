@@ -1,3 +1,4 @@
+import { ARTICLES } from "@/content/articles";
 import type { MetadataRoute } from "next";
 import { chicagoDate, closedPeriodKeys } from "@/lib/awards";
 import { siteOrigin } from "@/lib/search";
@@ -12,6 +13,7 @@ const STATIC_PATHS = [
   "/receipts",
   "/awards",
   "/highlights",
+  "/articles",
   "/calendar",
   "/gift-guide",
   "/free-games",
@@ -28,6 +30,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const today = chicagoDate(new Date());
   const rows = await listSitemapRows().catch(() => []);
   return [
+    ...ARTICLES.map((article) => ({ url: `${origin}/articles/${article.slug}`, lastModified: article.updated ?? article.published })),
     ...STATIC_PATHS.map((path) => ({ url: `${origin}${path}`, changeFrequency: "daily" as const })),
     ...closedPeriodKeys(today).map((period) => ({ url: `${origin}/awards/${awardPeriodSlug(period.kind, period.key)}` })),
     ...rows.map((row) => ({
