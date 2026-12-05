@@ -30,6 +30,7 @@ export type ArticleBlock =
   | { type: "studio"; slug: string; note?: string }
   | { type: "poll"; id: string; question: string; options: string[] }
   | { type: "youtube"; id: string; title: string }
+  | { type: "image"; src: string; alt: string; caption?: string }
   | { type: "factcheck"; items: { claim: string; verdict: "true" | "false" | "unproven" | "mixed"; note: string; url?: string }[] };
 
 export type Article = {
@@ -50,6 +51,8 @@ export type Article = {
   highlightIds: string[];
   /** Header art: a game's cover from our art set, or none (a styled title card is drawn). */
   heroGame?: string;
+  /** Header art we made ourselves (a path under /public), used when there is no game cover. */
+  heroImage?: string;
   blocks: ArticleBlock[];
   sources: { title: string; url: string }[];
 };
@@ -57,12 +60,12 @@ export type Article = {
 /** The small, client-safe part of an article: enough for links, cards and "Read More". */
 export type ArticleLink = Pick<
   Article,
-  "slug" | "title" | "dek" | "published" | "purpose" | "gameSlugs" | "studioSlugs" | "highlightIds" | "heroGame"
+  "slug" | "title" | "dek" | "published" | "purpose" | "gameSlugs" | "studioSlugs" | "highlightIds" | "heroGame" | "heroImage"
 >;
 
 export function toLink(article: Article): ArticleLink {
-  const { slug, title, dek, published, purpose, gameSlugs, studioSlugs, highlightIds, heroGame } = article;
-  return { slug, title, dek, published, purpose, gameSlugs, studioSlugs, highlightIds, heroGame };
+  const { slug, title, dek, published, purpose, gameSlugs, studioSlugs, highlightIds, heroGame, heroImage } = article;
+  return { slug, title, dek, published, purpose, gameSlugs, studioSlugs, highlightIds, heroGame, heroImage };
 }
 
 export function articleHref(slug: string): string {
@@ -87,6 +90,7 @@ export function articleProblems(articles: Article[]): string[] {
     if (!article.title.trim() || !article.dek.trim()) problems.push(`${where}: needs a title and dek`);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(article.published)) problems.push(`${where}: published must be YYYY-MM-DD`);
     if (!article.verdict.label.trim() || !article.verdict.text.trim()) problems.push(`${where}: needs a verdict`);
+    if (article.heroImage && !article.heroImage.startsWith("/")) problems.push(`${where}: heroImage must be a local /path`);
     if (article.sources.length === 0) problems.push(`${where}: needs at least one source`);
     for (const source of article.sources) {
       if (!/^https:\/\//.test(source.url)) problems.push(`${where}: source "${source.title}" needs an https URL`);
@@ -98,6 +102,7 @@ export function articleProblems(articles: Article[]): string[] {
         if (block.options.length < 2 || block.options.length > 6) problems.push(`${where}: poll ${block.id} needs 2-6 options`);
       }
       if (block.type === "youtube" && !/^[\w-]{11}$/.test(block.id)) problems.push(`${where}: bad YouTube id ${block.id}`);
+      if (block.type === "image" && (!block.src.startsWith("/") || !block.alt.trim())) problems.push(`${where}: images need a local /path and alt text`);
     }
   }
   return problems;
