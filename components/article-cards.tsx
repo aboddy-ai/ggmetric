@@ -18,6 +18,9 @@ export function ArticleCardRow({ articles }: { articles: ArticleLink[] }) {
           <div className="relative overflow-hidden rounded-sm ring-1 ring-white/10 transition duration-200 group-hover:brightness-110 group-hover:ring-white/40">
             {article.heroGame ? (
               <GameArt slug={article.heroGame} title={article.title} sizes="176px" className="w-full shadow-none" />
+            ) : article.heroImage ? (
+              // eslint-disable-next-line @next/next/no-img-element -- our own static SVG art
+              <img src={article.heroImage} alt="" className="aspect-[3/4] w-full bg-[#0d0d0d] object-cover" />
             ) : (
               <div className="flex aspect-[3/4] w-full flex-col justify-between bg-gradient-to-br from-[#1f3d24] via-[#141414] to-[#0d0d0d] p-3">
                 <span className="text-[10px] font-extrabold tracking-[0.16em] text-[#5ee08a] uppercase">GGMetric</span>
