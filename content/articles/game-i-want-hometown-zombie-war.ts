@@ -35,7 +35,7 @@ const article: Article = {
         "**Real players and NPCs.** Survivors team up in compounds, the safe points of the map. Some of the people out there are players. Some aren't. You won't always know which.",
         "**Bitten isn't over.** A scarce drug holds the infection back. It buys you time, never a cure.",
         "**Dying switches your team.** Killed or turned, you come back as a zombie and hunt the people you were just playing with.",
-        "**A live headcount.** Every region tracks real human players vs. real zombie players. NPCs fill the world on both sides but never count toward the win. Humans hit zero, zombies win. Zombies hit zero, humans win. Either way, the region resets and a new outbreak starts.",
+        "**A live headcount.** Every region tracks active real human players vs. active real zombie players. NPCs fill the world on both sides but never count toward the win. Humans hit zero, zombies win. Zombies hit zero, humans win. Either way, the region resets and a new outbreak starts.",
         "**Two evolution trees.** Humans level up by surviving. Zombies evolve by eating, and they get weird.",
       ],
     },
@@ -53,6 +53,28 @@ const article: Article = {
     {
       type: "p",
       text: "Zombies that get killed respawn weaker, but respawning isn't free. Every human the zombies eat adds biomass to a shared Hive pool for that region. Every zombie respawn spends some, and so does every new NPC zombie the Hive spawns, so feeding the Hive grows the horde. Eating NPCs feeds it too, just a lot less than eating players. Humans don't win by killing every zombie once. They win by killing them faster than the horde can feed. Starve the Hive, and the dead stay dead. That's how the zombie count can actually hit zero.",
+    },
+    { type: "h2", text: "Stay Active or Drop Off the Count" },
+    {
+      type: "p",
+      text: "A headcount only works if it counts people who are actually playing. Otherwise 80 zombies who quit a month ago decide the war. So it works like DayZ's rule for buried stashes: you have to come back and dig it up and rebury it, or you lose it. Here, if you don't log in for 7 days, on either side, your spot in the count is forfeit. You don't lose your character. You just stop counting.",
+    },
+    {
+      type: "timeline",
+      items: [
+        { date: "Start", text: "You have a 7 day window. Log in once and the clock resets." },
+        { date: "1st forfeit", text: "Gone 7+ days, even a month. If the same game is still running when you come back, you're added back into the count with a fresh 7 days." },
+        { date: "2nd forfeit", text: "Come back again and your window is cut in half: 3.5 days." },
+        { date: "3rd forfeit", text: "Halved again: 1.75 days." },
+        { date: "After that", text: "It keeps halving, with a 1 day minimum so it never hits zero." },
+        { date: "New game", text: "When the region resets, everyone starts over at 7 days." },
+      ],
+    },
+    {
+      type: "callout",
+      tone: "info",
+      title: "Why It Works",
+      text: "Taking a break is fine. Popping in once a week just to pad a side's numbers isn't. The more times you vanish during the same war, the less slack you get.",
     },
     { type: "h2", text: "Bitten Isn't Dead (Yet)" },
     {
