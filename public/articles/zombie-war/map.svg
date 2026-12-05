@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 600" font-family="Arial, Helvetica, sans-serif">
+  <rect width="1000" height="600" fill="#11161a"/>
+  <g stroke="#1e2a31" stroke-width="2">
+    <path d="M0 120 H1000 M0 260 H1000 M0 400 H1000 M0 520 H1000 M140 0 V600 M330 0 V600 M520 0 V600 M700 0 V600 M860 0 V600"/>
+  </g>
+  <path d="M0 330 C 200 300, 380 380, 560 330 S 860 270, 1000 300" stroke="#2c4a5c" stroke-width="22" fill="none"/>
+  <path d="M60 0 L 940 600" stroke="#3a3a3a" stroke-width="16"/>
+  <g fill="#1b2328">
+    <rect x="160" y="140" width="150" height="100"/><rect x="350" y="20" width="150" height="80"/><rect x="540" y="140" width="140" height="100"/>
+    <rect x="720" y="420" width="120" height="80"/><rect x="160" y="420" width="150" height="80"/><rect x="880" y="140" width="110" height="100"/>
+  </g>
+  <!-- infection heat -->
+  <circle cx="760" cy="180" r="120" fill="#ff5c6c" opacity="0.18"/><circle cx="790" cy="460" r="90" fill="#ff5c6c" opacity="0.14"/><circle cx="240" cy="470" r="70" fill="#ff5c6c" opacity="0.12"/>
+  <!-- compound -->
+  <g transform="translate(420 410)">
+    <rect x="-70" y="-50" width="140" height="100" fill="none" stroke="#5ee08a" stroke-width="4" stroke-dasharray="10 6"/>
+    <rect x="-20" y="-20" width="40" height="40" fill="#5ee08a"/>
+    <text x="0" y="74" text-anchor="middle" fill="#5ee08a" font-size="15" font-weight="800">COMPOUND · SAFE ZONE</text>
+  </g>
+  <!-- loot -->
+  <g fill="#ffcf7a" font-size="12" font-weight="700">
+    <circle cx="235" cy="190" r="7"/><text x="248" y="194">HARDWARE STORE</text>
+    <circle cx="610" cy="190" r="7"/><text x="623" y="194">PHARMACY</text>
+    <circle cx="425" cy="60" r="7"/><text x="438" y="64">HIGH SCHOOL GYM</text>
+  </g>
+  <!-- you -->
+  <g transform="translate(300 330)">
+    <circle r="40" fill="#4aa3ff" opacity="0.2"/><circle r="14" fill="#4aa3ff" stroke="#fff" stroke-width="3"/>
+    <text x="0" y="-26" text-anchor="middle" fill="#fff" font-size="15" font-weight="800">YOU DROP IN HERE</text>
+  </g>
+  <!-- zombie pings -->
+  <g fill="#ff5c6c"><circle cx="740" cy="170" r="6"/><circle cx="780" cy="200" r="6"/><circle cx="800" cy="150" r="6"/><circle cx="770" cy="470" r="6"/><circle cx="250" cy="480" r="6"/></g>
+  <rect x="20" y="20" width="300" height="76" rx="10" fill="#000" opacity="0.7"/>
+  <text x="36" y="48" fill="#fff" font-size="16" font-weight="800">YOUR REGION · LIVE</text>
+  <text x="36" y="72" fill="#bdbdbd" font-size="13">Real streets, random drop near your city,</text>
+  <text x="36" y="88" fill="#bdbdbd" font-size="13">never your actual address</text>
+  <text x="980" y="585" text-anchor="end" fill="#56707d" font-size="12">Concept mockup · not real map data</text>
+</svg>
