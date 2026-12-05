@@ -95,7 +95,7 @@ const article: Article = {
     { type: "h2", text: "My Take: Twitch Was Hurting Games Long Before This Guy" },
     {
       type: "p",
-      text: "I've had the same Xbox gamertag for over 25 years, so I've watched a lot of platforms come and go. Here's what bugs me about Twitch, and it has nothing to do with who's CEO: it flattens games. In the Diablo 2 days you figured out builds by playing, trading and dying. Now a top streamer posts a build, and two days later every lobby is running the exact same thing. I watched it happen in Call of Duty DMZ: one route goes viral and the whole map turns into the same three plays.",
+      text: "I've had the same Xbox gamertag for over 25 years, so I've watched a lot of platforms come and go. Here's what bugs me about Twitch, and it has nothing to do with who's CEO: it flattens games. In the Diablo 2 days, and I spent most of high school there, you figured out builds by playing, trading and dying. Now a top streamer posts a build, and two days later every lobby is running the exact same thing. I watched it happen in Call of Duty DMZ: one route goes viral and the whole map turns into the same three plays.",
     },
     {
       type: "p",
