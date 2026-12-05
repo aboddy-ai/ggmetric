@@ -24,7 +24,7 @@ export type ArticleCandidate = CandidateInput & {
 };
 
 /** Scores at or above this get pitched. */
-export const CANDIDATE_THRESHOLD = 50;
+export const CANDIDATE_THRESHOLD = 45;
 
 const TYPE_WEIGHT: Record<string, { points: number; purpose: ArticlePurpose; angle: string }> = {
   shutdown: { points: 40, purpose: "studio-call", angle: "Why did it fail, and did the track record call it?" },
@@ -34,6 +34,7 @@ const TYPE_WEIGHT: Record<string, { points: number; purpose: ArticlePurpose; ang
   acquisition: { points: 25, purpose: "reaction", angle: "Surprised or not? What the new owner's history says happens next." },
   sale: { points: 25, purpose: "reaction", angle: "Surprised or not? What the new owner's history says happens next." },
   restart: { points: 25, purpose: "studio-call", angle: "A restart resets the clock. Can this team finish the second time?" },
+  restructure: { points: 20, purpose: "studio-call", angle: "Merger, reshuffle or slow wind-down? What the track record says." },
   departure: { points: 20, purpose: "studio-call", angle: "Does losing this lead change the game's odds?" },
   delay: { points: 20, purpose: "reaction", angle: "Good delay or bad delay? What the studio's past delays turned into." },
   launch: { points: 10, purpose: "reaction", angle: "Did it land the way our score said it would?" },
@@ -43,7 +44,7 @@ const ROUTINE = new Set(["note", "review", "baseline"]);
 
 const SIGNALS: { pattern: RegExp; points: number; reason: string; purpose?: ArticlePurpose; angle?: string }[] = [
   { pattern: /bankrupt|insolven|administration\b/, points: 25, reason: "bankruptcy" },
-  { pattern: /\b(ceo|president|founder|creative director|game director)\b/, points: 15, reason: "leadership" },
+  { pattern: /\b(ceo|president|founder|director|studio head)\b/, points: 15, reason: "leadership" },
   { pattern: /lawsuit|sued|\bsues\b|court|legal action/, points: 20, reason: "legal fight", purpose: "drama", angle: "Who's right? Fact-check both sides." },
   { pattern: /backlash|boycott|review[- ]bomb|controvers|outrage|petition|refund/, points: 20, reason: "community backlash", purpose: "drama", angle: "Is the backlash fair? Fact-check the claims." },
   { pattern: /\bunion|strike|walkout/, points: 15, reason: "labor", purpose: "drama", angle: "What's actually happening inside the studio, sourced." },
@@ -58,7 +59,6 @@ function daysBetween(a: string, b: string): number {
 /** Should this highlight become an article? Null when it isn't worth pitching. */
 export function scoreCandidate(event: CandidateInput, today: string): ArticleCandidate | null {
   if (event.status !== "confirmed" || ROUTINE.has(event.type)) return null;
-  if (!event.gameSlug && !event.studioSlug) return null;
   const text = `${event.headline} ${event.summary ?? ""}`.toLowerCase();
   const base = TYPE_WEIGHT[event.type];
   let score = base?.points ?? 0;
@@ -95,10 +95,10 @@ export function scoreCandidate(event: CandidateInput, today: string): ArticleCan
 
   if (event.date) {
     const age = daysBetween(event.date, today);
-    if (age >= 0 && age <= 7) {
+    if (age >= 0 && age <= 14) {
       score += 10;
       reasons.push("fresh");
-    } else if (age > 45) {
+    } else if (age > 60) {
       score -= 20;
     }
   }
