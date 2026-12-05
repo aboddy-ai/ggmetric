@@ -27,8 +27,8 @@ export type ArticleCandidate = CandidateInput & {
 export const CANDIDATE_THRESHOLD = 45;
 
 const TYPE_WEIGHT: Record<string, { points: number; purpose: ArticlePurpose; angle: string }> = {
-  shutdown: { points: 40, purpose: "studio-call", angle: "Why did it fail, and did the track record call it?" },
-  closure: { points: 40, purpose: "studio-call", angle: "Why did it fail, and did the track record call it?" },
+  shutdown: { points: 45, purpose: "studio-call", angle: "Why did it fail, and did the track record call it?" },
+  closure: { points: 45, purpose: "studio-call", angle: "Why did it fail, and did the track record call it?" },
   cancellation: { points: 35, purpose: "studio-call", angle: "What killed it, and what does it say about the studio?" },
   layoffs: { points: 30, purpose: "studio-call", angle: "Is this a trim or a warning sign for the studio's next game?" },
   acquisition: { points: 25, purpose: "reaction", angle: "Surprised or not? What the new owner's history says happens next." },
@@ -58,13 +58,20 @@ function daysBetween(a: string, b: string): number {
 
 /** Should this highlight become an article? Null when it isn't worth pitching. */
 export function scoreCandidate(event: CandidateInput, today: string): ArticleCandidate | null {
-  if (event.status !== "confirmed" || ROUTINE.has(event.type)) return null;
+  if (ROUTINE.has(event.type)) return null;
+  // Not out yet: a future launch is a calendar item, not a story.
+  if (event.date && event.date.slice(0, 10) > today.slice(0, 10)) return null;
   const text = `${event.headline} ${event.summary ?? ""}`.toLowerCase();
   const base = TYPE_WEIGHT[event.type];
   let score = base?.points ?? 0;
   let purpose: ArticlePurpose = base?.purpose ?? "reaction";
   let angle = base?.angle ?? "Surprised or not, and why it matters for the game's odds.";
   const reasons: string[] = base ? [event.type] : [];
+  // Relay headlines start unconfirmed. Still pitchable, but research has to confirm them first.
+  if (event.status !== "confirmed") {
+    score -= 10;
+    reasons.push("unconfirmed");
+  }
 
   for (const signal of SIGNALS) {
     if (!signal.pattern.test(text)) continue;
