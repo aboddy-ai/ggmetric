@@ -1,0 +1,57 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { CANDIDATE_THRESHOLD, rankCandidates, scoreCandidate, type CandidateInput } from "@/lib/article-candidates";
+
+const TODAY = "2026-12-05";
+
+function event(partial: Partial<CandidateInput>): CandidateInput {
+  return {
+    id: "e1",
+    type: "note",
+    status: "confirmed",
+    headline: "Something happened",
+    summary: null,
+    impact: null,
+    sourceCount: 1,
+    date: "2026-12-03",
+    gameSlug: "some-game",
+    gameTitle: "Some Game",
+    studioSlug: "some-studio",
+    studioName: "Some Studio",
+    ...partial,
+  };
+}
+
+test("routine notes and unconfirmed events are never pitched", () => {
+  assert.equal(scoreCandidate(event({ type: "note", sourceCount: 9 }), TODAY), null);
+  assert.equal(scoreCandidate(event({ type: "closure", status: "unconfirmed" }), TODAY), null);
+});
+
+test("a fresh, widely covered studio bankruptcy is a strong studio call", () => {
+  const c = scoreCandidate(event({ type: "closure", headline: "Studio declared bankrupt", sourceCount: 6 }), TODAY);
+  assert.ok(c);
+  assert.ok(c.score >= 90);
+  assert.equal(c.purpose, "studio-call");
+  assert.ok(c.reasons.includes("bankruptcy"));
+});
+
+test("backlash turns a delay into a drama pitch", () => {
+  const c = scoreCandidate(event({ type: "delay", headline: "Delay sparks backlash and refund requests", sourceCount: 3 }), TODAY);
+  assert.ok(c);
+  assert.equal(c.purpose, "drama");
+});
+
+test("a lone, single-source delay stays below the bar", () => {
+  assert.equal(scoreCandidate(event({ type: "delay", date: "2026-10-01" }), TODAY), null);
+});
+
+test("covered or passed highlights are skipped and results are ranked", () => {
+  const events = [
+    event({ id: "a", type: "layoffs", sourceCount: 5 }),
+    event({ id: "b", type: "closure", headline: "bankrupt", sourceCount: 6 }),
+    event({ id: "c", type: "closure", sourceCount: 6 }),
+  ];
+  const ranked = rankCandidates(events, TODAY, new Set(["c"]));
+  assert.deepEqual(ranked.map((r) => r.id), ["b", "a"]);
+  assert.ok(ranked.every((r) => r.score >= CANDIDATE_THRESHOLD));
+});
