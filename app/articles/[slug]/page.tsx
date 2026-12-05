@@ -82,6 +82,11 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
         </p>
       </header>
 
+      {article.heroImage ? (
+        // eslint-disable-next-line @next/next/no-img-element -- our own static SVG art
+        <img src={article.heroImage} alt="" className="block h-auto w-full rounded-xl ring-1 ring-white/10" />
+      ) : null}
+
       <div className="flex items-stretch gap-4 rounded-xl bg-gradient-to-br from-[#1f3d24] to-[#101010] p-4 ring-1 ring-white/10">
         {article.heroGame ? (
           <GameArt slug={article.heroGame} title={games[article.heroGame] ?? article.title} className="w-24 shrink-0 shadow-none md:w-32" priority />
