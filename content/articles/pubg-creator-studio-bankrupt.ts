@@ -69,7 +69,7 @@ const article: Article = {
     { type: "h2", text: "Even Elite Dangerous Couldn't Carry a Galaxy Everywhere" },
     {
       type: "p",
-      text: "Elite Dangerous is one of my most-played games ever, so trust me: I would have loved a game like this if it was done right. A world too big to finish is the dream. But look at what it cost a studio that actually pulled it off. Frontier had decades of history and a real business behind its 1:1 Milky Way, and it still couldn't keep every version alive.",
+      text: "I have 2,604 hours in Elite Dangerous, so trust me: I would have loved a game like this if it was done right. A world too big to finish is the dream. But look at what it cost a studio that actually pulled it off. Frontier had decades of history and a real business behind its 1:1 Milky Way, and it still couldn't keep every version alive.",
     },
     {
       type: "timeline",
