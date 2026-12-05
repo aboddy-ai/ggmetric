@@ -47,6 +47,7 @@ const MENU: Item[] = [
     blurb: "The news that moved scores",
     mark: { icon: Newspaper },
     subs: [
+      { href: "/articles", label: "Articles" },
       { href: "/highlights?type=delay", label: "Delays" },
       { href: "/feed.xml", label: "RSS Feed" },
     ],
