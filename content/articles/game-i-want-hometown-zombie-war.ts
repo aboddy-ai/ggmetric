@@ -37,6 +37,8 @@ const article: Article = {
         "**Dying switches your team.** Killed or turned, you come back as a zombie and hunt the people you were just playing with.",
         "**A live headcount.** Every region tracks active real human players vs. active real zombie players. NPCs fill the world on both sides but never count toward the win. Humans hit zero, zombies win. Zombies hit zero, humans win. Either way, the region resets and a new outbreak starts.",
         "**Two evolution trees.** Humans level up by surviving. Zombies evolve by eating, and they get weird.",
+        "**Compounds and Hives.** Player-built safe zones for each side that can pop up anywhere, get upgraded, and get raided and burned to the ground.",
+        "**Buy once.** Skins and battle passes, sure. Never pay to win.",
       ],
     },
     { type: "h2", text: "The Twist: Dying Doesn't Take You Out. It Switches Your Team." },
@@ -79,13 +81,42 @@ const article: Article = {
     { type: "h2", text: "Bitten Isn't Dead (Yet)" },
     {
       type: "p",
-      text: "Get bitten and you're still human, and you still count for the humans. But the clock is running. An inhibitor drug slows the infection down. It's scarce, it can be crafted, and every dose only buys you so long. There's no cure. That creates the best decisions in the game: do you burn your last doses to make it home, or spend your final hours on a suicide supply run so your compound survives without you?",
+      text: "Bites are random. Any zombie hit has a chance to infect you, and your gear and skill tree lower that chance. Get bitten and you're still human, and you still count for the humans. But the clock is running. An inhibitor drug slows the infection down. It's scarce, it can be crafted, and every dose only buys you so long. There's no cure. That creates the best decisions in the game: do you burn your last doses to make it home, or spend your final hours on a suicide supply run so your compound survives without you?",
     },
     {
       type: "callout",
       tone: "hot",
       title: "The Rule That Makes It Work",
       text: "You always turn eventually. The drug doesn't save you. It decides **where** you are when it happens. Inside the walls is the worst place to turn.",
+    },
+    { type: "h2", text: "Compounds and Hives" },
+    {
+      type: "p",
+      text: "Compounds are the humans' safe zones. Hives are the zombies' version. They work the same way for each side, and they can spring up anywhere on the map. Players pour resources into them to make them better: stronger defenses, better vendors, better supplies, more missions. A compound that's been built up for weeks feels completely different from one somebody threw together on day two.",
+    },
+    {
+      type: "p",
+      text: "Think of how Elite Dangerous runs its [background simulation](https://dpss.space/bgs), where factions shift between states like war, boom and famine based on what players do. Compounds and Hives should live the same way. A compound can be thriving, starving, under siege or fighting off an outbreak inside its walls, and what players do moves it from one state to the next. That's how you get real variety instead of a hundred copies of the same base.",
+    },
+    {
+      type: "callout",
+      tone: "warn",
+      title: "Raids Are Real",
+      text: "Compounds and Hives can be raided and destroyed. If you're logged off inside one, nobody can hurt you while it stands. But if it falls while you're gone, you wake up in a burning, destroyed safe zone that isn't safe anymore.",
+    },
+    { type: "h2", text: "Logging Off Is a Gamble" },
+    {
+      type: "list",
+      items: [
+        "**Log off inside a compound or Hive** and you're safe, as long as it's still standing when you come back.",
+        "**Log off in the open world** and your character stays there. Another survivor who finds you can loot you. A zombie who finds you can eat you.",
+        "**Makeshift structures** can go up anywhere, but every upgrade only lasts so long before it breaks down. That goes for both sides.",
+      ],
+    },
+    { type: "h2", text: "Night Belongs to the Dead" },
+    {
+      type: "p",
+      text: "A full day and night cycle, the way Dead Rising did it. In Dead Rising, [zombies were sluggish during the day and more aggressive, tougher and more numerous at night](https://handwiki.org/wiki/Software:Dead_Rising_%28video_game%29). Here, daytime is for supply runs and building. Night is when the horde comes out and zombie players hunt. Get caught outside the walls after dark and you'd better have a plan.",
     },
     { type: "h2", text: "Zombies Evolve, and They Get Weird" },
     {
@@ -118,6 +149,18 @@ const article: Article = {
     {
       type: "p",
       text: "Each city or region runs its own outbreak with its own headcount, so Houston can fall while Dallas holds. NPC survivors and NPC zombies fill out the quiet areas, so a small town still feels like an outbreak even when few players are online. They make the world feel full. They just don't decide who wins. You drop into your region at a random spot near your city, never your actual address. Real world location games have to take privacy seriously or they're dead on arrival.",
+    },
+    { type: "h2", text: "Seasons, Caravans and the Rest" },
+    {
+      type: "list",
+      items: [
+        "**Seasons.** One outbreak is a season, and how long it runs depends on player counts. A busy city burns fast. A quiet one can grind on.",
+        "**Winning pays.** When your side wins, you keep everything you have equipped and get extra skill points going into the next season.",
+        "**Caravans.** You can move between regions by caravan. Longer trips take more resources, or different ones, so heading across the country is a real expedition.",
+        "**Player killing.** Allowed in certain zones. But when zombies are around, the game should push survivors to team up, not shoot each other in the back.",
+        "**Voice chat.** Players will use Discord anyway, so talking is free. Proximity chat gets a twist: when a zombie talks, nearby humans only hear distorted grunts and screams. When a human talks, nearby zombies hear muffled pieces of a language they've forgotten.",
+        "**Money.** Buy once. Skins and battle passes are fine. Nobody buys the bite drug, evolution, skill points or a win.",
+      ],
     },
     { type: "h2", text: "Who Got Close" },
     {
@@ -160,6 +203,11 @@ const article: Article = {
           note: "Never drop at a real address, never show a player's real location, and never send anyone outside. This is a game on a map, not AR.",
         },
         {
+          text: "Pay to win",
+          hit: false,
+          note: "Buy once, cosmetics only. Survival stuff can never be bought.",
+        },
+        {
           text: "Real stakes",
           hit: false,
           note: "This is the part that works. The headcount gives every death a meaning that most survival games never have.",
@@ -189,6 +237,8 @@ const article: Article = {
     { title: "Giant Freakin Robot: The Walking Dead: Our World shutting down", url: "https://giantfreakinrobot.com/?p=438344" },
     { title: "Axios: Microsoft Flight Simulator's lofty aims", url: "https://www.axios.com/2020/08/19/microsoft-flight-simulators-lofty-aims" },
     { title: "TechCrunch: The startup that helped build Flight Simulator's world", url: "https://techcrunch.com/2020/08/17/meet-the-startup-that-helped-microsoft-build-the-world-of-flight-simulator" },
+    { title: "DPSS: Elite Dangerous BGS guide", url: "https://dpss.space/bgs" },
+    { title: "HandWiki: Dead Rising", url: "https://handwiki.org/wiki/Software:Dead_Rising_(video_game)" },
   ],
 };
 
