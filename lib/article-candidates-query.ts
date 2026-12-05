@@ -26,7 +26,7 @@ export async function loadArticleCandidates(today: string, days = 30, limit = 10
      FROM events e
      LEFT JOIN games g ON g.id = e.game_id
      LEFT JOIN studios s ON s.id = COALESCE(e.studio_id, g.studio_id)
-     WHERE e.date >= ($1::date - $2::int)
+     WHERE e.date >= ($1::date - $2::int) AND e.date <= $1::date
      ORDER BY e.date DESC
      LIMIT 500`,
     [today, days],
