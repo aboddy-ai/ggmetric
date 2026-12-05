@@ -1,12 +1,12 @@
 /**
  * GGMetric articles. Each one lives in content/articles/<slug>.ts as data (blocks), so we can add interactive
  * pieces (polls, timelines, game cards) without a CMS. Rules every article follows:
- *  - It has a purpose: a plug, a studio call, a reaction (surprised or not), drama, or a guide.
+ *  - It has a purpose: a plug, a studio call, a reaction (surprised or not), drama, a guide, or a game concept we want made.
  *  - It has a verdict box: our honest take in one line.
  *  - Every fact links to a source. Opinion is labeled as ours.
  */
 
-export type ArticlePurpose = "studio-call" | "reaction" | "drama" | "guide" | "plug";
+export type ArticlePurpose = "studio-call" | "reaction" | "drama" | "guide" | "plug" | "concept";
 
 export const PURPOSE_LABEL: Record<ArticlePurpose, string> = {
   "studio-call": "Studio Call",
@@ -14,6 +14,7 @@ export const PURPOSE_LABEL: Record<ArticlePurpose, string> = {
   drama: "Drama Check",
   guide: "Guide",
   plug: "Worth Your Money",
+  concept: "Game I Want",
 };
 
 export type ArticleBlock =
