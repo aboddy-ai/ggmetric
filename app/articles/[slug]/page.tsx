@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArticleBlocks } from "@/components/article-blocks";
+import { ArticleCardRow } from "@/components/article-cards";
 import { GameArt } from "@/components/game-art";
 import { JsonLd } from "@/components/json-ld";
 import { ARTICLES, getArticle } from "@/content/articles";
 import { pollCounts } from "@/lib/article-polls";
-import { articleHref, PURPOSE_LABEL } from "@/lib/articles";
+import { articleHref, PURPOSE_LABEL, toLink } from "@/lib/articles";
 import { query } from "@/lib/db";
 import { formatLongUtc } from "@/lib/format";
 import { crumbGraph, pageMeta, siteOrigin } from "@/lib/search";
@@ -43,7 +44,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
   ];
   const [polls, games] = await Promise.all([pollCounts(pollIds), gameTitles(gameSlugs)]);
   const origin = siteOrigin();
-  const more = ARTICLES.filter((other) => other.slug !== article.slug).slice(0, 3);
+  const more = ARTICLES.filter((other) => other.slug !== article.slug).slice(0, 12);
 
   return (
     <article className="mx-auto flex max-w-3xl flex-col gap-6">
@@ -116,14 +117,8 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
         </div>
         {more.length ? (
           <div>
-            <h2 className="text-sm font-extrabold tracking-wide text-white/80 uppercase">More From GGMetric</h2>
-            <ul className="mt-2 flex flex-col gap-2">
-              {more.map((other) => (
-                <li key={other.slug}>
-                  <Link href={articleHref(other.slug)} className="font-semibold hover:text-[#5ee08a]">{other.title}</Link>
-                </li>
-              ))}
-            </ul>
+            <h2 className="mb-3 text-sm font-extrabold tracking-wide text-white/80 uppercase">More From GGMetric</h2>
+            <ArticleCardRow articles={more.map(toLink)} />
           </div>
         ) : null}
       </footer>
