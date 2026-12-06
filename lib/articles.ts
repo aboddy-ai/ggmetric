@@ -17,6 +17,28 @@ export const PURPOSE_LABEL: Record<ArticlePurpose, string> = {
   concept: "Game I Want",
 };
 
+/** Shelf titles on the articles page, and the order the shelves appear in. */
+export const PURPOSE_SHELF: Record<ArticlePurpose, string> = {
+  "studio-call": "Studio Calls",
+  drama: "Drama Checks",
+  reaction: "Reactions",
+  concept: "Games I Want",
+  guide: "Guides",
+  plug: "Worth Your Money",
+};
+
+export const PURPOSE_ORDER: ArticlePurpose[] = ["studio-call", "drama", "reaction", "concept", "guide", "plug"];
+
+/** One line under each shelf title, so readers know what kind of piece it is. */
+export const PURPOSE_BLURB: Record<ArticlePurpose, string> = {
+  "studio-call": "Will a studio make it or fold? Our call, backed by its track record.",
+  drama: "The fight everyone's posting about, fact-checked.",
+  reaction: "Big news, and whether we saw it coming.",
+  concept: "Games we want someone to build, designed out loud.",
+  guide: "Help that actually saves you time.",
+  plug: "Games and gear we'd spend our own money on.",
+};
+
 export type ArticleBlock =
   | { type: "p"; text: string }
   | { type: "h2"; text: string }
