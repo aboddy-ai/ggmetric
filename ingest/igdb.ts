@@ -103,7 +103,7 @@ export function pickVideos(videos: { video_id?: string; name?: string }[] = []):
  * Games without an IGDB id are matched by exact title first. Media is refreshed every two weeks
  * until the game locks, so new trailers and screenshots appear on their own.
  */
-async function fillMedia(client: Db, igdb: ReturnType<typeof igdbClient>, summary: IgdbSummary) {
+async function fillMedia(client: Db, igdb: ReturnType<typeof igdbClient>, summary: IgdbSummary, unlinkedLimit = UNLINKED_PER_RUN) {
   for (const sql of ENSURE_MEDIA) await client.query(sql);
   summary.mediaLinked = [];
   // Each unlinked game is tried once a month, open games first, so a title IGDB doesn't know can't block the rest.
@@ -111,7 +111,7 @@ async function fillMedia(client: Db, igdb: ReturnType<typeof igdbClient>, summar
     await client.query<{ id: string; slug: string; title: string }>(
       `SELECT id, slug, title FROM games
        WHERE igdb_id IS NULL AND (igdb_tried_at IS NULL OR igdb_tried_at < now() - interval '${RETRY_UNLINKED_DAYS} days')
-       ORDER BY (phase NOT IN ('locked', 'cancelled')) DESC, release_date DESC NULLS LAST LIMIT ${UNLINKED_PER_RUN}`,
+       ORDER BY (phase NOT IN ('locked', 'cancelled')) DESC, release_date DESC NULLS LAST LIMIT ${unlinkedLimit}`,
     )
   ).rows;
   for (const game of unlinked) {
@@ -285,7 +285,7 @@ function countMentions(title: string, headlines: string[]): number {
 
 export async function runIgdbPass(
   client: Db,
-  input: { studios: string[]; headlines: string[]; today: string },
+  input: { studios: string[]; headlines: string[]; today: string; unlinkedLimit?: number },
 ): Promise<IgdbSummary> {
   const summary: IgdbSummary = {
     ok: true,
@@ -498,7 +498,7 @@ export async function runIgdbPass(
       summary.gamesAdded.push(gameSlug);
     }
   }
-  await fillMedia(client, igdb, summary);
+  await fillMedia(client, igdb, summary, input.unlinkedLimit);
   return summary;
 }
 
