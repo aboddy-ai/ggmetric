@@ -16,6 +16,7 @@ import { runSentimentPass, type SentimentSummary } from "./sentiment";
 import { runReceptionPass, type ReceptionSummary } from "./reception";
 import { runLifecycle, type LifecycleSummary } from "./lifecycle";
 import { verifyClusters, type VerifySummary } from "./verify";
+import { checkEventDates } from "./date-check";
 import { proposeJudgment, skippedSources } from "./credentials";
 import { registerStudioNames } from "./extract";
 import { trackedStudios } from "./tracked";
@@ -221,11 +222,16 @@ export async function runIngest(options: IngestOptions = {}): Promise<IngestResu
       });
     }
     // Keyword matching proposes events; guardrails and a Claude logic check decide what is kept.
-    const verified = await verifyClusters(buildClusters(collected.items, catalog, studios), {
+    const names = {
       studios: new Map(catalog.studios.map((studio) => [studio.slug, studio.name])),
       games: new Map(catalog.games.map((game) => [game.slug, game.title])),
-    });
-    const clusters = verified.clusters;
+    };
+    const verified = await verifyClusters(buildClusters(collected.items, catalog, studios), names);
+    // Late coverage: date high-impact events by when the news first broke, not when we first saw it.
+    const dated = await checkEventDates(verified.clusters, names);
+    if (dated.summary.moved.length) factNotes.push(`dates moved to first report: ${dated.summary.moved.join("; ")}`);
+    if (dated.summary.error) factNotes.push(dated.summary.error);
+    const clusters = dated.clusters;
     const blocks = guardrailBlocks(clusters);
     const openSlugs = catalog.games
       .filter((game) => studios.includes(game.studio) && game.phase !== "locked")
