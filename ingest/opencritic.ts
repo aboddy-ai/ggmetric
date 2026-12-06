@@ -46,7 +46,12 @@ function same(a: string, b: string): boolean {
   return slugify(a).replace(/-/g, "") === slugify(b).replace(/-/g, "");
 }
 
-export async function runOpenCriticPass(db: Db, input: { today: string }): Promise<OpenCriticSummary> {
+export async function runOpenCriticPass(
+  db: Db,
+  input: { today: string; maxSearches?: number; maxFetches?: number },
+): Promise<OpenCriticSummary> {
+  const maxSearches = Math.min(input.maxSearches ?? MAX_SEARCHES, 22);
+  const maxFetches = Math.min(input.maxFetches ?? MAX_FETCHES, 180);
   const summary: OpenCriticSummary = { ok: true, linked: 0, scored: [], unmatched: [], searches: 0, fetches: 0 };
   const key = process.env.OPENCRITIC_API_KEY;
   if (!key) return { ...summary, ok: false, error: "OPENCRITIC_API_KEY unset" };
@@ -69,10 +74,10 @@ export async function runOpenCriticPass(db: Db, input: { today: string }): Promi
   ).rows;
 
   for (const game of games) {
-    if (summary.fetches >= MAX_FETCHES) break;
+    if (summary.fetches >= maxFetches) break;
     let id = game.opencritic_id;
     if (!id) {
-      if (summary.searches >= MAX_SEARCHES) continue;
+      if (summary.searches >= maxSearches) continue;
       summary.searches += 1;
       const hits = await oc<{ id: number; name: string; dist: number }[]>(
         `/game/search?criteria=${encodeURIComponent(game.title)}`,
