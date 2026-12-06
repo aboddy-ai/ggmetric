@@ -5,6 +5,7 @@ import { runPsPlusSync } from "@/ingest/psplus";
 import { runEpicSync } from "@/ingest/epic";
 import { runXboxStoreLinks } from "@/ingest/xbox-store";
 import { recordSteamRun } from "@/ingest/status";
+import { breakoutJobs, runBreakouts, saveChart, type ChartRow, type SteamApp } from "@/ingest/breakouts";
 import { hyperdriveUrl } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -27,7 +28,13 @@ async function withClient<T>(run: (client: pg.Client) => Promise<T>): Promise<T>
  * GET: what it should look up. Public: game names and Steam app ids only.
  */
 export async function GET() {
-  return Response.json(await withClient((client) => steamJobs(client, today())));
+  return Response.json(
+    await withClient(async (client) => ({
+      ...(await steamJobs(client, today())),
+      // Breakout watch: Steam store details for most-played apps we haven't looked up yet.
+      chartApps: await breakoutJobs(client).catch(() => []),
+    })),
+  );
 }
 
 function authorized(request: Request): boolean {
@@ -39,11 +46,15 @@ function authorized(request: Request): boolean {
 /** POST: what the GitHub job found on Steam. */
 export async function POST(request: Request) {
   if (!authorized(request)) return Response.json({ error: "unauthorized" }, { status: 401 });
-  const payload = (await request.json().catch(() => ({}))) as SteamPayload;
+  const payload = (await request.json().catch(() => ({}))) as SteamPayload & { chart?: ChartRow[]; apps?: SteamApp[] };
   try {
     return Response.json(
       await withClient(async (client) => {
         const saved = await saveSteam(client, today(), payload);
+        // Breakout watch: store Steam's most-played chart, then add any new breakout hit.
+        const breakouts = await saveChart(client, today(), payload.chart, payload.apps)
+          .then(() => runBreakouts(client, today()))
+          .catch((error: unknown) => ({ checked: 0, added: [], error: error instanceof Error ? error.message : "breakout check failed" }));
         await recordSteamRun(client, true, saved).catch(() => undefined);
         // The Game Pass lists ride along with the hourly job; the sync itself only runs once a day.
         const gamePass = await runGamePassSync(client, today()).catch((error: unknown) => ({
@@ -64,7 +75,7 @@ export async function POST(request: Request) {
           ok: false,
           error: error instanceof Error ? error.message : "Xbox store links failed",
         }));
-        return { ...saved, gamePass, psPlus, epic, xboxStore };
+        return { ...saved, breakouts, gamePass, psPlus, epic, xboxStore };
       }),
     );
   } catch (error) {
