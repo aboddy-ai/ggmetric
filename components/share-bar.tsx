@@ -53,7 +53,7 @@ function track(method: string, path: string) {
   });
 }
 
-/** Quick share: X, Reddit, Facebook, Bluesky, copy link, and the phone's share sheet when there is one. */
+/** Quick share: X, Reddit, Facebook, Bluesky, copy link, and the phone's share sheet when there is one. Compact (cards): X, Facebook and one share button (share sheet, or copy link where there is none). */
 export function ShareBar({ path, title, compact = false }: { path: string; title: string; compact?: boolean }) {
   const [copied, setCopied] = useState(false);
   const [canNative, setCanNative] = useState(false);
@@ -90,7 +90,7 @@ export function ShareBar({ path, title, compact = false }: { path: string; title
   return (
     <div className="flex items-center gap-2" role="group" aria-label="Share this article">
       {compact ? null : <span className="mr-1 text-[11px] font-bold tracking-[0.14em] text-white/45 uppercase">Share</span>}
-      {(["x", "reddit", "facebook", "bluesky"] as Network[]).map((network) => (
+      {((compact ? ["x", "facebook"] : ["x", "reddit", "facebook", "bluesky"]) as Network[]).map((network) => (
         <a
           key={network}
           href={shareUrl(network, fullUrl(network), title)}
@@ -104,14 +104,28 @@ export function ShareBar({ path, title, compact = false }: { path: string; title
           <Glyph network={network} />
         </a>
       ))}
-      <button type="button" onClick={copy} className={button} aria-label="Copy link" title={copied ? "Copied" : "Copy link"}>
-        {copied ? <Check className="size-4 text-[#5ee08a]" aria-hidden /> : <Link2 className="size-4" aria-hidden />}
-      </button>
-      {canNative ? (
-        <button type="button" onClick={native} className={button} aria-label="More ways to share" title="More ways to share">
-          <Share2 className="size-4" aria-hidden />
+      {compact ? (
+        <button
+          type="button"
+          onClick={canNative ? native : copy}
+          className={button}
+          aria-label={canNative ? "More ways to share" : "Copy link"}
+          title={copied ? "Link copied" : canNative ? "More ways to share" : "Copy link"}
+        >
+          {copied ? <Check className="size-4 text-[#5ee08a]" aria-hidden /> : <Share2 className="size-4" aria-hidden />}
         </button>
-      ) : null}
+      ) : (
+        <>
+          <button type="button" onClick={copy} className={button} aria-label="Copy link" title={copied ? "Copied" : "Copy link"}>
+            {copied ? <Check className="size-4 text-[#5ee08a]" aria-hidden /> : <Link2 className="size-4" aria-hidden />}
+          </button>
+          {canNative ? (
+            <button type="button" onClick={native} className={button} aria-label="More ways to share" title="More ways to share">
+              <Share2 className="size-4" aria-hidden />
+            </button>
+          ) : null}
+        </>
+      )}
       {copied && !compact ? <span className="text-xs text-[#5ee08a]">Link copied</span> : null}
     </div>
   );
