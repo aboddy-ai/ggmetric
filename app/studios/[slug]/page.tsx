@@ -123,6 +123,7 @@ export default async function StudioPage({ params }: { params: Promise<{ slug: s
         pending={data.pending}
         lowSample={Boolean(score?.low_sample)}
         closed={studio.closed}
+        indie={studio.indie}
       />
 
       <section>
