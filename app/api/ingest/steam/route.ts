@@ -6,6 +6,8 @@ import { runEpicSync } from "@/ingest/epic";
 import { runXboxStoreLinks } from "@/ingest/xbox-store";
 import { recordSteamRun } from "@/ingest/status";
 import { breakoutJobs, runBreakouts, saveChart, type ChartRow, type SteamApp } from "@/ingest/breakouts";
+import { runDossierPass } from "@/ingest/dossier";
+import { refreshPlatforms } from "@/ingest/platform-refresh";
 import { hyperdriveUrl } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -75,7 +77,17 @@ export async function POST(request: Request) {
           ok: false,
           error: error instanceof Error ? error.message : "Xbox store links failed",
         }));
-        return { ...saved, breakouts, gamePass, psPlus, epic, xboxStore };
+        // Backfill: one studio profile (history, people, owners, back catalog) and platform lists, every hour,
+        // so studios the data pull adds get the same depth as the hand-built ones within days, not years.
+        const dossiers = await runDossierPass(client, today(), 1).catch((error: unknown) => ({
+          ok: false,
+          error: error instanceof Error ? error.message : "dossier failed",
+        }));
+        const platforms = await refreshPlatforms(client).catch((error: unknown) => ({
+          updated: [],
+          error: error instanceof Error ? error.message : "platform refresh failed",
+        }));
+        return { ...saved, breakouts, dossiers, platforms, gamePass, psPlus, epic, xboxStore };
       }),
     );
   } catch (error) {
