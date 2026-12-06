@@ -15,6 +15,7 @@ const article: Article = {
   gameSlugs: ["arc-raiders"],
   studioSlugs: [],
   highlightIds: [],
+  heroGame: "synduality-echo-of-ada",
   blocks: [
     {
       type: "p",
