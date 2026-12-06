@@ -1,4 +1,5 @@
 import type { QueryResult, QueryResultRow } from "pg";
+import { normalizePlatforms } from "@/lib/platforms";
 import { findExisting, type KnownGame } from "./dedupe";
 import { slugify } from "./text";
 
@@ -125,14 +126,14 @@ async function fillMedia(client: Db, igdb: ReturnType<typeof igdbClient>, summar
     if (!hit) continue;
     const taken = await client.query("SELECT 1 FROM games WHERE igdb_id = $1", [hit.id]);
     if (taken.rows.length) continue;
-    // Games added from Game Pass only know "Xbox"; take IGDB's full platform list once we're linked.
+    // Games added from one store's catalog only know that store's platform; merge IGDB's full list once linked.
     const platforms = (hit.platforms ?? []).map((row) => row.abbreviation || row.name || "").filter(Boolean);
-    await client.query(
-      `UPDATE games SET igdb_id = $2,
-         platforms = CASE WHEN platforms = ARRAY['Xbox']::text[] AND cardinality($3::text[]) > 0 THEN $3::text[] ELSE platforms END
-       WHERE id = $1`,
-      [game.id, hit.id, platforms],
-    );
+    const current = await client.query<{ platforms: string[] }>("SELECT platforms FROM games WHERE id = $1", [game.id]);
+    const merged =
+      (current.rows[0]?.platforms.length ?? 0) <= 1
+        ? normalizePlatforms([...(current.rows[0]?.platforms ?? []), ...platforms])
+        : normalizePlatforms(current.rows[0]?.platforms ?? []);
+    await client.query("UPDATE games SET igdb_id = $2, platforms = $3 WHERE id = $1", [game.id, hit.id, merged]);
     summary.mediaLinked.push(game.slug);
   }
   const due = (
@@ -478,7 +479,7 @@ export async function runIgdbPass(
       const taken = await client.query("SELECT 1 FROM games WHERE slug = $1", [slugBase]);
       const year = release.release_date?.slice(0, 4) ?? (game.first_release_date ? isoDay(game.first_release_date)?.slice(0, 4) : null);
       const gameSlug = taken.rows.length ? `${slugBase}-${year ?? game.id}` : slugBase;
-      const platforms = (game.platforms ?? []).map((row) => row.abbreviation || row.name || "").filter(Boolean);
+      const platforms = normalizePlatforms((game.platforms ?? []).map((row) => row.abbreviation || row.name || "").filter(Boolean));
       await client.query(
         `INSERT INTO games (slug, title, studio_id, platforms, genre, igdb_id, release_date, release_window, phase, cover_url)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'announced', $9)`,
