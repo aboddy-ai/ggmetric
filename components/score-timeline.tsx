@@ -11,6 +11,7 @@ const TYPE_LABEL: Record<string, string> = {
   review: "Review",
   patch: "Patch",
   controversy: "Controversy",
+  breakout: "Breakout",
   founding: "Founding",
   restart: "Restart",
   shutdown: "Shutdown",
