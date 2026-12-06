@@ -14,6 +14,9 @@ export const metadata: Metadata = pageMeta({
   path: "/articles",
 });
 
+/** A type gets its own shelf once it has this many articles. */
+const SHELF_MIN = 3;
+
 function isPurpose(value: string | undefined): value is ArticlePurpose {
   return Boolean(value && (PURPOSE_ORDER as string[]).includes(value));
 }
@@ -106,8 +109,23 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
           </section>
         ) : null
       ) : (
-        inUse.map((purpose) => {
-          const shelf = ARTICLES.filter((article) => article.purpose === purpose && article.slug !== featured?.slug);
+        <>
+          {(() => {
+            // Types with fewer than SHELF_MIN articles share one mixed row so the page never shows lonely shelves.
+            const small = ARTICLES.filter(
+              (article) => article.slug !== featured?.slug && ARTICLES.filter((other) => other.purpose === article.purpose).length < SHELF_MIN,
+            );
+            return small.length ? (
+              <section className="flex flex-col gap-3">
+                <h2 className="text-xl font-extrabold tracking-tight">More Articles</h2>
+                <ArticleCardRow articles={small.map(toLink)} share />
+              </section>
+            ) : null;
+          })()}
+          {inUse.map((purpose) => {
+          const all = ARTICLES.filter((article) => article.purpose === purpose);
+          if (all.length < SHELF_MIN) return null;
+          const shelf = all.filter((article) => article.slug !== featured?.slug);
           if (shelf.length === 0) return null;
           return (
             <section key={purpose} className="flex flex-col gap-3">
@@ -123,7 +141,8 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
               <ArticleCardRow articles={shelf.map(toLink)} share />
             </section>
           );
-        })
+          })}
+        </>
       )}
     </div>
   );
