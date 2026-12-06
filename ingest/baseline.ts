@@ -102,7 +102,7 @@ export function valuesFromDraft(draft: Draft): { values: SignalValues; reasons: 
 }
 
 
-type GameRow = {
+export type GameRow = {
   id: string;
   slug: string;
   title: string;
@@ -114,12 +114,21 @@ type GameRow = {
   studio_name: string;
 };
 
-/** Scores one game. With `previous`, it is a re-check: a new, non-official snapshot that can move the live score. */
-async function scoreGame(
+export type ScoreDraft = {
+  values: SignalValues;
+  reasons: Record<string, string>;
+  risk: number;
+  band: string;
+  summary: string;
+  basis: string;
+};
+
+/** Drafts a score for one game from its studio's record and the news on file. Writes nothing. */
+export async function draftGameScore(
   db: Db,
   game: GameRow,
   previous: { values: Record<string, number>; lastScored: string } | null,
-): Promise<string> {
+): Promise<ScoreDraft> {
   // Track record: latest scored snapshot of each of the studio's other games.
   const history = (
     await db.query<{ title: string; release: string | null; flop_risk: string | null; band: string | null }>(
@@ -187,23 +196,43 @@ async function scoreGame(
   const basis = history.length
     ? `${game.studio_name}'s ${history.length} scored ${history.length === 1 ? "game" : "games"}`
     : `${game.studio_name}'s public history`;
-  const note = previous
-    ? `Scheduled re-check by GGMetric with the ${CURRENT_WEIGHT_VERSION} methodology from ${basis} and the news on file. ` +
-      `The official prediction is unchanged. ${String(draft.summary ?? "").slice(0, 300)}`
-    : `Starting score, set by GGMetric with the ${CURRENT_WEIGHT_VERSION} methodology from ${basis} and the news on file. ` +
-      `News sweeps move it from here. ${String(draft.summary ?? "").slice(0, 300)}`;
+  return { values: parsed.values, reasons: parsed.reasons, risk, band, summary: String(draft.summary ?? ""), basis };
+}
 
+/** Stores a drafted score as a snapshot with its eight signals. */
+export async function insertScoreSnapshot(
+  db: Db,
+  gameId: string,
+  draft: Pick<ScoreDraft, "values" | "reasons" | "risk" | "band">,
+  note: string,
+  official: boolean,
+): Promise<void> {
   const snapshot = await db.query<{ id: string }>(
     `INSERT INTO score_snapshots (game_id, kind, flop_risk, band, change_note, is_official_prediction, weight_version_id)
      VALUES ($1, 'scheduled', $2, $3, $4, $5, $6) RETURNING id`,
-    [game.id, risk, band, note, previous == null, CURRENT_WEIGHT_VERSION],
+    [gameId, draft.risk, draft.band, note, official, CURRENT_WEIGHT_VERSION],
   );
   for (const key of SIGNAL_ORDER) {
     await db.query(
       `INSERT INTO signal_scores (snapshot_id, signal, value, reason) VALUES ($1, $2, $3, $4)`,
-      [snapshot.rows[0].id, key, parsed.values[key], String(parsed.reasons[key])],
+      [snapshot.rows[0].id, key, draft.values[key], String(draft.reasons[key])],
     );
   }
+}
+
+/** Scores one game. With `previous`, it is a re-check: a new, non-official snapshot that can move the live score. */
+async function scoreGame(
+  db: Db,
+  game: GameRow,
+  previous: { values: Record<string, number>; lastScored: string } | null,
+): Promise<string> {
+  const { values, reasons, risk, band, summary, basis } = await draftGameScore(db, game, previous);
+  const note = previous
+    ? `Scheduled re-check by GGMetric with the ${CURRENT_WEIGHT_VERSION} methodology from ${basis} and the news on file. ` +
+      `The official prediction is unchanged. ${summary.slice(0, 300)}`
+    : `Starting score, set by GGMetric with the ${CURRENT_WEIGHT_VERSION} methodology from ${basis} and the news on file. ` +
+      `News sweeps move it from here. ${summary.slice(0, 300)}`;
+  await insertScoreSnapshot(db, game.id, { values, reasons, risk, band }, note, previous == null);
   return `${risk} ${band}`;
 }
 
