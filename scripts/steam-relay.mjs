@@ -77,6 +77,45 @@ for (const job of jobs.apps ?? []) {
   await sleep(1000);
 }
 
+// 3. Breakout watch: Steam's most-played chart, plus store details for chart apps the site doesn't know yet.
+payload.chart = [];
+payload.apps = [];
+try {
+  const body = await getJson("https://api.steampowered.com/ISteamChartsService/GetMostPlayedGames/v1/");
+  for (const row of body.response?.ranks ?? []) {
+    if (Number.isInteger(row.appid) && Number.isInteger(row.rank) && Number.isInteger(row.peak_in_game)) {
+      payload.chart.push({ appId: row.appid, rank: row.rank, peak: row.peak_in_game });
+    }
+  }
+  console.log(`chart: ${payload.chart.length} apps`);
+} catch (error) {
+  console.log(`chart: ${error.message}`);
+}
+const toIso = (text) => {
+  const time = Date.parse(`${text} UTC`);
+  return Number.isNaN(time) ? null : new Date(time).toISOString().slice(0, 10);
+};
+for (const appId of jobs.chartApps ?? []) {
+  try {
+    const body = await getJson(`https://store.steampowered.com/api/appdetails?appids=${appId}&cc=us&l=en`);
+    const data = body[appId]?.data;
+    if (body[appId]?.success && data?.name) {
+      payload.apps.push({
+        appId,
+        name: data.name,
+        developer: data.developers?.[0] ?? null,
+        publisher: data.publishers?.[0] ?? null,
+        releaseDate: data.release_date?.coming_soon ? null : toIso(data.release_date?.date ?? ""),
+        isFree: Boolean(data.is_free),
+        headerUrl: data.header_image ?? null,
+      });
+    }
+  } catch (error) {
+    console.log(`appdetails ${appId}: ${error.message}`);
+  }
+  await sleep(1500);
+}
+
 const response = await fetch(`${SITE}/api/ingest/steam`, {
   method: "POST",
   headers: { authorization: `Bearer ${SECRET}`, "content-type": "application/json" },
