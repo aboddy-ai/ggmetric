@@ -24,6 +24,7 @@ import { isUpcomingLaunch } from "@/lib/highlights";
 import { highlightOutletAllowed } from "@/lib/outlets";
 import { bandsOff, bandsOffLabel, FINAL_SCORE_LABEL, finalFlopScore, formatLongUtc, formatNumber, formatPrecision, gameAnswer, isLaunchDayCall, snapshotKindLabel } from "@/lib/format";
 import { getCancellationReason, getGamePage, getGameTrivia, getGameVideos, getSuccessBreakdown } from "@/lib/queries";
+import { isIndieStudio } from "@/lib/indie-studios";
 import { gameTrivia } from "@/lib/game-trivia";
 import { TrailerStrip } from "@/components/trailer-strip";
 import { GameFaq } from "@/components/game-faq";
@@ -321,7 +322,7 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
         title={game.title}
         studioSlug={game.studio_slug}
         studioName={game.studio_name}
-        indie={game.studio_indie}
+        indie={isIndieStudio(game.studio_slug)}
         publisher={game.publisher_name}
         publisherSlug={game.publisher_slug}
         platforms={game.platforms}
