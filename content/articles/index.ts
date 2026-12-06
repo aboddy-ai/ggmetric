@@ -6,9 +6,10 @@ import gtaVi99MetacriticAngryPlayers from "./gta-vi-99-metacritic-angry-players"
 import syndualityEchoOfAdaOfflineNotDead from "./synduality-echo-of-ada-offline-not-dead";
 import pubgCreatorStudioBankrupt from "./pubg-creator-studio-bankrupt";
 import twitchNewCeoStephenGillett from "./twitch-new-ceo-stephen-gillett";
+import faaGamersAirTrafficControllers from "./faa-gamers-air-traffic-controllers";
 
 /** Every published article. Add new ones here (newest-first sorting is automatic). */
-export const ARTICLES: Article[] = sortArticles([eaClosesBiowareTrackRecord, gameIWantHometownZombieWar, gtaVi99MetacriticAngryPlayers, syndualityEchoOfAdaOfflineNotDead, pubgCreatorStudioBankrupt, twitchNewCeoStephenGillett]);
+export const ARTICLES: Article[] = sortArticles([eaClosesBiowareTrackRecord, gameIWantHometownZombieWar, gtaVi99MetacriticAngryPlayers, syndualityEchoOfAdaOfflineNotDead, pubgCreatorStudioBankrupt, twitchNewCeoStephenGillett, faaGamersAirTrafficControllers]);
 
 export function getArticle(slug: string): Article | undefined {
   return ARTICLES.find((article) => article.slug === slug);
