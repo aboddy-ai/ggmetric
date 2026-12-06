@@ -6,6 +6,9 @@ import { slugify } from "./text";
 import type { Catalog, Cluster } from "./types";
 import { UNRELEASED } from "./cancellations";
 
+/** Events that only happen once per studio or game, so a second report within months is the same story. */
+const ONE_TIME_EVENTS: ReadonlySet<string> = new Set(["shutdown", "cancellation", "revival", "acquisition"]);
+
 type Db = {
   query: <T extends QueryResultRow = QueryResultRow>(
     text: string,
@@ -103,6 +106,18 @@ export async function writeClusters(
       [studioId, cluster.type, cluster.headline, cluster.date, gameId],
     );
     let eventId = existing.rows[0]?.id;
+    // Late coverage of a one-time event (a closure, a cancellation) joins the event we already have instead of
+    // making a second, later-dated highlight.
+    if (!eventId && ONE_TIME_EVENTS.has(cluster.type)) {
+      const earlier = await client.query<{ id: string }>(
+        `SELECT id FROM events
+         WHERE studio_id = $1 AND type = $2 AND game_id IS NOT DISTINCT FROM $3
+           AND date BETWEEN $4::date - 180 AND $4::date
+         ORDER BY date ASC LIMIT 1`,
+        [studioId, cluster.type, gameId, cluster.date],
+      );
+      eventId = earlier.rows[0]?.id;
+    }
     let inserted = false;
     if (!eventId) {
       const created = await client.query<{ id: string }>(
