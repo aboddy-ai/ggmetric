@@ -2906,6 +2906,11 @@ export const GAME_ART: Record<string, GameArtSet> = {
     hero: "https://cdn.akamai.steamstatic.com/steam/apps/1808500/header.jpg",
     shots: [],
   },
+  "synduality-echo-of-ada": {
+    cover: "https://cdn.akamai.steamstatic.com/steam/apps/1245480/library_600x900.jpg",
+    hero: "https://cdn.akamai.steamstatic.com/steam/apps/1245480/header.jpg",
+    shots: [],
+  },
   senua: {
     cover: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3676410/5ad0667d8601f21c99214753d55212e1f920698a/library_capsule.jpg",
     hero: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3676410/75370f45cdab9ada45b18804cd27d0897dd4c727/header.jpg",
