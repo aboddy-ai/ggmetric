@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArticleCardGrid, ArticleCardRow, ArticleCover } from "@/components/article-cards";
 import { JsonLd } from "@/components/json-ld";
+import { buttonVariants } from "@/components/ui/button";
 import { ShareBar } from "@/components/share-bar";
 import { ARTICLES } from "@/content/articles";
 import { articleHref, PURPOSE_BLURB, PURPOSE_LABEL, PURPOSE_ORDER, PURPOSE_SHELF, toLink, type ArticlePurpose } from "@/lib/articles";
@@ -21,13 +22,25 @@ function isPurpose(value: string | undefined): value is ArticlePurpose {
   return Boolean(value && (PURPOSE_ORDER as string[]).includes(value));
 }
 
-export default async function ArticlesPage({ searchParams }: { searchParams: Promise<{ type?: string }> }) {
-  const { type } = await searchParams;
-  const active = isPurpose(type) ? type : null;
+export default async function ArticlesPage({ searchParams }: { searchParams: Promise<{ type?: string; q?: string; sort?: string }> }) {
+  const params = await searchParams;
+  const active = isPurpose(params.type) ? params.type : null;
+  const q = (params.q ?? "").trim().slice(0, 80);
+  const sort = params.sort === "oldest" ? "oldest" : "newest";
   const inUse = PURPOSE_ORDER.filter((purpose) => ARTICLES.some((article) => article.purpose === purpose));
-  const pool = active ? ARTICLES.filter((article) => article.purpose === active) : ARTICLES;
-  const featured = pool[0];
-  const rest = pool.slice(1);
+  const filtering = Boolean(active || q || sort === "oldest");
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const matches = (article: (typeof ARTICLES)[number]) => {
+    if (active && article.purpose !== active) return false;
+    if (!words.length) return true;
+    const hay = [article.title, article.dek, ...article.tags, ...article.gameSlugs, ...article.studioSlugs, article.heroGame ?? ""]
+      .join(" ")
+      .toLowerCase();
+    return words.every((word) => hay.includes(word));
+  };
+  const results = ARTICLES.filter(matches);
+  if (sort === "oldest") results.reverse();
+  const featured = filtering ? undefined : ARTICLES[0];
 
   return (
     <div className="flex flex-col gap-8">
@@ -47,27 +60,40 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
         </p>
       </header>
 
-      <nav aria-label="Article types" className="flex flex-wrap gap-2">
-        <Link
-          href="/articles"
-          className={`rounded-full px-3 py-1.5 text-xs font-bold ring-1 transition ${active ? "bg-white/5 text-white/70 ring-white/10 hover:text-[#5ee08a]" : "bg-[#5ee08a] text-black ring-[#5ee08a]"}`}
-        >
-          All <span className="opacity-70">{ARTICLES.length}</span>
-        </Link>
-        {inUse.map((purpose) => {
-          const count = ARTICLES.filter((article) => article.purpose === purpose).length;
-          const on = active === purpose;
-          return (
-            <Link
-              key={purpose}
-              href={`/articles?type=${purpose}`}
-              className={`rounded-full px-3 py-1.5 text-xs font-bold ring-1 transition ${on ? "bg-[#5ee08a] text-black ring-[#5ee08a]" : "bg-white/5 text-white/70 ring-white/10 hover:text-[#5ee08a]"}`}
-            >
-              {PURPOSE_SHELF[purpose]} <span className="opacity-70">{count}</span>
-            </Link>
-          );
-        })}
-      </nav>
+      <form action="/articles" className="grid grid-cols-2 gap-2 rounded-md bg-card p-3 ring-1 ring-white/10 md:grid-cols-5">
+        <label className="col-span-2 flex flex-col gap-1 text-xs text-muted-foreground">
+          Search
+          <input
+            type="search"
+            name="q"
+            defaultValue={q}
+            placeholder="Game, studio, topic..."
+            className="h-8 rounded-sm border border-input bg-background px-2 text-sm text-foreground"
+          />
+        </label>
+        <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+          Type
+          <select name="type" defaultValue={active ?? "all"} className="h-8 rounded-sm border border-input bg-background px-2 text-sm text-foreground">
+            <option value="all">All types ({ARTICLES.length})</option>
+            {inUse.map((purpose) => (
+              <option key={purpose} value={purpose}>
+                {PURPOSE_SHELF[purpose]} ({ARTICLES.filter((article) => article.purpose === purpose).length})
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+          Sort
+          <select name="sort" defaultValue={sort} className="h-8 rounded-sm border border-input bg-background px-2 text-sm text-foreground">
+            <option value="newest">Newest</option>
+            <option value="oldest">Oldest</option>
+          </select>
+        </label>
+        <div className="col-span-2 flex items-end gap-2 md:col-span-1">
+          <button type="submit" className={buttonVariants()}>Filter</button>
+          <Link href="/articles" className={buttonVariants({ variant: "outline" })}>Clear</Link>
+        </div>
+      </form>
 
       {featured ? (
         <section aria-label="Latest article" className="overflow-hidden rounded-xl bg-gradient-to-br from-[#1f3d24] via-[#141414] to-[#0d0d0d] ring-1 ring-white/10">
@@ -97,17 +123,26 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
             </div>
           </div>
         </section>
-      ) : (
+      ) : filtering ? null : (
         <p className="text-sm text-white/60">No articles here yet.</p>
       )}
 
-      {active ? (
-        rest.length ? (
-          <section className="flex flex-col gap-3">
-            <h2 className="text-xl font-extrabold tracking-tight">More {PURPOSE_SHELF[active]}</h2>
-            <ArticleCardGrid articles={rest.map(toLink)} />
-          </section>
-        ) : null
+      {filtering ? (
+        <section className="flex flex-col gap-3">
+          <p className="text-sm text-muted-foreground">
+            {results.length} article{results.length === 1 ? "" : "s"}
+            {q ? ` matching "${q}"` : ""}
+            {active ? ` in ${PURPOSE_SHELF[active]}` : ""}.
+          </p>
+          {results.length ? (
+            <ArticleCardGrid articles={results.map(toLink)} />
+          ) : (
+            <div className="rounded-md border border-dashed border-border px-4 py-12 text-center">
+              <p className="text-xl font-bold">No articles match these filters</p>
+              <Link href="/articles" className={`${buttonVariants({ variant: "outline" })} mt-4`}>Show every article</Link>
+            </div>
+          )}
+        </section>
       ) : (
         <>
           {(() => {
