@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Lock } from "lucide-react";
 import { GameArt } from "@/components/game-art";
+import { IndieBadge, isIndieWin } from "@/components/indie-badge";
 import { ScoreRing } from "@/components/score-ring";
 import { ScreenshotGallery } from "@/components/screenshot-gallery";
 import { StudioMark } from "@/components/studio-mark";
@@ -34,6 +35,7 @@ export async function GameHero({
   cancelReason = null,
   summary = null,
   statusLabel = null,
+  indie = false,
 }: {
   slug: string;
   title: string;
@@ -56,6 +58,8 @@ export async function GameHero({
   /** Replaces the score block for games that aren't cancelled: our call and how it's landing. */
   summary?: React.ReactNode;
   statusLabel?: string | null;
+  /** Made by an independent studio. */
+  indie?: boolean;
 }) {
   const art = gameArt(slug);
   const result = closed ? outcome : predictedBand;
@@ -110,6 +114,7 @@ export async function GameHero({
               {title}
             </h1>
             <div className="mt-3 flex flex-wrap gap-2">
+              {indie ? <IndieBadge win={!cancelled && closed && isIndieWin(indie, outcome)} /> : null}
               {platforms.map((platform) => (
                 <span key={platform} className="rounded-sm bg-white/10 px-2 py-1 text-xs text-white/80">
                   {platform}
