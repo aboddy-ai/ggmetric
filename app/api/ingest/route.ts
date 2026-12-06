@@ -55,11 +55,14 @@ export async function POST(request: Request) {
   };
   try {
     // The daily cron only runs the full pass when it is due: daily while a backlog is clearing, else every 3 days.
+    let backlog = false;
     if (body.scheduled === true) {
       const cadence = await decideCadence(db, new Date());
       if (!cadence.run) return Response.json({ skipped: true, ...cadence });
+      backlog = cadence.mode === "daily";
     }
     const result = await runIngest({
+      backlog,
       studios: body.studios,
       since: body.since,
       until: body.until,
