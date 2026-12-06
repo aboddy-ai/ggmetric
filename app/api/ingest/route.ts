@@ -4,6 +4,7 @@ import type { QueryResult, QueryResultRow } from "pg";
 import { recordIngestResult } from "@/ingest/health";
 import { runIngest } from "@/ingest/run";
 import { query } from "@/lib/db";
+import { decideCadence } from "@/ingest/cadence";
 
 const db = {
   query: async <T extends QueryResultRow = QueryResultRow>(text: string, params?: unknown[]) =>
@@ -50,8 +51,14 @@ export async function POST(request: Request) {
     since?: string;
     until?: string;
     dryRun?: boolean;
+    scheduled?: boolean;
   };
   try {
+    // The daily cron only runs the full pass when it is due: daily while a backlog is clearing, else every 3 days.
+    if (body.scheduled === true) {
+      const cadence = await decideCadence(db, new Date());
+      if (!cadence.run) return Response.json({ skipped: true, ...cadence });
+    }
     const result = await runIngest({
       studios: body.studios,
       since: body.since,
