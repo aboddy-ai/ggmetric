@@ -1,8 +1,8 @@
-import Image from "next/image";
 import Link from "next/link";
 import { Lock } from "lucide-react";
 import { GameArt } from "@/components/game-art";
 import { ScoreRing } from "@/components/score-ring";
+import { ScreenshotGallery } from "@/components/screenshot-gallery";
 import { StudioMark } from "@/components/studio-mark";
 import { gameArt } from "@/lib/artwork";
 import { coverPalette } from "@/lib/cover-palette";
@@ -194,20 +194,7 @@ export async function GameHero({
           </div>
         </div>
       </div>
-      {art && art.shots.length > 0 ? (
-        <div className="relative z-10 flex max-w-full min-w-0 gap-2 overflow-x-auto bg-black px-4 py-3 sm:px-8">
-          {art.shots.map((src, index) => (
-            <Image
-              key={src}
-              src={src}
-              alt={`${title} screenshot ${index + 1}`}
-              width={600}
-              height={338}
-              className="h-28 w-auto shrink-0 rounded-sm object-cover sm:h-36"
-            />
-          ))}
-        </div>
-      ) : null}
+      {art && art.shots.length > 0 ? <ScreenshotGallery title={title} shots={art.shots} cover={art.cover ?? null} /> : null}
     </section>
   );
 }
