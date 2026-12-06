@@ -35,11 +35,13 @@ export function shouldRun(input: { daysSinceLast: number | null; backlog: Backlo
 }
 
 export async function measureBacklog(db: Db, today: string): Promise<Backlog> {
+  await db.query("ALTER TABLE games ADD COLUMN IF NOT EXISTS lock_tried_at timestamptz");
   const row = (
     await db.query<{ to_grade: number; to_link: number; unscored: number }>(
       `SELECT
          (SELECT count(*)::int FROM games g WHERE g.phase = 'post_launch' AND g.release_date <= $1::date - 30
-            AND NOT EXISTS (SELECT 1 FROM score_snapshots s WHERE s.game_id = g.id AND s.kind = 'lock')) AS to_grade,
+            AND NOT EXISTS (SELECT 1 FROM score_snapshots s WHERE s.game_id = g.id AND s.kind = 'lock')
+            AND (g.lock_tried_at IS NULL OR g.lock_tried_at < now() - interval '3 days')) AS to_grade,
          (SELECT count(*)::int FROM games WHERE igdb_id IS NULL AND phase NOT IN ('locked', 'cancelled')
             AND (igdb_tried_at IS NULL OR igdb_tried_at < now() - interval '30 days')) AS to_link,
          (SELECT count(*)::int FROM games g WHERE g.phase NOT IN ('locked', 'cancelled', 'post_launch')
