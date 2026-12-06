@@ -284,13 +284,12 @@ export async function getGamePage(slug: string) {
     studio_slug: string;
     studio_name: string;
     studio_location: string | null;
-    studio_indie: boolean;
     publisher_name: string | null;
     publisher_slug: string | null;
   }>(
     `SELECT g.id, g.slug, g.title, g.platforms, g.co_developers, g.genre,
             g.dev_start::text, g.release_date::text, g.release_window, g.phase,
-            s.slug AS studio_slug, s.name AS studio_name, s.location AS studio_location, s.indie AS studio_indie,
+            s.slug AS studio_slug, s.name AS studio_name, s.location AS studio_location,
             p.name AS publisher_name, p.slug AS publisher_slug
      FROM games g
      JOIN studios s ON s.id = g.studio_id
@@ -532,9 +531,8 @@ export async function getStudioPage(slug: string) {
     closed: string | null;
     owner_name: string | null;
     owner_slug: string | null;
-    indie: boolean;
   }>(
-    `SELECT s.id, s.slug, s.name, s.location, s.founded::text, s.closed::text, s.indie,
+    `SELECT s.id, s.slug, s.name, s.location, s.founded::text, s.closed::text,
             p.name AS owner_name, p.slug AS owner_slug
      FROM studios s
      LEFT JOIN publishers p ON p.id = s.current_owner_id
