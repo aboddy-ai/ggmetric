@@ -7,7 +7,7 @@ Flop-risk scores for games, based on the studio making them.
 - Scores a game’s flop risk from the studio’s signals, then shows the band: Hit, Solid, Mixed, or Flop.
 - Opens a game page and a studio page with the call, the events behind it, and the sources.
 - Keeps a home view of open games, major highlights, and decided awards.
-- Runs a gather-and-rate pass every three days while the dev server is up.
+- Runs a gather-and-rate pass daily while a backlog is clearing (games to grade, link or score), otherwise every three days (ingest/cadence.ts).
 - Starts without API keys. Missing keys stay on a local mock and do not write numbers.
 
 ## Run it
@@ -34,7 +34,7 @@ The live site runs on Cloudflare Workers (OpenNext adapter) with Postgres on Neo
 3. Add secrets: `npx wrangler secret put INGEST_SECRET` (any long random string), plus any optional API keys.
 4. Connect this repo in Cloudflare Workers & Pages (Workers Builds) with build command `npx opennextjs-cloudflare build` and deploy command `npx opennextjs-cloudflare deploy`, or run `npm run deploy` locally.
 
-`POST /api/ingest` requires `Authorization: Bearer $INGEST_SECRET` in production. The cron in `wrangler.jsonc` sends it every three days.
+`POST /api/ingest` requires `Authorization: Bearer $INGEST_SECRET` in production. The cron in `wrangler.jsonc` sends it daily with `{"scheduled": true}`; the route runs the full pass only when it is due.
 
 ## Built with
 
