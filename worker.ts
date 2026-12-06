@@ -14,7 +14,8 @@ export default {
     const request = new Request(`${origin}/api/ingest`, {
       method: "POST",
       headers: { authorization: `Bearer ${env.INGEST_SECRET ?? ""}`, "content-type": "application/json" },
-      body: "{}",
+      // Daily cron; the route decides whether today is a pass day (ingest/cadence.ts).
+      body: JSON.stringify({ scheduled: true }),
     });
     ctx.waitUntil(
       handler.fetch(request, env, ctx).then(async (response: Response) => {
