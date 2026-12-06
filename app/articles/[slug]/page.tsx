@@ -5,6 +5,7 @@ import { ArticleBlocks } from "@/components/article-blocks";
 import { ArticleCardRow } from "@/components/article-cards";
 import { GameArt } from "@/components/game-art";
 import { JsonLd } from "@/components/json-ld";
+import { ShareBar } from "@/components/share-bar";
 import { ARTICLES, getArticle } from "@/content/articles";
 import { pollCounts } from "@/lib/article-polls";
 import { articleHref, PURPOSE_LABEL, toLink } from "@/lib/articles";
@@ -80,6 +81,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
           By {article.author} · {formatLongUtc(article.published)}
           {article.updated && article.updated !== article.published ? ` · Updated ${formatLongUtc(article.updated)}` : ""}
         </p>
+        <ShareBar path={articleHref(article.slug)} title={article.title} />
       </header>
 
       {article.heroImage ? (
@@ -101,6 +103,10 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
       <ArticleBlocks blocks={article.blocks} polls={polls} games={games} />
 
       <footer className="flex flex-col gap-4 border-t border-white/10 pt-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-white/5 p-3 ring-1 ring-white/10">
+          <p className="text-sm font-semibold">Agree? Disagree? Send it to your squad.</p>
+          <ShareBar path={articleHref(article.slug)} title={article.title} />
+        </div>
         {article.tags.length ? (
           <ul className="flex flex-wrap gap-2">
             {article.tags.map((tag) => (
