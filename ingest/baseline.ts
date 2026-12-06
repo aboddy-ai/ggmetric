@@ -236,7 +236,8 @@ async function scoreGame(
   return `${risk} ${band}`;
 }
 
-export async function runBaselinePass(db: Db, input: { studios: string[] }): Promise<BaselineSummary> {
+export async function runBaselinePass(db: Db, input: { studios: string[]; limit?: number }): Promise<BaselineSummary> {
+  const cap = input.limit ?? MAX_PER_RUN;
   const summary: BaselineSummary = { ok: true, scored: [], failed: [], skipped: 0 };
   if (!process.env.ANTHROPIC_API_KEY) return { ...summary, ok: false, error: "ANTHROPIC_API_KEY unset" };
 
@@ -265,9 +266,9 @@ export async function runBaselinePass(db: Db, input: { studios: string[] }): Pro
       [input.studios],
     )
   ).rows;
-  summary.skipped = Math.max(0, games.length - MAX_PER_RUN);
+  summary.skipped = Math.max(0, games.length - cap);
 
-  for (const game of games.slice(0, MAX_PER_RUN)) {
+  for (const game of games.slice(0, cap)) {
     try {
       const scored = await scoreGame(db, game, null);
       summary.scored.push(`${game.slug}: ${scored}`);
