@@ -10,6 +10,10 @@ import { runDossierPass } from "@/ingest/dossier";
 import { refreshPlatforms } from "@/ingest/platform-refresh";
 import { applyScoreDecisions, runDeepResearch, scanResearchQueue } from "@/ingest/deep-research";
 import { ARTICLES } from "@/content/articles";
+import { measureBacklog } from "@/ingest/cadence";
+import { HOURLY_BACKLOG } from "@/ingest/caps";
+import { runLocks } from "@/ingest/lifecycle";
+import { runBaselinePass } from "@/ingest/baseline";
 import { hyperdriveUrl } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -96,7 +100,22 @@ export async function POST(request: Request) {
           const ran = await runDeepResearch(client);
           return { decisions, queuedNow: scan.queued, ran };
         })().catch((error: unknown) => ({ error: error instanceof Error ? error.message : "research failed" }));
-        return { ...saved, breakouts, dossiers, platforms, research, gamePass, psPlus, epic, xboxStore };
+        // Backlog: between full passes, keep grading and scoring in small batches every hour.
+        const backlog = await (async () => {
+          const size = await measureBacklog(client, today());
+          const out: Record<string, unknown> = { size };
+          if (size.toGrade > 0) {
+            const locks = await runLocks(client, today(), HOURLY_BACKLOG.locks);
+            out.locked = locks.locked;
+            out.lockFailed = locks.lockFailed.length;
+          }
+          if (size.unscored > 0) {
+            const all = (await client.query<{ slug: string }>("SELECT slug FROM studios")).rows.map((row) => row.slug);
+            out.scored = (await runBaselinePass(client, { studios: all, limit: HOURLY_BACKLOG.baselines })).scored;
+          }
+          return out;
+        })().catch((error: unknown) => ({ error: error instanceof Error ? error.message : "backlog batch failed" }));
+        return { ...saved, breakouts, dossiers, platforms, research, backlog, gamePass, psPlus, epic, xboxStore };
       }),
     );
   } catch (error) {
