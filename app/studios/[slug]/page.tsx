@@ -18,6 +18,7 @@ import { leadershipBars } from "@/lib/leadership-bars";
 import { isUpcomingLaunch } from "@/lib/highlights";
 import { highlightOutletAllowed } from "@/lib/outlets";
 import { getStudioPage } from "@/lib/queries";
+import { isIndieStudio } from "@/lib/indie-studios";
 import { pageMeta, siteOrigin, studioStructuredData, studioTitle } from "@/lib/search";
 
 export async function generateMetadata({
@@ -123,7 +124,7 @@ export default async function StudioPage({ params }: { params: Promise<{ slug: s
         pending={data.pending}
         lowSample={Boolean(score?.low_sample)}
         closed={studio.closed}
-        indie={studio.indie}
+        indie={isIndieStudio(studio.slug)}
       />
 
       <section>
