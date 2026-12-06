@@ -37,6 +37,7 @@ const MAX_LOCKS_PER_RUN = 3;
 const LAUNCH_CALL_LEAD_DAYS = 45;
 
 const ENSURE = [
+  `ALTER TABLE games ADD COLUMN IF NOT EXISTS lock_tried_at timestamptz`,
   `CREATE TABLE IF NOT EXISTS success_components (
      snapshot_id uuid NOT NULL REFERENCES score_snapshots (id),
      component text NOT NULL,
@@ -406,7 +407,7 @@ export function weightedSuccess(components: Partial<Record<SuccessKey, number>>)
   return { score: Math.round(score * 10) / 10, missing };
 }
 
-async function lockGames(db: Db, today: string, summary: LifecycleSummary) {
+async function lockGames(db: Db, today: string, summary: LifecycleSummary, limit = MAX_LOCKS_PER_RUN) {
   const due = (
     await db.query<{ id: string; slug: string; title: string; release_date: string; studio_id: string }>(
       `SELECT g.id, g.slug, g.title, g.release_date::text, g.studio_id FROM games g
@@ -414,7 +415,9 @@ async function lockGames(db: Db, today: string, summary: LifecycleSummary) {
          -- Back-catalog games wait two days after they're added, so the hourly Steam job can fetch their reviews first.
          AND (g.catalog_added_at IS NULL OR g.catalog_added_at < now() - interval '2 days')
          AND NOT EXISTS (SELECT 1 FROM score_snapshots s WHERE s.game_id = g.id AND s.kind = 'lock')
-       ORDER BY g.release_date LIMIT ${MAX_LOCKS_PER_RUN}`,
+         -- A game without enough evidence yet waits 3 days before another try, so it can't block the queue.
+         AND (g.lock_tried_at IS NULL OR g.lock_tried_at < now() - interval '3 days')
+       ORDER BY g.lock_tried_at NULLS FIRST, g.release_date LIMIT ${limit}`,
       [today],
     )
   ).rows;
@@ -518,6 +521,7 @@ async function lockGames(db: Db, today: string, summary: LifecycleSummary) {
         // Not enough evidence yet. Keep trying for 60 more days, then lock as not gradable.
         if (daysBetween(game.release_date, today) < LOCK_DAYS + 60) {
           summary.lockFailed.push(`${game.slug}: not enough data to grade yet`);
+          await db.query("UPDATE games SET lock_tried_at = now() WHERE id = $1", [game.id]);
           continue;
         }
       }
@@ -546,11 +550,12 @@ async function lockGames(db: Db, today: string, summary: LifecycleSummary) {
       summary.locked.push(`${game.slug}: ${graded ? `${graded.score} ${outcome}` : "ungraded"}`);
     } catch (error) {
       summary.lockFailed.push(`${game.slug}: ${error instanceof Error ? error.message : "lock failed"}`);
+      await db.query("UPDATE games SET lock_tried_at = now() WHERE id = $1", [game.id]).catch(() => undefined);
     }
   }
 }
 
-export async function runLifecycle(db: Db, today: string): Promise<LifecycleSummary> {
+export async function runLifecycle(db: Db, today: string, lockLimit = MAX_LOCKS_PER_RUN): Promise<LifecycleSummary> {
   const summary: LifecycleSummary = {
     ok: true,
     phases: [],
@@ -561,7 +566,15 @@ export async function runLifecycle(db: Db, today: string): Promise<LifecycleSumm
   for (const sql of ENSURE) await db.query(sql);
   await makeCalls(db, today, summary);
   await advancePhases(db, today, summary);
-  await lockGames(db, today, summary);
+  await lockGames(db, today, summary, lockLimit);
+  return summary;
+}
+
+/** Locks only, for the hourly backlog batches between full passes. */
+export async function runLocks(db: Db, today: string, limit: number): Promise<LifecycleSummary> {
+  const summary: LifecycleSummary = { ok: true, phases: [], launchCalls: [], locked: [], lockFailed: [] };
+  for (const sql of ENSURE) await db.query(sql);
+  await lockGames(db, today, summary, limit);
   return summary;
 }
 
