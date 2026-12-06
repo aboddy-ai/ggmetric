@@ -57,7 +57,15 @@ export function StoreLinks({
     if (gtag) gtag("event", "store_click", { store, game: title });
   };
   return (
-    <ul className={compact ? "flex flex-wrap gap-1.5" : "mt-3 flex flex-wrap gap-2"}>
+    <ul
+      className={
+        compact
+          ? "flex flex-wrap gap-1.5"
+          : buttons.length > 1
+            ? "mt-3 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap"
+            : "mt-3 flex flex-wrap gap-2"
+      }
+    >
       {buttons.map((button) => (
         <li key={button.store}>
           <a
@@ -69,16 +77,20 @@ export function StoreLinks({
             className={
               compact
                 ? `inline-flex items-center gap-1.5 rounded px-2 py-1 text-[11px] font-bold transition ${STYLE[button.store]}`
-                : `inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-bold transition ${STYLE[button.store]}`
+                : `flex h-full items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-bold transition sm:inline-flex sm:justify-start sm:px-4 ${STYLE[button.store]}`
             }
           >
             <StoreIcon store={button.store} size={compact ? "size-3.5" : "size-4"} />
-            {compact ? null : button.direct ? (released ? "Buy on " : "View on ") : "Find on "}
+            {compact ? null : (
+              <span className={buttons.length > 1 ? "hidden sm:inline" : undefined}>
+                {button.direct ? (released ? "Buy on " : "View on ") : "Find on "}
+              </span>
+            )}
             {button.label}
             {button.note && !compact ? (
               <span className="rounded bg-black/25 px-1.5 py-0.5 text-[11px] font-semibold">{button.note}</span>
             ) : null}
-            {compact ? null : <ExternalLink className="size-3.5 opacity-70" aria-hidden />}
+            {compact ? null : <ExternalLink className="size-3.5 shrink-0 opacity-70" aria-hidden />}
           </a>
         </li>
       ))}
