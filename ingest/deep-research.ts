@@ -317,7 +317,7 @@ export async function runDeepResearch(db: Db): Promise<ResearchSummary> {
       `Rules: every event and person MUST have the URL of a page you found in search that states it. No URL, leave it out. ` +
       `Dates as YYYY-MM-DD (use the 1st for month or year precision and set precision). Event type is one of: ` +
       `${[...EVENT_TYPES].join(", ")}. If an event is about one of the games on file, put its slug in "game". ` +
-      `Headlines are short and factual. Don't speculate. The JSON must be valid: escape double quotes inside strings.\n\n` +
+      `Headlines are short and factual. Don't speculate. Use "shutdown" only if THIS studio itself closed; a sister studio, office or team closing is "restructure". Prefer official sites, major outlets and Wikipedia over fan wikis. The JSON must be valid: escape double quotes inside strings.\n\n` +
       `Return only JSON: {"summary": "two sentences on the studio's story so far", "founded": "YYYY-MM-DD or null", ` +
       `"location": "City, Country or null", ` +
       (refresh ? "" : `"eras": [{"name": "...", "start": "YYYY-MM-DD", "end": "YYYY-MM-DD or null"}], `) +
@@ -353,6 +353,9 @@ export async function runDeepResearch(db: Db): Promise<ResearchSummary> {
     let events = 0;
     for (const event of (found.events ?? []).slice(0, 30)) {
       if (!event.headline || !isDate(event.date) || !EVENT_TYPES.has(event.type ?? "") || !backed(event.url)) continue;
+      // We only research open studios, so a "shutdown" here is a sister studio or office closing: a restructure,
+      // never this studio's own closure (which would mark it closed on the site).
+      if (event.type === "shutdown") event.type = "restructure";
       const dupe = await db.query(
         `SELECT 1 FROM events WHERE studio_id = $1 AND type = $2 AND date BETWEEN $3::date - 20 AND $3::date + 20 LIMIT 1`,
         [next.id, event.type, event.date],
