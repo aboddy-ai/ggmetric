@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { IndieBadge } from "@/components/indie-badge";
 import { StudioMark } from "@/components/studio-mark";
 
 const SHORT_MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -21,6 +22,7 @@ export function StudioHero({
   pending,
   lowSample,
   closed,
+  indie = false,
 }: {
   slug: string;
   name: string;
@@ -33,6 +35,7 @@ export function StudioHero({
   pending: number;
   lowSample: boolean;
   closed: string | null;
+  indie?: boolean;
 }) {
   const closedLabel = closed ? closedChip(closed) : null;
   const chips = [
@@ -46,8 +49,9 @@ export function StudioHero({
       <div className="flex flex-col justify-between gap-8 p-4 sm:p-8 lg:flex-row lg:items-end">
         <div className="min-w-0">
           <StudioMark slug={slug} name={name} presentation="title" className="h-16 w-full max-w-xl sm:h-20" />
-          {chips.length || owner ? (
+          {chips.length || owner || indie ? (
             <div className="mt-4 flex flex-wrap gap-2">
+              {indie ? <IndieBadge /> : null}
               {closedLabel ? (
                 <span className="rounded-sm bg-white/10 px-2 py-1 text-xs font-semibold text-white">{closedLabel}</span>
               ) : null}
