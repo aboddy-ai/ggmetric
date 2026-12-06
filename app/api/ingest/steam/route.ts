@@ -8,6 +8,8 @@ import { recordSteamRun } from "@/ingest/status";
 import { breakoutJobs, runBreakouts, saveChart, type ChartRow, type SteamApp } from "@/ingest/breakouts";
 import { runDossierPass } from "@/ingest/dossier";
 import { refreshPlatforms } from "@/ingest/platform-refresh";
+import { applyScoreDecisions, runDeepResearch, scanResearchQueue } from "@/ingest/deep-research";
+import { ARTICLES } from "@/content/articles";
 import { hyperdriveUrl } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -87,7 +89,14 @@ export async function POST(request: Request) {
           updated: [],
           error: error instanceof Error ? error.message : "platform refresh failed",
         }));
-        return { ...saved, breakouts, dossiers, platforms, gamePass, psPlus, epic, xboxStore };
+        // Deep research: apply Aaron's score decisions, re-rank which studios need research, then research one.
+        const research = await (async () => {
+          const decisions = await applyScoreDecisions(client);
+          const scan = await scanResearchQueue(client, today(), [...new Set(ARTICLES.flatMap((a) => a.studioSlugs))]);
+          const ran = await runDeepResearch(client);
+          return { decisions, queuedNow: scan.queued, ran };
+        })().catch((error: unknown) => ({ error: error instanceof Error ? error.message : "research failed" }));
+        return { ...saved, breakouts, dossiers, platforms, research, gamePass, psPlus, epic, xboxStore };
       }),
     );
   } catch (error) {
