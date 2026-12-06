@@ -17,6 +17,7 @@ import { runReceptionPass, type ReceptionSummary } from "./reception";
 import { runLifecycle, type LifecycleSummary } from "./lifecycle";
 import { verifyClusters, type VerifySummary } from "./verify";
 import { checkEventDates } from "./date-check";
+import { BACKLOG_CAPS, NORMAL_CAPS } from "./caps";
 import { proposeJudgment, skippedSources } from "./credentials";
 import { registerStudioNames } from "./extract";
 import { trackedStudios } from "./tracked";
@@ -43,6 +44,8 @@ export type IngestOptions = {
   until?: string;
   dryRun?: boolean;
   now?: Date;
+  /** Run at the maximum caps (a backlog is clearing; see ingest/cadence.ts). */
+  backlog?: boolean;
 };
 
 export type GuardrailBlock = {
@@ -163,6 +166,7 @@ function logSkips(lines: string[]) {
 
 export async function runIngest(options: IngestOptions = {}): Promise<IngestResult> {
   loadEnv();
+  const caps = options.backlog ? BACKLOG_CAPS : NORMAL_CAPS;
   const factNotes = factSourceNotes();
   logSkips(factNotes);
   const skipped = skippedSources();
@@ -334,6 +338,7 @@ export async function runIngest(options: IngestOptions = {}): Promise<IngestResu
           studios,
           headlines: collected.items.map((item) => item.title),
           today: window.until,
+          unlinkedLimit: caps.igdbLinks,
         });
       } catch (error) {
         result.igdb = {
@@ -361,7 +366,7 @@ export async function runIngest(options: IngestOptions = {}): Promise<IngestResu
       }
       // Starting scores for open games without one (usually games IGDB just added).
       try {
-        result.baselines = await runBaselinePass(client, { studios });
+        result.baselines = await runBaselinePass(client, { studios, limit: caps.baselines });
       } catch (error) {
         result.baselines = {
           ok: false,
@@ -384,7 +389,7 @@ export async function runIngest(options: IngestOptions = {}): Promise<IngestResu
         };
       }
       try {
-        result.opencritic = await runOpenCriticPass(client, { today: window.until });
+        result.opencritic = await runOpenCriticPass(client, { today: window.until, maxSearches: caps.ocSearches, maxFetches: caps.ocFetches });
       } catch (error) {
         result.opencritic = {
           ok: false,
@@ -413,7 +418,7 @@ export async function runIngest(options: IngestOptions = {}): Promise<IngestResu
       result.dossiers = await runDossierPass(client, window.until);
       // Phases, launch-day calls, Steam data, and 90-day locks (after OpenCritic so locks see fresh scores).
       try {
-        result.lifecycle = await runLifecycle(client, window.until);
+        result.lifecycle = await runLifecycle(client, window.until, caps.locks);
       } catch (error) {
         result.lifecycle = {
           ok: false,
