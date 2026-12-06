@@ -321,6 +321,7 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
         title={game.title}
         studioSlug={game.studio_slug}
         studioName={game.studio_name}
+        indie={game.studio_indie}
         publisher={game.publisher_name}
         publisherSlug={game.publisher_slug}
         platforms={game.platforms}
