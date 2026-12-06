@@ -24,6 +24,7 @@ import {
   Ban,
   type LucideIcon,
   Newspaper,
+  TrendingUp,
 } from "lucide-react";
 import { CiteControl } from "@/components/cite-control";
 import { GameArt } from "@/components/game-art";
@@ -47,6 +48,7 @@ const SPEC_TYPES = [
   "review",
   "patch",
   "controversy",
+  "breakout",
 ];
 
 const TYPE_LABEL: Record<string, string> = {
@@ -59,6 +61,7 @@ const TYPE_LABEL: Record<string, string> = {
   review: "Review",
   patch: "Patch",
   controversy: "Controversy",
+  breakout: "Breakout",
   founding: "Founding",
   restart: "Restart",
   shutdown: "Shutdown",
@@ -82,6 +85,7 @@ const TYPE_ICON: Record<string, LucideIcon> = {
   review: Star,
   patch: Wrench,
   controversy: Flame,
+  breakout: TrendingUp,
   founding: Flag,
   restart: RotateCcw,
   shutdown: Power,
@@ -105,6 +109,7 @@ const TYPE_CLASS: Record<string, string> = {
   review: "text-[var(--gold)]",
   patch: "text-muted-foreground",
   controversy: "text-[#5ee08a]",
+  breakout: "text-[#ffb547]",
   restart: "text-violet-200",
   shutdown: "text-flop",
   cancellation: "text-flop",
