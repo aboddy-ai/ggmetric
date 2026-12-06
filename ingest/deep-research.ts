@@ -223,7 +223,37 @@ async function askClaude(prompt: string, maxSearches: number): Promise<{ found: 
   const start = text.indexOf("{");
   const end = text.lastIndexOf("}");
   if (start < 0 || end < start) throw new Error("research returned no JSON");
-  return { found: JSON.parse(text.slice(start, end + 1)) as Found, urls };
+  const raw = text.slice(start, end + 1);
+  try {
+    return { found: JSON.parse(raw) as Found, urls };
+  } catch {
+    // A stray quote or comma in a long answer: have Claude return the same content as valid JSON (no new facts).
+    return { found: await repairJson(key, raw), urls };
+  }
+}
+
+async function repairJson(key: string, raw: string): Promise<Found> {
+  const response = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    signal: AbortSignal.timeout(120_000),
+    body: JSON.stringify({
+      model: process.env.ANTHROPIC_EXTRACTION_MODEL ?? "claude-haiku-5-5",
+      max_tokens: 8000,
+      messages: [
+        {
+          role: "user",
+          content:
+            "This is meant to be JSON but has syntax errors (unescaped quotes, trailing commas). Return the same content " +
+            "as valid JSON. Do not add, remove or change any facts, dates or URLs. Return only the JSON.\n\n" + raw,
+        },
+      ],
+    }),
+  });
+  if (!response.ok) throw new Error(`Claude JSON repair ${response.status}`);
+  const body = (await response.json()) as { content?: { type: string; text?: string }[] };
+  const text = body.content?.find((part) => part.type === "text")?.text ?? "";
+  return JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)) as Found;
 }
 
 async function sourceId(db: Db, url: string, outlet: string, title: string): Promise<string> {
@@ -287,7 +317,7 @@ export async function runDeepResearch(db: Db): Promise<ResearchSummary> {
       `Rules: every event and person MUST have the URL of a page you found in search that states it. No URL, leave it out. ` +
       `Dates as YYYY-MM-DD (use the 1st for month or year precision and set precision). Event type is one of: ` +
       `${[...EVENT_TYPES].join(", ")}. If an event is about one of the games on file, put its slug in "game". ` +
-      `Headlines are short and factual. Don't speculate.\n\n` +
+      `Headlines are short and factual. Don't speculate. The JSON must be valid: escape double quotes inside strings.\n\n` +
       `Return only JSON: {"summary": "two sentences on the studio's story so far", "founded": "YYYY-MM-DD or null", ` +
       `"location": "City, Country or null", ` +
       (refresh ? "" : `"eras": [{"name": "...", "start": "YYYY-MM-DD", "end": "YYYY-MM-DD or null"}], `) +
