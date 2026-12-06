@@ -949,7 +949,9 @@ export async function getDataHealth() {
      ORDER BY finished_at DESC
      LIMIT 1`,
   );
-  const nextRun = nextScheduledRun();
+  // The adaptive cadence (ingest/cadence.ts) records the next expected pass; fall back to the old 3-day beat.
+  const cadence = await query<{ next_run_at: string }>("SELECT next_run_at::text FROM ingest_cadence WHERE id = 1").catch(() => []);
+  const nextRun = cadence[0] ? new Date(cadence[0].next_run_at) : nextScheduledRun();
   return { ...counts, run: runs[0] ?? null, nextRunAt: nextRun.toISOString() };
 }
 
