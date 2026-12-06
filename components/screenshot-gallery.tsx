@@ -86,10 +86,10 @@ export function ScreenshotGallery({ title, shots, cover }: { title: string; shot
           <div
             key={current}
             aria-hidden
-            className="pointer-events-none absolute -inset-24 scale-150 bg-cover bg-center blur-[28px] saturate-150 transition-[background-image] duration-300"
+            className="pointer-events-none absolute -inset-24 scale-150 bg-cover bg-center blur-[24px] saturate-150 brightness-110 transition-[background-image] duration-300"
             style={{ backgroundImage: `url("${current}")` }}
           />
-          <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/70 via-black/35 to-black/75" />
+          <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/45 via-black/10 to-black/55" />
           <button type="button" aria-label="Close" tabIndex={-1} className="absolute inset-0 cursor-zoom-out" onClick={() => setOpen(null)} />
 
           <header className="relative z-10 flex items-center justify-between gap-3 px-4 py-3 sm:px-6">
