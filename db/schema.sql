@@ -24,9 +24,7 @@ CREATE TABLE studios (
   closed date,
   current_owner_id uuid REFERENCES publishers (id),
   igdb_id integer,
-  logo_url text,
-  -- Independent studio: small team, no big-publisher owner. Shown as the Indie tag.
-  indie boolean NOT NULL DEFAULT false
+  logo_url text
 );
 
 CREATE TABLE sources (
