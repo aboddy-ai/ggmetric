@@ -459,7 +459,7 @@ async function buildOne(
  * Builds one studio dossier per run for tracked studios without one (no eras on file). Hand-built case files
  * always have eras, so they are never touched.
  */
-export async function runDossierPass(db: Db, today: string): Promise<DossierSummary> {
+export async function runDossierPass(db: Db, today: string, limit = MAX_STUDIOS_PER_RUN): Promise<DossierSummary> {
   const summary: DossierSummary = { ok: true, built: [], failed: [], catalogAdded: [] };
   try {
     for (const sql of ENSURE_DOSSIER) await db.query(sql);
@@ -478,7 +478,12 @@ export async function runDossierPass(db: Db, today: string): Promise<DossierSumm
            AND (s.dossier_tried_at IS NULL OR s.dossier_tried_at < now() - interval '7 days')
            AND NOT EXISTS (SELECT 1 FROM eras e WHERE e.studio_id = s.id)
            AND EXISTS (SELECT 1 FROM games g WHERE g.studio_id = s.id AND g.phase <> 'locked')
-         ORDER BY s.added_at DESC NULLS LAST LIMIT ${MAX_STUDIOS_PER_RUN}`,
+         ORDER BY
+           -- Studios with a game people are looking at now first, then the biggest catalogs.
+           EXISTS (SELECT 1 FROM games g WHERE g.studio_id = s.id AND g.phase IN ('launch_window', 'post_launch', 'final_year')) DESC,
+           (SELECT count(*) FROM games g WHERE g.studio_id = s.id) DESC,
+           s.added_at DESC NULLS LAST
+         LIMIT ${limit}`,
       )
     ).rows;
     for (const studio of studios) {
