@@ -23,13 +23,14 @@ import {
   Wrench,
   Ban,
   type LucideIcon,
+  Newspaper,
 } from "lucide-react";
 import { CiteControl } from "@/components/cite-control";
 import { GameArt } from "@/components/game-art";
 import { StudioMark } from "@/components/studio-mark";
 import { buttonVariants } from "@/components/ui/button";
 import { HIGHLIGHT_ARTICLES } from "@/lib/article-highlight-map";
-import { articleHref } from "@/lib/articles";
+import { articleHref, PURPOSE_LABEL, type ArticlePurpose } from "@/lib/articles";
 import { citationLine } from "@/lib/citation";
 import { formatPrecision } from "@/lib/format";
 import { highlightBelongsToStudio, highlightSentence } from "@/lib/highlights";
@@ -68,6 +69,7 @@ const TYPE_LABEL: Record<string, string> = {
   engine: "Engine",
   policy: "Policy",
   restructure: "Restructure",
+  article: "Article",
 };
 
 const TYPE_ICON: Record<string, LucideIcon> = {
@@ -90,6 +92,7 @@ const TYPE_ICON: Record<string, LucideIcon> = {
   engine: Cpu,
   policy: ScrollText,
   restructure: Layers,
+  article: Newspaper,
 };
 
 const TYPE_CLASS: Record<string, string> = {
@@ -107,6 +110,7 @@ const TYPE_CLASS: Record<string, string> = {
   cancellation: "text-flop",
   revival: "text-hit",
   baseline: "text-muted-foreground",
+  article: "text-[#5ee08a]",
 };
 
 export type HighlightRow = {
@@ -127,6 +131,8 @@ export type HighlightRow = {
   /** True when the linked game's stored phase is cancelled. */
   game_cancelled?: boolean;
   sources: SourceView[];
+  /** Set on article rows mixed into the feed (type "article"). */
+  article?: { slug: string; purpose: ArticlePurpose; author: string };
 };
 
 export type HighlightContext = {
@@ -135,7 +141,15 @@ export type HighlightContext = {
 };
 
 function labelFor(type: string) {
+  if (type.startsWith("article:")) {
+    const purpose = type.slice("article:".length) as ArticlePurpose;
+    return `Article: ${PURPOSE_LABEL[purpose] ?? purpose}`;
+  }
   return TYPE_LABEL[type] ?? type.replaceAll("_", " ");
+}
+
+function rowLabel(row: HighlightRow) {
+  return row.article ? `Article · ${PURPOSE_LABEL[row.article.purpose]}` : labelFor(row.type);
 }
 
 function impactText(impact: number) {
@@ -186,7 +200,8 @@ export function HighlightBoard({
   const visible = showFilters ? rows.filter((row) => highlightBelongsToStudio(row, studio)) : rows;
   const shown = preview != null && !expanded ? visible.slice(0, preview) : visible;
   const hidden = visible.length - shown.length;
-  const typeOptions = [...new Set([...SPEC_TYPES, ...types])];
+  const typeOptions = [...new Set([...SPEC_TYPES, ...types.filter((type) => !type.startsWith("article"))])];
+  const articleTypes = types.filter((type) => type.startsWith("article"));
   const groups: { label: string; rows: HighlightRow[] }[] = [];
   for (const row of shown) {
     const label = formatPrecision(row.date, row.date_precision);
@@ -217,9 +232,18 @@ export function HighlightBoard({
       >
         <Filter label="Type" name="type" value={filters.type}>
           <option value="all">All types</option>
-          {typeOptions.map((type) => (
-            <option key={type} value={type}>{labelFor(type)}</option>
-          ))}
+          {articleTypes.length ? (
+            <optgroup label="Articles">
+              {articleTypes.map((type) => (
+                <option key={type} value={type}>{type === "article" ? "All articles" : labelFor(type)}</option>
+              ))}
+            </optgroup>
+          ) : null}
+          <optgroup label="Events">
+            {typeOptions.map((type) => (
+              <option key={type} value={type}>{labelFor(type)}</option>
+            ))}
+          </optgroup>
         </Filter>
         <Filter label="Game" name="game" value={filters.game}>
           <option value="all">All games</option>
@@ -326,12 +350,23 @@ function FeedItem({
   const studio = studioOf(row);
   const showGame = Boolean(row.game_slug && row.game_slug !== context?.hideGameSlug);
   const showStudio = Boolean(studio.slug && studio.slug !== context?.hideStudioSlug);
-  const href = row.game_slug ? `/games/${row.game_slug}` : studio.slug ? `/studios/${studio.slug}` : null;
-  const citePath = row.game_slug ? `/games/${row.game_slug}#e-${row.id}` : `/highlights#e-${row.id}`;
+  const isArticle = Boolean(row.article);
+  const href = row.article
+    ? articleHref(row.article.slug)
+    : row.game_slug
+      ? `/games/${row.game_slug}`
+      : studio.slug
+        ? `/studios/${studio.slug}`
+        : null;
+  const citePath = row.article
+    ? articleHref(row.article.slug)
+    : row.game_slug
+      ? `/games/${row.game_slug}#e-${row.id}`
+      : `/highlights#e-${row.id}`;
   const citeWhen = row.date ? formatPrecision(row.date, row.date_precision) : "date not set";
   const sentence = highlightSentence(row.headline, row.summary);
-  const article = HIGHLIGHT_ARTICLES[row.id];
-  const showBody = showSummary && sentence.length > 0 && sentence !== row.headline.trim();
+  const article = isArticle ? undefined : HIGHLIGHT_ARTICLES[row.id];
+  const showBody = (showSummary || isArticle) && sentence.length > 0 && sentence !== row.headline.trim();
   const headline = href ? (
     <Link href={href} className="font-semibold hover:text-[#5ee08a]">{row.headline}</Link>
   ) : (
@@ -340,9 +375,9 @@ function FeedItem({
 
   return (
     <article id={`e-${row.id}`} className="flex gap-3 border-b border-white/10 py-3">
-      <span className={`mt-0.5 grid size-9 shrink-0 place-items-center rounded-full bg-white/5 ${tone}`} title={labelFor(row.type)}>
+      <span className={`mt-0.5 grid size-9 shrink-0 place-items-center rounded-full ${isArticle ? "bg-[#5ee08a]/15" : "bg-white/5"} ${tone}`} title={rowLabel(row)}>
         <Icon className="size-4" aria-hidden />
-        <span className="sr-only">{labelFor(row.type)}</span>
+        <span className="sr-only">{rowLabel(row)}</span>
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-3">
@@ -355,7 +390,8 @@ function FeedItem({
         </div>
         <p className="mt-1 flex flex-wrap items-center gap-x-2 text-[11px] font-semibold tracking-wide uppercase">
           <span className="text-white/45">{row.date ? formatPrecision(row.date, row.date_precision) : "Date not set"}</span>
-          <span className={tone}>{labelFor(row.type)}</span>
+          <span className={tone}>{rowLabel(row)}</span>
+          {row.article ? <span className="text-white/45">By {row.article.author}</span> : null}
         </p>
         {showGame || showStudio ? (
           <div className="mt-2 flex flex-wrap items-center gap-3">
@@ -379,6 +415,11 @@ function FeedItem({
         ) : null}
         {showBody ? (
           <p className="mt-2 max-w-3xl text-sm leading-relaxed text-white/70">{sentence}</p>
+        ) : null}
+        {isArticle && href ? (
+          <Link href={href} className="mt-1 inline-block text-xs font-bold text-[#5ee08a] hover:underline">
+            Read the Article →
+          </Link>
         ) : null}
         {article ? (
           <Link href={articleHref(article.slug)} className="mt-1 inline-block text-xs font-bold text-[#5ee08a] hover:underline">
