@@ -24,7 +24,7 @@ type Db = {
 export const GATE = {
   threshold: 40,
   refreshDays: 90,
-  weights: { activeGame: 25, busy: 20, highImpact: 30, breakout: 40, legacy: 20, article: 20 },
+  weights: { activeGame: 25, busy: 20, highImpact: 30, breakout: 40, legacy: 20, article: 20, thinPage: 25, upcoming: 20 },
 } as const;
 
 export type PriorityFacts = {
@@ -35,6 +35,10 @@ export type PriorityFacts = {
   gameCount: number;
   foundedYear: number | null;
   inArticle: boolean;
+  /** Page has no founding date and no events: the dossier didn't fill it, so the studio would never look "big". */
+  thinPage?: boolean;
+  /** Has an announced or in-development game that the site already predicts. */
+  upcomingScored?: boolean;
 };
 
 export function researchPriority(facts: PriorityFacts): { score: number; reasons: string[] } {
@@ -51,6 +55,8 @@ export function researchPriority(facts: PriorityFacts): { score: number; reasons
   if (facts.breakout) hit(w.breakout, "breakout hit");
   if (facts.gameCount >= 5 || (facts.foundedYear !== null && facts.foundedYear < 2005)) hit(w.legacy, "long history");
   if (facts.inArticle) hit(w.article, "covered in an article");
+  if (facts.thinPage) hit(w.thinPage, "studio page is empty");
+  if (facts.upcomingScored) hit(w.upcoming, "upcoming game the site predicts");
   return { score, reasons };
 }
 
@@ -67,6 +73,9 @@ export function refreshDue(input: {
 }
 
 export const ENSURE_RESEARCH = [
+  // When an event was added (not when it happened). Existing rows stay NULL so the backfill doesn't look like news.
+  `ALTER TABLE events ADD COLUMN IF NOT EXISTS created_at timestamptz`,
+  `ALTER TABLE events ALTER COLUMN created_at SET DEFAULT now()`,
   `CREATE TABLE IF NOT EXISTS studio_research (
      studio_id uuid PRIMARY KEY REFERENCES studios (id),
      priority integer NOT NULL DEFAULT 0,
@@ -130,7 +139,10 @@ export async function scanResearchQueue(db: Db, today: string, articleStudios: s
       high90: boolean;
       breakout: boolean;
       games: number;
+      thin: boolean;
+      upcoming: boolean;
       status: string | null;
+      mode: string | null;
       last_researched_at: string | null;
       news_since: number;
     }>(
@@ -140,9 +152,15 @@ export async function scanResearchQueue(db: Db, today: string, articleStudios: s
          EXISTS (SELECT 1 FROM events e WHERE e.studio_id = s.id AND e.date >= $1::date - 90 AND e.type = ANY($2::text[])) AS high90,
          EXISTS (SELECT 1 FROM events e WHERE e.studio_id = s.id AND e.type = 'breakout') AS breakout,
          (SELECT count(*)::int FROM games g WHERE g.studio_id = s.id) AS games,
-         r.status, r.last_researched_at::text,
+         (s.founded IS NULL AND NOT EXISTS (SELECT 1 FROM events e WHERE e.studio_id = s.id AND e.type <> 'baseline')) AS thin,
+         EXISTS (SELECT 1 FROM games g WHERE g.studio_id = s.id AND g.phase IN ('announced','in_development')
+                   AND EXISTS (SELECT 1 FROM score_snapshots snap WHERE snap.game_id = g.id)) AS upcoming,
+         r.status, r.mode, r.last_researched_at::text,
+         -- News = an event ADDED since the last research (research's own inserts land before last_researched_at is
+         -- stamped), and not a future-dated one like an announced launch date, which would re-queue forever.
          (SELECT count(*)::int FROM events e WHERE e.studio_id = s.id AND r.last_researched_at IS NOT NULL
-            AND e.date >= r.last_researched_at::date AND (e.type = ANY($2::text[]) OR e.type IN ('launch','departure'))) AS news_since
+            AND e.created_at > r.last_researched_at AND (e.date IS NULL OR e.date <= $1::date)
+            AND (e.type = ANY($2::text[]) OR e.type IN ('launch','departure'))) AS news_since
        FROM studios s LEFT JOIN studio_research r ON r.studio_id = s.id
        WHERE s.closed IS NULL`,
       [today, HIGH_IMPACT],
@@ -158,8 +176,18 @@ export async function scanResearchQueue(db: Db, today: string, articleStudios: s
       gameCount: row.games,
       foundedYear: row.founded ? Number(row.founded.slice(0, 4)) : null,
       inArticle: articleStudios.includes(row.slug),
+      thinPage: row.thin,
+      upcomingScored: row.upcoming,
     });
     let mode: "full" | "refresh" | null = null;
+    const due = (r: typeof row) =>
+      Boolean(r.last_researched_at) &&
+      refreshDue({ lastResearched: r.last_researched_at!, today, activeGame: r.active, newsSince: r.news_since });
+    // A refresh queued by the old future-date rule that isn't really due: take it back out of the queue.
+    if (row.status === "queued" && row.mode === "refresh" && !due(row)) {
+      await db.query("UPDATE studio_research SET status = 'done', priority = $2, reasons = $3 WHERE studio_id = $1", [row.id, score, reasons]);
+      continue;
+    }
     if (row.status !== "queued" && row.status !== "running") {
       if (!row.last_researched_at && score >= GATE.threshold) mode = "full";
       else if (
@@ -209,6 +237,26 @@ const EVENT_TYPES = new Set([
   "founding", "acquisition", "departure", "layoffs", "rename", "restructure", "shutdown", "launch", "controversy",
   "cancellation", "delay", "reveal", "revival", "engine", "policy",
 ]);
+/**
+ * One spelling per page, so a cited link matches the search hit it came from: no scheme, www or mobile prefix,
+ * fragment, tracking parameters or trailing slash; lowercase host.
+ */
+export function normUrl(raw: string): string {
+  try {
+    const url = new URL(raw.trim());
+    const host = url.hostname.toLowerCase().replace(/^www\./, "").replace(/^m\./, "").replace(/\.m\.wikipedia\.org$/, ".wikipedia.org");
+    for (const key of [...url.searchParams.keys()]) {
+      if (/^(utm_|fbclid$|gclid$|ref$|ref_src$|mc_)/i.test(key)) url.searchParams.delete(key);
+    }
+    const query = url.searchParams.toString();
+    let path = decodeURIComponent(url.pathname).replace(/\/+$/, "");
+    if (host.endsWith("wikipedia.org")) path = path.replace(/ /g, "_");
+    return `${host}${path}${query ? `?${query}` : ""}`;
+  } catch {
+    return raw.trim().replace(/\/+$/, "");
+  }
+}
+
 const isDate = (value: unknown): value is string => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
 
 async function askClaude(prompt: string, maxSearches: number): Promise<{ found: Found; urls: Set<string> }> {
@@ -362,8 +410,8 @@ export async function runDeepResearch(db: Db): Promise<ResearchSummary> {
       `On file now: founded ${next.founded ?? "unknown"}, location ${next.location ?? "unknown"}, owner ${next.owner ?? "independent/unknown"}. ` +
       `Only list a correction if a source clearly contradicts what's on file.`;
     const { found, urls } = await askClaude(prompt, refresh ? 6 : 15);
-    const backed = (url: unknown): url is string =>
-      typeof url === "string" && [...urls].some((hit) => hit === url || hit.replace(/\/$/, "") === url.replace(/\/$/, ""));
+    const seen = new Set([...urls].map(normUrl));
+    const backed = (url: unknown): url is string => typeof url === "string" && seen.has(normUrl(url));
 
     await db.query(
       "UPDATE studios SET founded = COALESCE(founded, $2::date), location = COALESCE(location, $3) WHERE id = $1",

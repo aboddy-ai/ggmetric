@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { GATE, refreshDue, researchPriority } from "./deep-research";
+import { GATE, normUrl, refreshDue, researchPriority } from "./deep-research";
 
 const quiet = { activeGame: false, events30: 0, highImpact90: false, breakout: false, gameCount: 1, foundedYear: 2019, inArticle: false };
 
@@ -23,4 +23,20 @@ test("refresh on news, or after 90 days only while active", () => {
   assert.equal(refreshDue({ lastResearched: "2026-08-01T00:00:00Z", today: "2026-12-06", activeGame: true, newsSince: 0 }), true);
   assert.equal(refreshDue({ lastResearched: "2026-08-01T00:00:00Z", today: "2026-12-06", activeGame: false, newsSince: 0 }), false);
   assert.equal(refreshDue({ lastResearched: "2026-11-01T00:00:00Z", today: "2026-12-06", activeGame: true, newsSince: 0 }), false);
+});
+
+test("an empty page with an upcoming predicted game crosses it (CD Projekt Red)", () => {
+  const { score, reasons } = researchPriority({ ...quiet, gameCount: 2, foundedYear: null, thinPage: true, upcomingScored: true });
+  assert.ok(score >= GATE.threshold);
+  assert.ok(reasons.includes("studio page is empty"));
+});
+
+test("an empty page alone does not", () => {
+  assert.ok(researchPriority({ ...quiet, foundedYear: null, thinPage: true }).score < GATE.threshold);
+});
+
+test("cited links match their search hits despite spelling", () => {
+  assert.equal(normUrl("https://en.m.wikipedia.org/wiki/CD Projekt Red/"), normUrl("http://en.wikipedia.org/wiki/CD_Projekt_Red"));
+  assert.equal(normUrl("https://www.vgc.com/news/x?utm_source=tw#top"), normUrl("https://vgc.com/news/x"));
+  assert.notEqual(normUrl("https://vgc.com/news/x"), normUrl("https://vgc.com/news/y"));
 });
