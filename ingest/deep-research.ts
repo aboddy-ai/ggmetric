@@ -1,5 +1,6 @@
 import type { QueryResult, QueryResultRow } from "pg";
 import { APPROVED_SCORE_REVIEWS, REJECTED_SCORE_REVIEWS } from "@/content/score-reviews";
+import { APPROVED_FACT_REVIEWS, REJECTED_FACT_REVIEWS } from "@/content/fact-reviews";
 import { draftGameScore, insertScoreSnapshot, type GameRow } from "./baseline";
 import { slugify } from "./text";
 
@@ -94,6 +95,20 @@ export const ENSURE_RESEARCH = [
      status text NOT NULL DEFAULT 'pending',
      decided_at timestamptz
    )`,
+  `CREATE TABLE IF NOT EXISTS fact_reviews (
+     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+     studio_id uuid NOT NULL REFERENCES studios (id),
+     created_at timestamptz NOT NULL DEFAULT now(),
+     kind text NOT NULL,
+     field text,
+     current_value text,
+     proposed_value text NOT NULL,
+     effective_date date,
+     url text NOT NULL,
+     summary text,
+     status text NOT NULL DEFAULT 'pending',
+     decided_at timestamptz
+   )`,
 ];
 
 async function ensure(db: Db) {
@@ -183,6 +198,11 @@ type Found = {
     outlet?: string;
   }[];
   people?: { name: string; title: string; start?: string | null; end?: string | null; url?: string }[];
+  owner?: { name: string; since?: string | null; url?: string } | null;
+  departures?: { name: string; title?: string; end?: string | null; url?: string }[];
+  new_era?: { name: string; start?: string | null; url?: string } | null;
+  closure?: { closed: boolean; date?: string | null; url?: string } | null;
+  corrections?: { field: "founded" | "location"; correct: string; url?: string; why?: string }[];
 };
 
 const EVENT_TYPES = new Set([
@@ -279,10 +299,20 @@ export type ResearchSummary = { studio?: string; mode?: string; added?: string; 
 export async function runDeepResearch(db: Db): Promise<ResearchSummary> {
   await ensure(db);
   const next = (
-    await db.query<{ id: string; slug: string; name: string; mode: string; last_researched_at: string | null; has_eras: boolean }>(
-      `SELECT s.id, s.slug, s.name, r.mode, r.last_researched_at::text,
+    await db.query<{
+      id: string;
+      slug: string;
+      name: string;
+      mode: string;
+      last_researched_at: string | null;
+      has_eras: boolean;
+      founded: string | null;
+      location: string | null;
+      owner: string | null;
+    }>(
+      `SELECT s.id, s.slug, s.name, r.mode, r.last_researched_at::text, s.founded::text, s.location, p.name AS owner,
               EXISTS (SELECT 1 FROM eras e WHERE e.studio_id = s.id) AS has_eras
-       FROM studio_research r JOIN studios s ON s.id = r.studio_id
+       FROM studio_research r JOIN studios s ON s.id = r.studio_id LEFT JOIN publishers p ON p.id = s.current_owner_id
        WHERE r.status = 'queued' AND (r.last_attempt_at IS NULL OR r.last_attempt_at < now() - interval '1 day')
        ORDER BY (r.mode = 'full') DESC, r.priority DESC, r.queued_at LIMIT 1`,
     )
@@ -323,7 +353,14 @@ export async function runDeepResearch(db: Db): Promise<ResearchSummary> {
       (refresh ? "" : `"eras": [{"name": "...", "start": "YYYY-MM-DD", "end": "YYYY-MM-DD or null"}], `) +
       `"events": [{"date": "...", "precision": "day|month|year", "type": "...", "headline": "...", "summary": "...", ` +
       `"game": "slug or null", "url": "...", "outlet": "..."}], ` +
-      `"people": [{"name": "...", "title": "...", "start": "YYYY-MM-DD or null", "end": "YYYY-MM-DD or null", "url": "..."}]}`;
+      `"people": [{"name": "...", "title": "...", "start": "YYYY-MM-DD or null", "end": "YYYY-MM-DD or null", "url": "..."}], ` +
+      `"owner": {"name": "the company that directly owns this studio now (immediate parent), or null if independent", "since": "YYYY-MM-DD or null", "url": "..."}, ` +
+      `"departures": [{"name": "a leader who LEFT", "title": "...", "end": "YYYY-MM-DD", "url": "..."}], ` +
+      (refresh ? `"new_era": {"name": "only if a major change started a new period (new owner, mass layoffs, new leadership)", "start": "YYYY-MM-DD", "url": "..."} or null, ` : "") +
+      `"closure": {"closed": true only if THIS studio itself has shut down, "date": "YYYY-MM-DD", "url": "..."} or null, ` +
+      `"corrections": [{"field": "founded" or "location", "correct": "...", "url": "...", "why": "..."}]}\n` +
+      `On file now: founded ${next.founded ?? "unknown"}, location ${next.location ?? "unknown"}, owner ${next.owner ?? "independent/unknown"}. ` +
+      `Only list a correction if a source clearly contradicts what's on file.`;
     const { found, urls } = await askClaude(prompt, refresh ? 6 : 15);
     const backed = (url: unknown): url is string =>
       typeof url === "string" && [...urls].some((hit) => hit === url || hit.replace(/\/$/, "") === url.replace(/\/$/, ""));
@@ -396,8 +433,9 @@ export async function runDeepResearch(db: Db): Promise<ResearchSummary> {
       people += 1;
     }
 
+    const updates = await applyUpdates(db, next, found, backed);
     const reviews = await proposeScores(db, next.id);
-    const added = `${eras} eras, ${events} events, ${people} people`;
+    const added = `${eras} eras, ${events} events, ${people} people${updates.length ? `; ${updates.join(", ")}` : ""}`;
     await db.query(
       `UPDATE studio_research SET status = 'done', last_researched_at = now(), research_count = research_count + 1,
          last_summary = $2, last_error = NULL WHERE studio_id = $1`,
@@ -484,4 +522,168 @@ export async function applyScoreDecisions(db: Db): Promise<{ applied: string[]; 
     applied.push(`${row.slug}: ${row.proposed_risk} ${row.proposed_band}`);
   }
   return { applied, rejected: REJECTED_SCORE_REVIEWS.length };
+}
+
+
+async function pendingFact(
+  db: Db,
+  done: string[],
+  studioId: string,
+  kind: string,
+  field: string | null,
+  current: string | null,
+  proposed: string,
+  date: string | null,
+  url: string,
+  why: string,
+): Promise<void> {
+  const dupe = await db.query(
+    "SELECT 1 FROM fact_reviews WHERE studio_id = $1 AND kind = $2 AND coalesce(field,'') = coalesce($3,'') AND proposed_value = $4 AND status IN ('pending','rejected')",
+    [studioId, kind, field, proposed],
+  );
+  if (dupe.rows.length) return;
+  await db.query(
+    `INSERT INTO fact_reviews (studio_id, kind, field, current_value, proposed_value, effective_date, url, summary)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+    [studioId, kind, field, current, proposed, date, url, why.slice(0, 400)],
+  );
+  done.push(`${kind}${field ? ` (${field})` : ""} held for review`);
+}
+
+async function publisherId(db: Db, name: string): Promise<string> {
+  const slug = slugify(name);
+  const found = await db.query<{ id: string }>("SELECT id FROM publishers WHERE slug = $1 OR lower(name) = lower($2) LIMIT 1", [slug, name]);
+  if (found.rows[0]) return found.rows[0].id;
+  return (await db.query<{ id: string }>("INSERT INTO publishers (slug, name) VALUES ($1, $2) RETURNING id", [slug, name])).rows[0].id;
+}
+
+/**
+ * Updates what's already on file. Applied on its own: a new owner, leaders who left, a new era. Held for Aaron:
+ * a closure, or a correction to a fact already on file.
+ */
+async function applyUpdates(
+  db: Db,
+  studio: { id: string; founded: string | null; location: string | null; owner: string | null },
+  found: Found,
+  backed: (url: unknown) => url is string,
+): Promise<string[]> {
+  const done: string[] = [];
+
+  // Owner: move ownership when a cited source names a different parent company.
+  const owner = found.owner;
+  // Applied on its own only when nothing is on file or the research cites the acquisition itself; any other
+  // disagreement (parent vs. label, for example) goes to Aaron as a correction.
+  const acquired = (found.events ?? []).some(
+    (event) => event.type === "acquisition" && owner?.name && (event.headline ?? "").toLowerCase().includes(owner.name.toLowerCase().split(" ")[0]),
+  );
+  if (owner?.name && backed(owner.url) && studio.owner && slugify(owner.name) !== slugify(studio.owner) && !acquired) {
+    await pendingFact(db, done, studio.id, "correction", "owner", studio.owner, owner.name, isDate(owner.since) ? owner.since : null, owner.url, "A source names a different owner than the one on file.");
+  } else if (owner?.name && backed(owner.url) && (!studio.owner || slugify(owner.name) !== slugify(studio.owner))) {
+    const pub = await publisherId(db, owner.name);
+    const src = await sourceId(db, owner.url, "", `${owner.name} owns the studio`);
+    const since = isDate(owner.since) ? owner.since : null;
+    await db.query("UPDATE studio_ownership SET end_date = COALESCE(end_date, $2::date, CURRENT_DATE) WHERE studio_id = $1 AND end_date IS NULL AND publisher_id <> $3", [
+      studio.id,
+      since,
+      pub,
+    ]);
+    const has = await db.query("SELECT 1 FROM studio_ownership WHERE studio_id = $1 AND publisher_id = $2 AND end_date IS NULL", [studio.id, pub]);
+    if (!has.rows.length) {
+      await db.query("INSERT INTO studio_ownership (studio_id, publisher_id, start_date, source_id) VALUES ($1, $2, $3, $4)", [studio.id, pub, since, src]);
+    }
+    await db.query("UPDATE studios SET current_owner_id = $2 WHERE id = $1", [studio.id, pub]);
+    done.push(`owner now ${owner.name}`);
+  }
+
+  // Leaders who left: close their open role here.
+  let closed = 0;
+  for (const person of (found.departures ?? []).slice(0, 10)) {
+    if (!person.name || !backed(person.url)) continue;
+    const res = await db.query(
+      `UPDATE roles r SET end_date = COALESCE($3::date, CURRENT_DATE)
+       FROM people p WHERE p.id = r.person_id AND r.studio_id = $1 AND p.slug = $2 AND r.end_date IS NULL`,
+      [studio.id, slugify(person.name), isDate(person.end) ? person.end : null],
+    );
+    closed += res.rowCount ?? 0;
+  }
+  if (closed) done.push(`${closed} departures closed out`);
+
+  // New era: end the current one and open the next.
+  const era = found.new_era;
+  if (era?.name && isDate(era.start) && backed(era.url)) {
+    const same = await db.query("SELECT 1 FROM eras WHERE studio_id = $1 AND (lower(name) = lower($2) OR start_date = $3)", [studio.id, era.name, era.start]);
+    if (!same.rows.length) {
+      await db.query("UPDATE eras SET end_date = $2 WHERE studio_id = $1 AND end_date IS NULL AND start_date < $2", [studio.id, era.start]);
+      await db.query("INSERT INTO eras (studio_id, name, start_date) VALUES ($1, $2, $3)", [studio.id, era.name.slice(0, 80), era.start]);
+      done.push(`new era "${era.name}"`);
+    }
+  }
+
+  // Held for Aaron: closure and corrections.
+  const pending = (kind: string, field: string | null, current: string | null, proposed: string, date: string | null, url: string, why: string) =>
+    pendingFact(db, done, studio.id, kind, field, current, proposed, date, url, why);
+  const closure = found.closure;
+  if (closure?.closed && backed(closure.url)) {
+    await pending("closure", null, "open", "closed", isDate(closure.date) ? closure.date : null, closure.url, "Research says the studio has shut down.");
+  }
+  for (const fix of (found.corrections ?? []).slice(0, 3)) {
+    if (!fix.correct || !backed(fix.url) || !["founded", "location"].includes(fix.field)) continue;
+    if (fix.field === "founded" && !isDate(fix.correct)) continue;
+    const current = fix.field === "founded" ? studio.founded : studio.location;
+    if (current && current.trim().toLowerCase() === fix.correct.trim().toLowerCase()) continue;
+    await pending("correction", fix.field, current, fix.correct, null, fix.url, fix.why ?? "A source contradicts what's on file.");
+  }
+  return done;
+}
+
+/** Apply or drop fact reviews Aaron decided in content/fact-reviews.ts. */
+export async function applyFactDecisions(db: Db): Promise<{ applied: string[] }> {
+  await ensure(db);
+  if (REJECTED_FACT_REVIEWS.length) {
+    await db.query("UPDATE fact_reviews SET status = 'rejected', decided_at = now() WHERE status = 'pending' AND id::text = ANY($1)", [
+      REJECTED_FACT_REVIEWS,
+    ]);
+  }
+  const applied: string[] = [];
+  if (!APPROVED_FACT_REVIEWS.length) return { applied };
+  const rows = (
+    await db.query<{ id: string; studio_id: string; slug: string; kind: string; field: string | null; proposed_value: string; effective_date: string | null; url: string }>(
+      `SELECT f.id, f.studio_id, s.slug, f.kind, f.field, f.proposed_value, f.effective_date::text, f.url
+       FROM fact_reviews f JOIN studios s ON s.id = f.studio_id WHERE f.status = 'pending' AND f.id::text = ANY($1)`,
+      [APPROVED_FACT_REVIEWS],
+    )
+  ).rows;
+  for (const row of rows) {
+    if (row.kind === "closure") {
+      const date = row.effective_date ?? new Date().toISOString().slice(0, 10);
+      await db.query("UPDATE studios SET closed = $2 WHERE id = $1 AND closed IS NULL", [row.studio_id, date]);
+      const made = await db.query<{ id: string }>(
+        `INSERT INTO events (type, studio_id, date, date_precision, headline, status, confidence)
+         VALUES ('shutdown', $1, $2, 'day', 'Studio closed', 'confirmed', 0.9) RETURNING id`,
+        [row.studio_id, date],
+      );
+      const src = await sourceId(db, row.url, "", "Studio closed");
+      await db.query("INSERT INTO event_sources (event_id, source_id) VALUES ($1, $2) ON CONFLICT DO NOTHING", [made.rows[0].id, src]);
+    } else if (row.kind === "correction" && row.field === "founded") {
+      await db.query("UPDATE studios SET founded = $2 WHERE id = $1", [row.studio_id, row.proposed_value]);
+    } else if (row.kind === "correction" && row.field === "owner") {
+      const pub = await publisherId(db, row.proposed_value);
+      await db.query("UPDATE studio_ownership SET end_date = COALESCE(end_date, CURRENT_DATE) WHERE studio_id = $1 AND end_date IS NULL AND publisher_id <> $2", [row.studio_id, pub]);
+      const has = await db.query("SELECT 1 FROM studio_ownership WHERE studio_id = $1 AND publisher_id = $2 AND end_date IS NULL", [row.studio_id, pub]);
+      if (!has.rows.length) {
+        await db.query("INSERT INTO studio_ownership (studio_id, publisher_id, start_date, source_id) VALUES ($1, $2, $3, $4)", [
+          row.studio_id,
+          pub,
+          row.effective_date,
+          await sourceId(db, row.url, "", `${row.proposed_value} owns the studio`),
+        ]);
+      }
+      await db.query("UPDATE studios SET current_owner_id = $2 WHERE id = $1", [row.studio_id, pub]);
+    } else if (row.kind === "correction" && row.field === "location") {
+      await db.query("UPDATE studios SET location = $2 WHERE id = $1", [row.studio_id, row.proposed_value]);
+    }
+    await db.query("UPDATE fact_reviews SET status = 'approved', decided_at = now() WHERE id = $1", [row.id]);
+    applied.push(`${row.slug}: ${row.kind}${row.field ? ` ${row.field}` : ""} → ${row.proposed_value}`);
+  }
+  return { applied };
 }
