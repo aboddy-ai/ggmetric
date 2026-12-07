@@ -28,7 +28,7 @@ test("refresh on news, or after 90 days only while active", () => {
 test("an empty page with an upcoming predicted game crosses it (CD Projekt Red)", () => {
   const { score, reasons } = researchPriority({ ...quiet, gameCount: 2, foundedYear: null, thinPage: true, upcomingScored: true });
   assert.ok(score >= GATE.threshold);
-  assert.ok(reasons.includes("studio page is empty"));
+  assert.ok(reasons.includes("empty page, upcoming game the site predicts"));
 });
 
 test("an empty page alone does not", () => {
@@ -39,4 +39,12 @@ test("cited links match their search hits despite spelling", () => {
   assert.equal(normUrl("https://en.m.wikipedia.org/wiki/CD Projekt Red/"), normUrl("http://en.wikipedia.org/wiki/CD_Projekt_Red"));
   assert.equal(normUrl("https://www.vgc.com/news/x?utm_source=tw#top"), normUrl("https://vgc.com/news/x"));
   assert.notEqual(normUrl("https://vgc.com/news/x"), normUrl("https://vgc.com/news/y"));
+});
+
+test("an empty page next to a game that's out stays below the bar (catalog indies)", () => {
+  assert.ok(researchPriority({ ...quiet, activeGame: true, foundedYear: null, thinPage: true }).score < GATE.threshold);
+});
+
+test("an upcoming game on a filled-in page adds nothing by itself", () => {
+  assert.equal(researchPriority({ ...quiet, upcomingScored: true }).score, 0);
 });

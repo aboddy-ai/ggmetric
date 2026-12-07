@@ -24,7 +24,7 @@ type Db = {
 export const GATE = {
   threshold: 40,
   refreshDays: 90,
-  weights: { activeGame: 25, busy: 20, highImpact: 30, breakout: 40, legacy: 20, article: 20, thinPage: 25, upcoming: 20 },
+  weights: { activeGame: 25, busy: 20, highImpact: 30, breakout: 40, legacy: 20, article: 20, emptyUpcoming: 45 },
 } as const;
 
 export type PriorityFacts = {
@@ -55,8 +55,9 @@ export function researchPriority(facts: PriorityFacts): { score: number; reasons
   if (facts.breakout) hit(w.breakout, "breakout hit");
   if (facts.gameCount >= 5 || (facts.foundedYear !== null && facts.foundedYear < 2005)) hit(w.legacy, "long history");
   if (facts.inArticle) hit(w.article, "covered in an article");
-  if (facts.thinPage) hit(w.thinPage, "studio page is empty");
-  if (facts.upcomingScored) hit(w.upcoming, "upcoming game the site predicts");
+  // Only the pair counts: an empty page next to a small catalog release isn't a reason, and an upcoming game on a
+  // page that's already filled in is covered by the other rules.
+  if (facts.thinPage && facts.upcomingScored) hit(w.emptyUpcoming, "empty page, upcoming game the site predicts");
   return { score, reasons };
 }
 
@@ -186,6 +187,11 @@ export async function scanResearchQueue(db: Db, today: string, articleStudios: s
     // A refresh queued by the old future-date rule that isn't really due: take it back out of the queue.
     if (row.status === "queued" && row.mode === "refresh" && !due(row)) {
       await db.query("UPDATE studio_research SET status = 'done', priority = $2, reasons = $3 WHERE studio_id = $1", [row.id, score, reasons]);
+      continue;
+    }
+    // Never researched and no longer over the bar (the rules changed): take it back out.
+    if (row.status === "queued" && row.mode === "full" && !row.last_researched_at && score < GATE.threshold) {
+      await db.query("UPDATE studio_research SET status = 'idle', mode = NULL, queued_at = NULL, priority = $2, reasons = $3 WHERE studio_id = $1", [row.id, score, reasons]);
       continue;
     }
     if (row.status !== "queued" && row.status !== "running") {
