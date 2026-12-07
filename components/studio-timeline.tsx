@@ -104,14 +104,16 @@ export function StudioTimeline({
     ...headcount.map((row) => headcountWhen(row)),
     ...leaders.flatMap((lead) => lead.segments.flatMap((segment) => [yearValue(segment.from), yearValue(segment.to)])),
     ...pins.map((pin) => yearValue(pin.date)),
-  ].filter((value): value is number => value != null);
+  ].filter((value): value is number => value != null && Number.isFinite(value));
+  // Nothing dated yet (only games without release dates): fall back to the current year, so the axis is finite.
+  if (points.length === 0) points.push(new Date().getUTCFullYear());
   const start = Math.floor(Math.min(...points));
   const end = Math.ceil(Math.max(...points, start + 1));
   const span = Math.max(end - start, 1);
   const left = (value: number) => ((value - start) / span) * 100;
   const ticks: number[] = [];
   const step = span > 24 ? 5 : span > 12 ? 2 : 1;
-  for (let year = start; year <= end; year += step) ticks.push(year);
+  for (let year = start; year <= end && ticks.length < 200; year += step) ticks.push(year);
   if (ticks[0] !== start) ticks.unshift(start);
   if (ticks[ticks.length - 1] !== end) ticks.push(end);
 
