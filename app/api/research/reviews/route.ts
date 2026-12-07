@@ -1,5 +1,6 @@
 import { query } from "@/lib/db";
 import { APPROVED_SCORE_REVIEWS, REJECTED_SCORE_REVIEWS } from "@/content/score-reviews";
+import { APPROVED_FACT_REVIEWS, REJECTED_FACT_REVIEWS } from "@/content/fact-reviews";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -31,8 +32,38 @@ export async function GET() {
        FROM score_reviews r JOIN games g ON g.id = r.game_id JOIN studios s ON s.id = r.studio_id
        WHERE r.status = 'pending' ORDER BY r.created_at`,
     ).catch(() => []);
+    const factDecided = new Set([...APPROVED_FACT_REVIEWS, ...REJECTED_FACT_REVIEWS]);
+    const facts = await query<{
+      id: string;
+      studio_slug: string;
+      studio_name: string;
+      kind: string;
+      field: string | null;
+      current_value: string | null;
+      proposed_value: string;
+      effective_date: string | null;
+      url: string;
+      summary: string | null;
+    }>(
+      `SELECT f.id::text, s.slug AS studio_slug, s.name AS studio_name, f.kind, f.field, f.current_value, f.proposed_value,
+              f.effective_date::text, f.url, f.summary
+       FROM fact_reviews f JOIN studios s ON s.id = f.studio_id WHERE f.status = 'pending' ORDER BY f.created_at`,
+    ).catch(() => []);
     return Response.json(
       {
+        facts: facts
+          .filter((row) => !factDecided.has(row.id))
+          .map((row) => ({
+            id: row.id,
+            studio: { slug: row.studio_slug, name: row.studio_name, link: `/studios/${row.studio_slug}` },
+            kind: row.kind,
+            field: row.field,
+            current: row.current_value,
+            proposed: row.proposed_value,
+            date: row.effective_date,
+            source: row.url,
+            why: row.summary,
+          })),
         pending: rows
           .filter((row) => !decided.has(row.id))
           .map((row) => ({
