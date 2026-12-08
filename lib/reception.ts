@@ -16,6 +16,12 @@ const BAND_ORDER: Band[] = ["Hit", "Solid", "Mixed", "Flop"];
 export const CALL_LEAD_DAYS = 90;
 /** Fewest IGDB player ratings before we show them. */
 export const MIN_PLAYER_RATINGS = 10;
+/** Fewest Steam reviews before the % positive counts toward a grade (shown either way). */
+export const MIN_STEAM_REVIEWS = 500;
+/** Fewest IGDB player ratings before they count toward a grade. */
+export const MIN_GRADE_RATINGS = 50;
+/** Fewest critic reviews before a critic average counts toward a grade. */
+export const MIN_CRITIC_REVIEWS = 10;
 
 export const BAND_MEANING: Record<Band, string> = {
   Hit: "Loved, sells, keeps players",
@@ -62,42 +68,117 @@ export function stageFor(input: {
 
 export type ReceptionInput = {
   critic: { value: number; count?: number | null; outlet?: string | null } | null;
-  steam: { pct: number } | null;
+  /** Steam % positive and how many reviews it comes from (null count: not known yet). */
+  steam: { pct: number; count?: number | null } | null;
   players: { value: number; count: number } | null;
+  /** Highest Steam concurrent players seen since launch. */
+  steamPeak?: number | null;
+  /** The game or its studio is shutting down (servers off, closure, refunds) since launch. */
+  ended?: { label: string } | null;
 };
 
 export type EarlyRead = {
-  score: number;
-  band: Band;
+  score: number | null;
+  /** Null: not enough evidence to call it yet (see `missing`). */
+  band: Band | null;
   /** What the early read is built from, in plain words. */
   basis: string;
   critics: number | null;
   players: number | null;
   playersFrom: "Steam" | "IGDB" | null;
+  /** What's still needed before we call it, in plain words. */
+  missing: string[];
 };
 
 /**
- * The early read: the Success Score's reception parts only (critics and players), re-weighted.
+ * How many people are actually playing, from the Steam peak, on the Success Score's 0-100 scale.
+ * Reviews say whether players like it; this says whether there are any players.
+ */
+export function engagementScore(peak: number): number {
+  if (peak >= 100_000) return 95;
+  if (peak >= 25_000) return 85;
+  if (peak >= 5_000) return 70;
+  if (peak >= 1_000) return 50;
+  if (peak >= 250) return 30;
+  return 15;
+}
+
+const BAND_FLOOR: Record<Band, number> = { Hit: 80, Solid: 60, Mixed: 40, Flop: 0 };
+
+/**
+ * The early read, measured, never from reviews alone:
+ *  - A shutdown since launch (servers off, studio closed) is a Flop, whatever the reviews say.
+ *  - Reviews only count from a real sample (500+ Steam reviews, 10+ critics, or 50+ player ratings).
+ *  - A Hit needs player numbers too. Reviews from a few hundred players can't call a Hit.
+ *  - The read can't sit more than one band above what the player numbers say.
  * Sales and studio aftermath join at the final grade, so this can move.
  */
 export function earlyRead(input: ReceptionInput): EarlyRead | null {
+  const criticOk = input.critic != null && (input.critic.count == null || input.critic.count >= MIN_CRITIC_REVIEWS);
   const critics = input.critic ? Math.min(100, Math.max(0, input.critic.value)) : null;
   let players: number | null = null;
   let playersFrom: EarlyRead["playersFrom"] = null;
+  let playersOk = false;
   if (input.steam) {
     players = input.steam.pct;
     playersFrom = "Steam";
+    playersOk = (input.steam.count ?? 0) >= MIN_STEAM_REVIEWS;
   } else if (input.players && input.players.count >= MIN_PLAYER_RATINGS) {
     players = Math.round(input.players.value);
     playersFrom = "IGDB";
+    playersOk = input.players.count >= MIN_GRADE_RATINGS;
   }
-  if (critics == null && players == null) return null;
-  const wc = critics == null ? 0 : SUCCESS_WEIGHTS.critic_reception;
-  const wp = players == null ? 0 : SUCCESS_WEIGHTS.owner_reviews;
-  const score = Math.round(((critics ?? 0) * wc + (players ?? 0) * wp) / (wc + wp));
-  const basis =
-    critics != null && players != null ? "critic and player reviews" : critics != null ? "critic reviews only" : "player reviews only";
-  return { score, band: bandFromSuccess(score), basis, critics, players, playersFrom };
+  const peak = input.steamPeak ?? null;
+
+  if (input.ended) {
+    return { score: 10, band: "Flop", basis: input.ended.label, critics, players, playersFrom, missing: [] };
+  }
+  if (critics == null && players == null && peak == null) return null;
+
+  const missing: string[] = [];
+  if (!criticOk && !playersOk) {
+    if (input.steam && !playersOk) {
+      missing.push(
+        input.steam.count == null
+          ? `${MIN_STEAM_REVIEWS}+ Steam reviews`
+          : `${MIN_STEAM_REVIEWS}+ Steam reviews (${input.steam.count.toLocaleString("en-US")} so far)`,
+      );
+    } else {
+      missing.push("enough reviews");
+    }
+  }
+  if (peak == null) missing.push("player numbers");
+  // Reviews from a real sample are the floor of any call.
+  if (!criticOk && !playersOk) {
+    return { score: null, band: null, basis: "not enough data yet", critics, players, playersFrom, missing };
+  }
+
+  const wc = criticOk ? SUCCESS_WEIGHTS.critic_reception : 0;
+  const wp = playersOk ? SUCCESS_WEIGHTS.owner_reviews : 0;
+  const reception = ((criticOk ? critics! : 0) * wc + (playersOk ? players! : 0) * wp) / (wc + wp);
+  const reviewWords = criticOk && playersOk ? "critic and player reviews" : criticOk ? "critic reviews" : "player reviews";
+
+  if (peak == null) {
+    // No player numbers (console-only, or not fetched yet): reviews can say Solid at most.
+    const score = Math.round(Math.min(reception, BAND_FLOOR.Hit - 1));
+    return { score, band: bandFromSuccess(score), basis: `${reviewWords}; no player numbers yet, so Solid at most`, critics, players, playersFrom, missing };
+  }
+
+  const engagement = engagementScore(peak);
+  const ceiling = BAND_ORDER[Math.max(0, BAND_ORDER.indexOf(bandFromSuccess(engagement)) - 1)];
+  const blended = Math.round(reception * 0.6 + engagement * 0.4);
+  const capAt = ceiling === "Hit" ? 100 : BAND_FLOOR[BAND_ORDER[BAND_ORDER.indexOf(ceiling) - 1]] - 1;
+  const score = Math.min(blended, capAt);
+  const capped = score < blended;
+  return {
+    score,
+    band: bandFromSuccess(score),
+    basis: `${reviewWords} and a Steam peak of ${peak.toLocaleString("en-US")}${capped ? ", held down by the player count" : ""}`,
+    critics,
+    players,
+    playersFrom,
+    missing,
+  };
 }
 
 /** Positive: landed better than called. Negative: landed worse. */
@@ -150,9 +231,11 @@ export function stageAnswer(input: {
   }
   if (input.stage === "landing") {
     const out = input.releaseLabel ? `${t} came out ${input.releaseLabel}.` : `${t} is out.`;
-    const read = input.read
+    const read = input.read?.band
       ? ` So far it's landing as ${articleBand(input.read.band)}, from ${input.read.basis}.`
-      : " Reviews aren't in yet.";
+      : input.read?.missing.length
+        ? ` Too early to call: we need ${input.read.missing.join(" and ")} before we grade it.`
+        : " Reviews aren't in yet.";
     return `${out}${call ? ` ${call}.` : " We didn't make a call before launch."}${read}${input.keyDate ? ` We grade it for good on ${input.keyDate}.` : ""}`;
   }
   if (input.stage === "upcoming") {

@@ -18,15 +18,16 @@ describe("call story", () => {
     assert.equal(lockDateFor(null), null);
   });
 
-  it("builds the early read from critics and players", () => {
-    const both = earlyRead({ critic: { value: 98 }, steam: { pct: 60 }, players: null });
-    assert.equal(both?.score, 81);
+  it("builds the early read from critics and players, from real samples", () => {
+    // Critics plus a big Steam sample and real players: a measured read.
+    const both = earlyRead({ critic: { value: 98, count: 60 }, steam: { pct: 60, count: 3000 }, players: null, steamPeak: 30_000 });
     assert.equal(both?.band, "Hit");
-    assert.equal(both?.basis, "critic and player reviews");
-    const critics = earlyRead({ critic: { value: 75 }, steam: null, players: { value: 90, count: 3 } });
+    assert.match(both?.basis ?? "", /critic and player reviews and a Steam peak of 30,000/);
+    // Steam % from too few reviews doesn't count; critics alone, no player numbers: Solid at most.
+    const critics = earlyRead({ critic: { value: 75, count: 30 }, steam: { pct: 90, count: 40 }, players: null });
     assert.equal(critics?.band, "Solid");
-    assert.equal(critics?.basis, "critic reviews only");
-    const igdb = earlyRead({ critic: null, steam: null, players: { value: 35, count: 40 } });
+    assert.match(critics?.basis ?? "", /^critic reviews; no player numbers yet/);
+    const igdb = earlyRead({ critic: null, steam: null, players: { value: 35, count: 60 } });
     assert.equal(igdb?.band, "Flop");
     assert.equal(igdb?.playersFrom, "IGDB");
     assert.equal(earlyRead({ critic: null, steam: null, players: null }), null);
@@ -58,7 +59,8 @@ describe("call story", () => {
     });
     assert.match(text, /came out on November 19, 2026/);
     assert.match(text, /called it a Solid/);
-    assert.match(text, /landing as a Hit, from critic reviews only/);
+    // Console-only, critics only: no player numbers yet, so it can't be called a Hit on reviews alone.
+    assert.match(text, /landing as a Solid, from critic reviews; no player numbers yet, so Solid at most/);
     assert.match(text, /February 17, 2027/);
     assert.doesNotMatch(text, /going to/);
   });
@@ -92,5 +94,28 @@ describe("call story", () => {
     // A 90-day mark that lands on a run day posts that day.
     assert.equal(gradeRunDate("2026-11-30"), "2027-02-28");
     assert.equal(gradeRunDate(null), null);
+  });
+});
+
+import { earlyRead as readFor } from "./reception";
+
+describe("early read needs measurement, not just reviews", () => {
+  it("won't call a game from a few hundred Steam reviews (Arkheron)", () => {
+    const read = readFor({ critic: null, steam: { pct: 84, count: 371 }, players: null, steamPeak: 159 });
+    assert.equal(read?.band, null);
+    assert.ok(read?.missing[0].includes("371 so far"));
+  });
+  it("calls a shutdown a Flop whatever the reviews say", () => {
+    assert.equal(readFor({ critic: null, steam: { pct: 84, count: 5000 }, players: null, steamPeak: 159, ended: { label: "the game shutting down" } })?.band, "Flop");
+  });
+  it("holds great reviews down when almost nobody is playing", () => {
+    const read = readFor({ critic: null, steam: { pct: 95, count: 2000 }, players: null, steamPeak: 400 });
+    assert.equal(read?.band, "Mixed");
+  });
+  it("caps a reviews-only read at Solid when there are no player numbers", () => {
+    assert.equal(readFor({ critic: { value: 92, count: 80 }, steam: null, players: null })?.band, "Solid");
+  });
+  it("still calls a real hit a Hit", () => {
+    assert.equal(readFor({ critic: { value: 90, count: 80 }, steam: { pct: 94, count: 40000 }, players: null, steamPeak: 180000 })?.band, "Hit");
   });
 });
