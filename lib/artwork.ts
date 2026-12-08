@@ -8,6 +8,15 @@ export type GameArtSet = {
 
 /** Official box art and key art from Steam, Microsoft, PlayStation, Nintendo, and publisher sites. */
 export const GAME_ART: Record<string, GameArtSet> = {
+  "arkheron": {
+    cover: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3333850/391c53e09d21c0fef25cf7bc1b65a0e999dd1086/library_capsule_2x.jpg",
+    hero: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3333850/da03aa5b995b50a829ac75554820f7272c3fae6b/library_hero.jpg",
+    shots: [
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3333850/fa2b6a2d0123e7a14d86690a23b4ca6b1de78d63/ss_fa2b6a2d0123e7a14d86690a23b4ca6b1de78d63.1920x1080.jpg",
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3333850/fd144c09c0b460d6f8c7c2f115817dd596242eb3/ss_fd144c09c0b460d6f8c7c2f115817dd596242eb3.1920x1080.jpg",
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3333850/ee02ed4c0ba558e08a61edde8dd33e91f8f3d601/ss_ee02ed4c0ba558e08a61edde8dd33e91f8f3d601.1920x1080.jpg",
+    ],
+  },
   "phantom-blade-zero": {
     cover: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4115450/471e77854910665c03eb9a53ad06f2ac12903acd/library_capsule_2x.jpg",
     hero: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4115450/1cd52ca84a3d974c4206e9cb90231956324c5999/library_hero.jpg",
