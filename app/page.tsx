@@ -185,7 +185,7 @@ export default async function HomePage() {
     epicJokes: EPIC_JOKES,
   });
   const highlights = selectHighlights(facts.events, today);
-  const heroSlides: HeroSlideView[] = await Promise.all(
+  const heroSlides: HeroSlideView[] = (await Promise.all(
     slides.map(async (slide) => {
       const lineup = slide.lineup.map((item) => ({
         ...item,
@@ -195,7 +195,7 @@ export default async function HomePage() {
       const palette = cover ? await coverPalette(cover) : null;
       return { ...slide, lineup, cover, wash: heroWash(palette) };
     }),
-  );
+  )).filter((slide) => slide.type !== "now-tracked" || slide.cover !== null);
   const [rankedWash, openWash] = await Promise.all([
     sectionWash(riskiest[0]?.slug),
     sectionWash(safest[0]?.slug),
