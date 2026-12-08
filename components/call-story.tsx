@@ -121,7 +121,13 @@ export function CallStory(props: CallStoryProps) {
               <Label>Landing So Far</Label>
               <BandWord band={read?.band ?? null} dashed />
               <p className="mt-1 text-sm text-white/70">
-                {read ? (tracking ? `${tracking}, so far.` : "") : "Reviews aren't in yet."}
+                {read?.band
+                  ? tracking
+                    ? `${tracking}, so far.`
+                    : ""
+                  : read?.missing.length
+                    ? `Too early to call. We need ${read.missing.join(" and ")} first.`
+                    : "Reviews aren't in yet."}
               </p>
             </>
           ) : (
@@ -155,7 +161,7 @@ export function CallStory(props: CallStoryProps) {
           {split && stage !== "upcoming" ? <p className="mt-2 text-xs font-semibold text-[var(--mixed)]">{split}</p> : null}
           {stage === "landing" ? (
             <p className="mt-3 text-xs leading-5 text-white/50">
-              Early read from {read?.basis ?? "reviews"}
+              {read?.band ? `Early read from ${read.basis}` : "No early read yet: reviews alone don't make a call"}
               {props.steamPeak ? `; Steam peak ${props.steamPeak.toLocaleString("en-US")} players` : ""}. The final grade on{" "}
               {props.lockLabel ?? "lock day"} adds sales and what happens to the studio, so it can still move.
             </p>
