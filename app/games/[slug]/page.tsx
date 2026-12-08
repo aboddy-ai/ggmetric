@@ -188,11 +188,23 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
     ? { value: criticRow.value, count: latestMetric("critic_reviews")?.value ?? null, outlet: criticRow.outlet }
     : null;
   const steamRow = latestMetric("owner_review_pct");
-  const steam = steamRow ? { pct: steamRow.value } : null;
+  const steam = steamRow ? { pct: steamRow.value, count: latestMetric("owner_review_count")?.value ?? null } : null;
   const playerRow = latestMetric("player_rating");
   const players = playerRow ? { value: playerRow.value, count: latestMetric("player_ratings")?.value ?? 0 } : null;
   const steamPeak = Math.max(0, ...data.metrics.filter((metric) => metric.metric === "steam_peak").map((metric) => metric.value)) || null;
-  const read = stage === "landing" ? earlyRead({ critic, steam, players }) : null;
+  // A shutdown since launch (the game's servers, or the studio itself) is a Flop whatever the reviews say.
+  const ending = releaseDay
+    ? data.events.find(
+        (event) =>
+          event.type === "shutdown" &&
+          event.status === "confirmed" &&
+          event.date != null &&
+          event.date.slice(0, 10) >= releaseDay &&
+          (event.game_slug === game.slug || event.game_slug == null),
+      )
+    : undefined;
+  const ended = ending ? { label: ending.game_slug === game.slug ? "the game shutting down" : "the studio closing" } : null;
+  const read = stage === "landing" ? earlyRead({ critic, steam, players, steamPeak, ended }) : null;
   const callView = callSnap?.band
     ? {
         band: callSnap.band,
