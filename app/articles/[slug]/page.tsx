@@ -21,7 +21,13 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const article = getArticle(slug);
   if (!article) return { title: "Article not found · GGMetric", robots: { index: false } };
-  return pageMeta({ title: `${article.title} · GGMetric`, description: article.dek, path: articleHref(article.slug) });
+  // The share card (opengraph-image) is what shows when an article link is posted on X, Discord or Reddit.
+  return pageMeta({
+    title: `${article.title} · GGMetric`,
+    description: article.dek,
+    path: articleHref(article.slug),
+    image: `${articleHref(article.slug)}/opengraph-image`,
+  });
 }
 
 async function gameTitles(slugs: string[]): Promise<Record<string, string>> {
