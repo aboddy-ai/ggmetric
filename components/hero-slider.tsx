@@ -13,9 +13,13 @@ const EPIC_LOGO_LIGHT = "https://cdn.simpleicons.org/epicgames/ffffff";
 /** Subscription slides wear the service's colors: its logo scattered behind the art, a tinted wash, its own button. */
 const SERVICE_BRAND = {
   gamepass: {
-    logo: "https://cdn.simpleicons.org/xbox/ffffff",
-    label: "Xbox Game Pass",
-    pill: "bg-[#107c10] text-white shadow-[0_0_24px_rgba(16,124,16,0.6)]",
+    // Xbox's own Game Pass wordmark (green); the backdrop copies are turned white.
+    logo: "https://cms-assets.xboxservices.com/assets/dc/a1/dca12e01-f367-4d86-a2c8-1ef23bfd593a.png",
+    label: null,
+    pillLogo: "h-3.5 md:h-4",
+    marks: ["h-auto w-[22rem] md:w-[46rem]", "h-auto w-64", "h-auto w-80"],
+    whiten: true,
+    pill: "bg-white text-black shadow-[0_0_24px_rgba(16,124,16,0.6)]",
     kicker: "text-[#9be89b]",
     cta: "bg-[#107c10] text-white shadow-[0_0_24px_rgba(16,124,16,0.5)] hover:bg-[#149214]",
     glow:
@@ -24,6 +28,9 @@ const SERVICE_BRAND = {
   psplus: {
     logo: "https://cdn.simpleicons.org/playstation/ffffff",
     label: "PlayStation Plus",
+    pillLogo: "h-4 md:h-5",
+    marks: ["h-64 w-auto md:h-[30rem]", "h-28 w-auto", "h-44 w-auto"],
+    whiten: false,
     pill: "bg-[#0070d1] text-white shadow-[0_0_24px_rgba(0,112,209,0.6)]",
     kicker: "text-[#ffc72c]",
     cta: "bg-[#ffc72c] text-black shadow-[0_0_24px_rgba(255,199,44,0.45)] hover:bg-[#ffd45c]",
@@ -285,11 +292,11 @@ function HeroFrame({ slide, active }: { slide: HeroSlideView; active: boolean })
           <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: brand.glow }} />
           {/* The service's logo, scattered at different sizes and angles behind everything. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img aria-hidden src={brand.logo} alt="" className="pointer-events-none absolute -right-16 -bottom-20 h-64 w-auto rotate-[-8deg] opacity-[0.08] md:h-[30rem]" />
+          <img aria-hidden src={brand.logo} alt="" className={`pointer-events-none absolute -right-16 -bottom-20 max-w-none rotate-[-8deg] opacity-[0.08] ${brand.whiten ? "brightness-0 invert" : ""} ${brand.marks[0]}`} />
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img aria-hidden src={brand.logo} alt="" className="pointer-events-none absolute top-10 left-[44%] hidden h-28 w-auto rotate-[14deg] opacity-[0.06] md:block" />
+          <img aria-hidden src={brand.logo} alt="" className={`pointer-events-none absolute top-10 left-[44%] hidden max-w-none rotate-[14deg] opacity-[0.06] md:block ${brand.whiten ? "brightness-0 invert" : ""} ${brand.marks[1]}`} />
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img aria-hidden src={brand.logo} alt="" className="pointer-events-none absolute -bottom-6 left-[-2rem] hidden h-44 w-auto rotate-[-18deg] opacity-[0.05] md:block" />
+          <img aria-hidden src={brand.logo} alt="" className={`pointer-events-none absolute -bottom-6 left-[-2rem] hidden max-w-none rotate-[-18deg] opacity-[0.05] md:block ${brand.whiten ? "brightness-0 invert" : ""} ${brand.marks[2]}`} />
         </>
       ) : null}
       {celebration ? (
@@ -354,7 +361,7 @@ function HeroFrame({ slide, active }: { slide: HeroSlideView; active: boolean })
           {brand ? (
             <p className={`mb-3 inline-flex items-center gap-2 rounded-full py-1.5 pr-3.5 pl-2.5 text-[10px] font-extrabold tracking-[0.18em] uppercase md:text-[11px] ${brand.pill}`}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={brand.logo} alt="" className="h-4 w-auto md:h-5" />
+              <img src={brand.logo} alt={brand.label ? "" : "Xbox Game Pass"} className={`w-auto ${brand.pillLogo}`} />
               {brand.label}
             </p>
           ) : null}
