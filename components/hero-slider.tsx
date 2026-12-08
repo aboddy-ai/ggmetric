@@ -10,6 +10,28 @@ import type { HeroLineupItem, HeroSlide } from "@/lib/hero-slides";
 const EPIC_LOGO_DARK = "https://cdn.simpleicons.org/epicgames/000000";
 const EPIC_LOGO_LIGHT = "https://cdn.simpleicons.org/epicgames/ffffff";
 
+/** Subscription slides wear the service's colors: its logo scattered behind the art, a tinted wash, its own button. */
+const SERVICE_BRAND = {
+  gamepass: {
+    logo: "https://cdn.simpleicons.org/xbox/ffffff",
+    label: "Xbox Game Pass",
+    pill: "bg-[#107c10] text-white shadow-[0_0_24px_rgba(16,124,16,0.6)]",
+    kicker: "text-[#9be89b]",
+    cta: "bg-[#107c10] text-white shadow-[0_0_24px_rgba(16,124,16,0.5)] hover:bg-[#149214]",
+    glow:
+      "radial-gradient(ellipse at 82% 18%, rgba(16,124,16,0.55), transparent 58%), radial-gradient(ellipse at 6% 100%, rgba(16,124,16,0.38), transparent 55%), linear-gradient(to bottom, transparent 62%, rgba(0,0,0,0.6))",
+  },
+  psplus: {
+    logo: "https://cdn.simpleicons.org/playstation/ffffff",
+    label: "PlayStation Plus",
+    pill: "bg-[#0070d1] text-white shadow-[0_0_24px_rgba(0,112,209,0.6)]",
+    kicker: "text-[#ffc72c]",
+    cta: "bg-[#ffc72c] text-black shadow-[0_0_24px_rgba(255,199,44,0.45)] hover:bg-[#ffd45c]",
+    glow:
+      "radial-gradient(ellipse at 82% 18%, rgba(0,112,209,0.6), transparent 58%), radial-gradient(ellipse at 8% 100%, rgba(0,55,145,0.55), transparent 55%), radial-gradient(ellipse at 55% 0%, rgba(255,199,44,0.14), transparent 45%), linear-gradient(to bottom, transparent 62%, rgba(0,0,0,0.6))",
+  },
+} as const;
+
 const BAND_COLOR: Record<string, string> = {
   Hit: "var(--hit)",
   Solid: "var(--solid)",
@@ -207,7 +229,8 @@ function HeroFrame({ slide, active }: { slide: HeroSlideView; active: boolean })
   const christmas = slide.theme === "christmas";
   const celebration = slide.theme === "celebration";
   const epicTheme = slide.theme === "epic";
-  const kickerClass = christmas || celebration ? "text-[#f5c451]" : epicTheme ? "text-white/80" : "text-[#5ee08a]";
+  const brand = slide.theme === "gamepass" || slide.theme === "psplus" ? SERVICE_BRAND[slide.theme] : null;
+  const kickerClass = christmas || celebration ? "text-[#f5c451]" : epicTheme ? "text-white/80" : brand ? brand.kicker : "text-[#5ee08a]";
   const secondary = slide.secondary ? (
     <div className="border-l border-white/25 pl-4 md:pl-6">
       <div className="text-3xl font-extrabold tabular-nums sm:text-4xl md:text-5xl" style={{ color: slide.secondaryColor ?? "white" }}>
@@ -256,6 +279,18 @@ function HeroFrame({ slide, active }: { slide: HeroSlideView; active: boolean })
           alt=""
           className="pointer-events-none absolute -right-10 -bottom-16 hidden h-[30rem] w-auto opacity-[0.07] md:block"
         />
+      ) : null}
+      {brand ? (
+        <>
+          <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: brand.glow }} />
+          {/* The service's logo, scattered at different sizes and angles behind everything. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img aria-hidden src={brand.logo} alt="" className="pointer-events-none absolute -right-16 -bottom-20 h-64 w-auto rotate-[-8deg] opacity-[0.08] md:h-[30rem]" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img aria-hidden src={brand.logo} alt="" className="pointer-events-none absolute top-10 left-[44%] hidden h-28 w-auto rotate-[14deg] opacity-[0.06] md:block" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img aria-hidden src={brand.logo} alt="" className="pointer-events-none absolute -bottom-6 left-[-2rem] hidden h-44 w-auto rotate-[-18deg] opacity-[0.05] md:block" />
+        </>
       ) : null}
       {celebration ? (
         <>
@@ -314,6 +349,13 @@ function HeroFrame({ slide, active }: { slide: HeroSlideView; active: boolean })
               <img src={EPIC_LOGO_DARK} alt="Epic Games" className="h-5 w-auto md:h-6" />
               <span className="h-4 w-px bg-black/20" aria-hidden />
               Free to keep
+            </p>
+          ) : null}
+          {brand ? (
+            <p className={`mb-3 inline-flex items-center gap-2 rounded-full py-1.5 pr-3.5 pl-2.5 text-[10px] font-extrabold tracking-[0.18em] uppercase md:text-[11px] ${brand.pill}`}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={brand.logo} alt="" className="h-4 w-auto md:h-5" />
+              {brand.label}
             </p>
           ) : null}
           {celebration ? (
@@ -413,6 +455,8 @@ function HeroFrame({ slide, active }: { slide: HeroSlideView; active: boolean })
                   ? "bg-[#c8102e] text-white shadow-[0_0_24px_rgba(200,16,46,0.5)] hover:bg-[#e01a3a]"
                   : epicTheme
                     ? "bg-white text-black shadow-[0_0_24px_rgba(255,255,255,0.25)] hover:bg-white/85"
+                    : brand
+                    ? brand.cta
                     : celebration
                     ? "bg-[#f5c451] text-black shadow-[0_0_24px_rgba(245,196,81,0.45)] hover:bg-[#ffd36b]"
                     : "bg-[#5ee08a] text-black shadow-[0_0_24px_rgba(94,224,138,0.35)] hover:bg-[#7cf0a3] hover:shadow-[0_0_32px_rgba(94,224,138,0.55)]"
