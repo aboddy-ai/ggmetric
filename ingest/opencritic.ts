@@ -27,16 +27,44 @@ export type OpenCriticSummary = {
   unmatched: string[];
   searches: number;
   fetches: number;
+  /** What RapidAPI said was left of the plan after the last call ("requests 34/200"). */
+  quota?: string;
+  /** Set when the pass stopped early to keep a quota buffer. */
+  stopped?: string;
 };
+
+/** Stop when less than this share of any RapidAPI quota is left: the BASIC plan bills overage, it doesn't block. */
+const QUOTA_BUFFER = 0.15;
+
+type Quota = { name: string; limit: number; remaining: number };
+
+/** RapidAPI reports each plan quota as x-ratelimit-<name>-limit / -remaining (requests, plus any per-object ones). */
+export function readQuotas(headers: { forEach: (cb: (value: string, key: string) => void) => void }): Quota[] {
+  const limits = new Map<string, number>();
+  const remaining = new Map<string, number>();
+  headers.forEach((value, key) => {
+    const match = /^x-ratelimit-(.+)-(limit|remaining)$/i.exec(key);
+    if (!match || !Number.isFinite(Number(value))) return;
+    (match[2].toLowerCase() === "limit" ? limits : remaining).set(match[1].toLowerCase(), Number(value));
+  });
+  return [...limits].filter(([name]) => remaining.has(name)).map(([name, limit]) => ({ name, limit, remaining: remaining.get(name)! }));
+}
+
+/** The quota that's closest to running out, if any is inside the buffer. */
+export function quotaLow(quotas: Quota[], buffer = QUOTA_BUFFER): Quota | null {
+  const low = quotas.filter((quota) => quota.limit > 0 && quota.remaining / quota.limit < buffer);
+  return low.sort((a, b) => a.remaining / a.limit - b.remaining / b.limit)[0] ?? null;
+}
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function client(key: string) {
+function client(key: string, onQuota: (quotas: Quota[]) => void) {
   return async function oc<T>(path: string): Promise<T> {
     await sleep(300);
     const response = await fetch(`https://${HOST}${path}`, {
       headers: { "x-rapidapi-key": key, "x-rapidapi-host": HOST, Accept: "application/json" },
     });
+    onQuota(readQuotas(response.headers));
     if (!response.ok) throw new Error(`OpenCritic ${path.split("?")[0]} ${response.status}`);
     return (await response.json()) as T;
   };
@@ -55,7 +83,13 @@ export async function runOpenCriticPass(
   const summary: OpenCriticSummary = { ok: true, linked: 0, scored: [], unmatched: [], searches: 0, fetches: 0 };
   const key = process.env.OPENCRITIC_API_KEY;
   if (!key) return { ...summary, ok: false, error: "OPENCRITIC_API_KEY unset" };
-  const oc = client(key);
+  let quotas: Quota[] = [];
+  const oc = client(key, (seen) => {
+    if (seen.length) {
+      quotas = seen;
+      summary.quota = seen.map((quota) => `${quota.name} ${quota.remaining}/${quota.limit}`).join(", ");
+    }
+  });
   await db.query(ENSURE_RECEPTION_METRICS);
 
   const games = (
@@ -75,6 +109,11 @@ export async function runOpenCriticPass(
 
   for (const game of games) {
     if (summary.fetches >= maxFetches) break;
+    const low = quotaLow(quotas);
+    if (low) {
+      summary.stopped = `Stopped with ${low.remaining} of ${low.limit} ${low.name} left, to stay clear of overage fees.`;
+      break;
+    }
     let id = game.opencritic_id;
     if (!id) {
       if (summary.searches >= maxSearches) continue;
