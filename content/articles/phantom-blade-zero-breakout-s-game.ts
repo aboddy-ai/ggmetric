@@ -15,6 +15,7 @@ const article: Article = {
   gameSlugs: ["phantom-blade-zero"],
   studioSlugs: ["s-game-studio"],
   highlightIds: [],
+  heroGame: "phantom-blade-zero",
   blocks: [
     {
       type: "p",
@@ -30,6 +31,12 @@ const article: Article = {
       ],
     },
     { type: "game", slug: "phantom-blade-zero", note: "Our Flop Risk call and the full studio track record." },
+    {
+      type: "image",
+      src: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4115450/f478e4ba5f5ba2e6c733be3a351c0b3e48af159d/ss_f478e4ba5f5ba2e6c733be3a351c0b3e48af159d.1920x1080.jpg",
+      alt: "A swordsman faces a towering boss wreathed in flames in Phantom Blade Zero",
+      caption: "Kungfupunk boss fights are the pitch. Image: S-GAME, via Steam.",
+    },
     { type: "h2", text: "Who Is S-GAME?" },
     {
       type: "p",
@@ -54,6 +61,12 @@ const article: Article = {
     },
     { type: "h2", text: "Why It Hit" },
     {
+      type: "image",
+      src: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4115450/90f17b4095bdd04874edb954e9cfa9b97f8aa0f0/ss_90f17b4095bdd04874edb954e9cfa9b97f8aa0f0.1920x1080.jpg",
+      alt: "A hulking brute swings a weapon while the hero leaps overhead in Phantom Blade Zero",
+      caption: "Fast, airborne combat is what sets it apart from From-style stamina fights. Image: S-GAME, via Steam.",
+    },
+    {
       type: "checklist",
       title: "Breakout checklist",
       items: [
@@ -65,6 +78,12 @@ const article: Article = {
       ],
     },
     { type: "h2", text: "How It Stacks Up Against the Games I Actually Play" },
+    {
+      type: "image",
+      src: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4115450/53cc6faf8d70d29593495b2eaffc4c08761989ce/ss_53cc6faf8d70d29593495b2eaffc4c08761989ce.1920x1080.jpg",
+      alt: "Two swordsmen square off in a rainy courtyard in Phantom Blade Zero",
+      caption: "One-on-one duels, the soulslike staple. Image: S-GAME, via Steam.",
+    },
     {
       type: "p",
       text: "I've got 313 hours in Elden Ring and 115 in Dark Souls 3, so I know the genre. The comparison everyone's making is Wukong, but the more useful one for me is From: a game earns those hours by making you want one more run at a boss, not by its launch numbers. Phantom Blade Zero's fast, combo-heavy wuxia combat is a different feel than From's stamina dance, which is exactly why it might stick. Opinion, not a review: I'll know once it lands on a box I own.",
