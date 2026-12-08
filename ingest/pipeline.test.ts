@@ -670,12 +670,26 @@ describe("game lifecycle", () => {
     assert.equal(retentionScore(samples)?.score, 60);
     assert.equal(retentionScore([{ day: 0, value: 10 }]), null);
   });
-  it("re-weights a missing Success Score component, but needs reception and three components", () => {
-    const graded = weightedSuccess({ critic_reception: 80, owner_reviews: 70, studio_aftermath: 60 });
+  it("re-weights a missing Success Score component, but needs reception, reach and three components", () => {
+    // Reviews plus a default aftermath isn't a grade: it needs sales or players.
+    assert.equal(weightedSuccess({ critic_reception: 80, owner_reviews: 70, studio_aftermath: 60 }), null);
+    const graded = weightedSuccess({ critic_reception: 80, owner_reviews: 70, player_retention: 65 });
     assert.ok(graded);
-    assert.deepEqual(graded?.missing, ["commercial_performance", "player_retention"]);
+    assert.deepEqual(graded?.missing, ["commercial_performance", "studio_aftermath"]);
     assert.equal(weightedSuccess({ commercial_performance: 80, player_retention: 70, studio_aftermath: 60 }), null);
     assert.equal(weightedSuccess({ critic_reception: 80, owner_reviews: 70 }), null);
+  });
+  it("never grades a Hit from reviews alone, and a shutdown is a Flop", () => {
+    // Great reviews, weak sales: Solid at most.
+    const loved = weightedSuccess({ critic_reception: 95, owner_reviews: 95, commercial_performance: 70, studio_aftermath: 90 });
+    assert.equal(loved?.score, 79);
+    assert.match(loved?.caps[0] ?? "", /Held at Solid/);
+    // Last try with no sales or players: grades, capped at Solid.
+    assert.equal(weightedSuccess({ critic_reception: 90, owner_reviews: 90, studio_aftermath: 70 }, { finalTry: true })?.score, 79);
+    // Reviews and players fine, then the servers go off: Flop (Arkheron).
+    assert.equal(weightedSuccess({ owner_reviews: 85, player_retention: 60, studio_aftermath: 50 }, { ended: true })?.score, 39);
+    // A real hit stays a Hit.
+    assert.ok((weightedSuccess({ critic_reception: 90, owner_reviews: 92, commercial_performance: 90, player_retention: 85, studio_aftermath: 80 })?.score ?? 0) >= 80);
   });
 });
 

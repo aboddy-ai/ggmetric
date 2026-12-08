@@ -324,6 +324,11 @@ export async function saveSteam(db: Db, today: string, payload: SteamPayload) {
       `INSERT INTO metrics (game_id, metric, value, as_of, source_id) VALUES ($1, 'owner_review_pct', $2, $3::date, $4)`,
       [g.id, Math.round((row.positive / row.total) * 100), today, sourceId],
     );
+    // How many reviews the % comes from: a grade needs a real sample, not a few hundred players.
+    await db.query(
+      `INSERT INTO metrics (game_id, metric, value, as_of, source_id) VALUES ($1, 'owner_review_count', $2, $3::date, $4)`,
+      [g.id, row.total, today, sourceId],
+    );
     saved.reviews += 1;
   }
   return saved;
@@ -393,18 +398,40 @@ async function judgeWithClaude(input: {
 }
 
 /**
- * Success Score with the methodology weights. A missing component is left out and the rest are
- * re-weighted, but only when critic or owner reception and at least three components are present.
+ * Success Score with the methodology weights. A missing component is left out and the rest are re-weighted, but a
+ * grade has to be measured, not just reviewed:
+ *  - reception (critic or owner reviews) plus at least three components in all;
+ *  - at least one of sales (commercial) or players (retention), so reviews alone never grade a game. On the last
+ *    try (`finalTry`) a game with neither still grades, but no better than Solid;
+ *  - a Hit needs sales or players at Hit level too, not just reviews;
+ *  - a shutdown since launch (`ended`: servers off or the studio closed) is a Flop.
  */
-export function weightedSuccess(components: Partial<Record<SuccessKey, number>>): { score: number; missing: SuccessKey[] } | null {
+export function weightedSuccess(
+  components: Partial<Record<SuccessKey, number>>,
+  opts: { ended?: boolean; finalTry?: boolean } = {},
+): { score: number; missing: SuccessKey[]; caps: string[] } | null {
   const keys = Object.keys(SUCCESS_WEIGHTS) as SuccessKey[];
   const present = keys.filter((k) => components[k] != null);
   const missing = keys.filter((k) => components[k] == null);
   if (present.length < 3) return null;
   if (components.critic_reception == null && components.owner_reviews == null) return null;
+  const sales = components.commercial_performance ?? null;
+  const playing = components.player_retention ?? null;
+  const measuredReach = sales != null || playing != null;
+  if (!measuredReach && !opts.finalTry) return null;
   const weight = present.reduce((sum, k) => sum + SUCCESS_WEIGHTS[k], 0);
-  const score = present.reduce((sum, k) => sum + SUCCESS_WEIGHTS[k] * (components[k] as number), 0) / weight;
-  return { score: Math.round(score * 10) / 10, missing };
+  let score = present.reduce((sum, k) => sum + SUCCESS_WEIGHTS[k] * (components[k] as number), 0) / weight;
+  const caps: string[] = [];
+  const reach = Math.max(sales ?? -1, playing ?? -1);
+  if (score >= 80 && reach < 80) {
+    score = 79;
+    caps.push(measuredReach ? "Held at Solid: sales and players weren't at Hit level." : "Held at Solid: no sales or player data, only reviews.");
+  }
+  if (opts.ended && score >= 40) {
+    score = 39;
+    caps.push("Flop: it shut down after launch.");
+  }
+  return { score: Math.round(score * 10) / 10, missing, caps };
 }
 
 async function lockGames(db: Db, today: string, summary: LifecycleSummary, limit = MAX_LOCKS_PER_RUN) {
@@ -516,7 +543,15 @@ async function lockGames(db: Db, today: string, summary: LifecycleSummary, limit
         }
       }
 
-      const graded = weightedSuccess(components);
+      const ended = (
+        await db.query(
+          `SELECT 1 FROM events WHERE type = 'shutdown' AND status = 'confirmed' AND date >= $3::date
+             AND (game_id = $1 OR (game_id IS NULL AND studio_id = $2)) LIMIT 1`,
+          [game.id, game.studio_id, game.release_date],
+        )
+      ).rows.length > 0;
+      const lastTry = daysBetween(game.release_date, today) >= LOCK_DAYS + 60;
+      const graded = weightedSuccess(components, { ended }) ?? (lastTry ? weightedSuccess(components, { ended, finalTry: true }) : null);
       if (!graded) {
         // Not enough evidence yet. Keep trying for 60 more days, then lock as not gradable.
         if (daysBetween(game.release_date, today) < LOCK_DAYS + 60) {
@@ -526,9 +561,9 @@ async function lockGames(db: Db, today: string, summary: LifecycleSummary, limit
         }
       }
       const outcome = graded ? bandFromSuccess(graded.score) : null;
-      const missingNote = graded?.missing.length
-        ? ` Not available: ${graded.missing.join(", ")}; the other components were re-weighted.`
-        : "";
+      const missingNote =
+        (graded?.missing.length ? ` Not available: ${graded.missing.join(", ")}; the other components were re-weighted.` : "") +
+        (graded?.caps.length ? ` ${graded.caps.join(" ")}` : "");
       const note = graded
         ? `Locked ${LOCK_DAYS} days after release. Success Score ${graded.score} (${outcome}).${missingNote}` +
           (call ? ` The official call was Flop Risk ${call.flop_risk} (${call.band}).` : "")
