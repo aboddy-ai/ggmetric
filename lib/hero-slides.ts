@@ -152,7 +152,7 @@ export type HeroSlide = {
   /** Multi-game slides: the games shown in place of one cover. */
   lineup: HeroLineupItem[];
   /** Festive or celebration styling for seasonal and event slides. */
-  theme?: "christmas" | "celebration" | "epic";
+  theme?: "christmas" | "celebration" | "epic" | "gamepass" | "psplus";
 };
 
 const RARE_CAP = 2;
@@ -737,7 +737,7 @@ export function serviceMonthSlide(month: HeroServiceMonth | null): HeroSlide | n
   const gamePass = month.service === "Game Pass";
   const dayOne = month.dayOne.slice(0, 2);
   const more = month.total > month.items.length ? `${month.total} games join in ${name}. ` : "";
-  return lineupSlide(
+  const slide = lineupSlide(
     {
       id: `service-month:${month.service}:${month.month}`,
       type: "service-month",
@@ -755,6 +755,8 @@ export function serviceMonthSlide(month: HeroServiceMonth | null): HeroSlide | n
     },
     month.items.slice(0, LINEUP_SIZE),
   );
+  slide.theme = gamePass ? "gamepass" : "psplus";
+  return slide;
 }
 
 function scoredUpcoming(games: HeroGame[], today: string, days: number): HeroGame[] {
