@@ -322,7 +322,7 @@ function HeroFrame({ slide, active }: { slide: HeroSlideView; active: boolean })
             </p>
           ) : null}
           <p className={`text-[10px] font-semibold tracking-[0.18em] uppercase md:text-[11px] ${kickerClass}`}>{slide.kicker}</p>
-          {slide.studioSlug && slide.marks.length === 0 ? (
+          {slide.studioSlug && (slide.marks.length === 0 || hasArt) ? (
             <Link
               href={`/studios/${slide.studioSlug}`}
               className="mt-2 inline-flex max-w-full items-center gap-2 text-xs text-white/80 hover:text-white md:mt-4 md:text-sm"
