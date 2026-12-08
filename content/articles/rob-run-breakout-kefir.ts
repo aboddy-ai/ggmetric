@@ -15,6 +15,7 @@ const article: Article = {
   gameSlugs: ["rob-run"],
   studioSlugs: ["kefir"],
   highlightIds: [],
+  heroGame: "rob-run",
   blocks: [
     {
       type: "p",
@@ -30,6 +31,12 @@ const article: Article = {
       ],
     },
     { type: "game", slug: "rob-run" },
+    {
+      type: "image",
+      src: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4262460/258546065bdba3f2dc14b476a6c0ba8caaf5b367/ss_258546065bdba3f2dc14b476a6c0ba8caaf5b367.1920x1080.jpg",
+      alt: "Masked robbers hold up a jewelry store counter in ROB RUN",
+      caption: "Store stick-ups are the bread and butter. Image: Kefir, via Steam.",
+    },
     { type: "h2", text: "Who Is Kefir?" },
     {
       type: "p",
@@ -48,6 +55,12 @@ const article: Article = {
     },
     { type: "h2", text: "Why It Hit" },
     {
+      type: "image",
+      src: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4262460/021a08079176959be882c88607b13727f49c470f/ss_021a08079176959be882c88607b13727f49c470f.1920x1080.jpg",
+      alt: "Armed police officers take cover behind cruisers in a ROB RUN standoff",
+      caption: "Every cop is a real player, which is the hook and the problem. Image: Kefir, via Steam.",
+    },
+    {
       type: "p",
       text: "Timing. GTA 6 is out on console with no PC date, and TheGamer points out Rockstar's past PC ports took 7 to 19 months. Rob Run is free, it's on PC right now, and it has bank jobs, police chases and a gang ladder you can climb in a week before the server wipes. It's closer to GTA RP than GTA 6, and that's the itch it scratches.",
     },
@@ -63,6 +76,12 @@ const article: Article = {
       ],
     },
     { type: "h2", text: "How It Compares to the PvP Sandboxes I Play" },
+    {
+      type: "image",
+      src: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4262460/838584dd1348b5a85f8e9bc840fbfe2b689f556c/ss_838584dd1348b5a85f8e9bc840fbfe2b689f556c.1920x1080.jpg",
+      alt: "Inmates in orange jumpsuits in a ROB RUN prison yard",
+      caption: "Get caught and you do jail time. Image: Kefir, via Steam.",
+    },
     {
       type: "p",
       text: "I've put 105 hours into DayZ, 92 into Conan Exiles and 579 into ARC Raiders, so kill-on-sight lobbies and wipe cycles aren't new to me. The difference is those games give a solo player a way to survive the first hour, whether that's stealth, a fresh spawn somewhere quiet, or loot worth the risk. Based on the reviews, Rob Run doesn't yet, and TheGamer said its KOS problem makes DayZ look tame. That's our read of the reviews, not a hands-on verdict.",
