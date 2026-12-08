@@ -711,13 +711,26 @@ export async function applyFactDecisions(db: Db): Promise<{ applied: string[] }>
     if (row.kind === "closure") {
       const date = row.effective_date ?? new Date().toISOString().slice(0, 10);
       await db.query("UPDATE studios SET closed = $2 WHERE id = $1 AND closed IS NULL", [row.studio_id, date]);
-      const made = await db.query<{ id: string }>(
-        `INSERT INTO events (type, studio_id, date, date_precision, headline, status, confidence)
-         VALUES ('shutdown', $1, $2, 'day', 'Studio closed', 'confirmed', 0.9) RETURNING id`,
+      // Research files the studio's own closure as a "restructure" until this approval: promote that event (so the
+      // game's grade sees a shutdown) instead of adding a second one.
+      const promoted = await db.query<{ id: string }>(
+        `UPDATE events SET type = 'shutdown', date = $2
+         WHERE id = (SELECT id FROM events WHERE studio_id = $1 AND type IN ('restructure', 'shutdown')
+                       AND date BETWEEN $2::date - 20 AND $2::date + 20 ORDER BY abs(date - $2::date) LIMIT 1)
+         RETURNING id`,
         [row.studio_id, date],
       );
+      const eventId =
+        promoted.rows[0]?.id ??
+        (
+          await db.query<{ id: string }>(
+            `INSERT INTO events (type, studio_id, date, date_precision, headline, status, confidence)
+             VALUES ('shutdown', $1, $2, 'day', 'Studio closed', 'confirmed', 0.9) RETURNING id`,
+            [row.studio_id, date],
+          )
+        ).rows[0].id;
       const src = await sourceId(db, row.url, "", "Studio closed");
-      await db.query("INSERT INTO event_sources (event_id, source_id) VALUES ($1, $2) ON CONFLICT DO NOTHING", [made.rows[0].id, src]);
+      await db.query("INSERT INTO event_sources (event_id, source_id) VALUES ($1, $2) ON CONFLICT DO NOTHING", [eventId, src]);
     } else if (row.kind === "correction" && row.field === "founded") {
       await db.query("UPDATE studios SET founded = $2 WHERE id = $1", [row.studio_id, row.proposed_value]);
     } else if (row.kind === "correction" && row.field === "owner") {
