@@ -349,52 +349,119 @@ function compareTitle(a: string, b: string): number {
 
 /** Names shown on a multi-studio slide. The rest stay in `marks` and link out. */
 const NAME_PREVIEW = 3;
+/** Studio cards on a multi-studio slide (same grid as the lineup slides). */
+const STUDIO_CARDS = 4;
+/** Below this many graded games, "Hit or Solid" isn't a number worth a headline. */
+const TRACK_RECORD_MIN = 3;
 
-function nowTrackedSlides(studios: HeroStudio[], today: string): { slide: HeroSlide; date: string }[] {
+/** The game that represents a studio on the hero: its next release, else its latest. */
+export function headlineGame(games: HeroGame[], studioSlug: string, today: string): HeroGame | null {
+  const own = games.filter((game) => game.studioSlug === studioSlug && !game.cancelled);
+  const upcoming = own
+    .filter((game) => !game.locked && (!game.releaseDate || game.releaseDate > today))
+    .sort((a, b) => (a.releaseDate ?? "9999").localeCompare(b.releaseDate ?? "9999"));
+  if (upcoming[0]) return upcoming[0];
+  const out = own.filter((game) => game.releaseDate).sort((a, b) => b.releaseDate!.localeCompare(a.releaseDate!));
+  return out[0] ?? own[0] ?? null;
+}
+
+/**
+ * "Now tracked": one slide for the studios added in the last week.
+ * One studio: a spotlight on its headline game's art. Several: a card per studio (cover, name, game).
+ * The Hit-or-Solid stat only shows once there are enough graded games to mean something.
+ */
+function nowTrackedSlides(studios: HeroStudio[], games: HeroGame[], today: string): { slide: HeroSlide; date: string }[] {
   const recent = studios.filter((studio) => inWindow(studio.added, today, 7));
-  const byDay = new Map<string, HeroStudio[]>();
-  for (const studio of recent) {
-    const day = studio.added.slice(0, 10);
-    const group = byDay.get(day) ?? [];
-    group.push(studio);
-    byDay.set(day, group);
+  if (recent.length === 0) return [];
+  const ordered = recent.slice().sort((a, b) => compareTitle(a.name, b.name));
+  const days = [...new Set(ordered.map((studio) => studio.added.slice(0, 10)))].sort();
+  const newest = days[days.length - 1];
+  const added = days.length === 1 ? `Added ${formatPrecision(newest, "day")}` : "Added this week";
+  const solid = ordered.reduce((sum, studio) => sum + studio.solidOrBetter, 0);
+  const graded = ordered.reduce((sum, studio) => sum + studio.graded, 0);
+  const slugs = new Set(ordered.map((studio) => studio.slug));
+  const tracked = games.filter((game) => game.studioSlug && slugs.has(game.studioSlug) && !game.cancelled).length;
+  const showRecord = graded >= TRACK_RECORD_MIN;
+  const stat = showRecord ? `${solid}/${graded}` : tracked > 0 ? String(tracked) : "";
+  const statLabel = showRecord ? "Hit or Solid" : tracked > 0 ? (tracked === 1 ? "Game tracked" : "Games tracked") : "";
+  const picks = new Map(ordered.map((studio) => [studio.slug, headlineGame(games, studio.slug, today)]));
+  const single = ordered.length === 1 ? ordered[0] : null;
+
+  if (single) {
+    const pick = picks.get(single.slug) ?? null;
+    const upcoming = pick && !pick.locked && (!pick.releaseDate || pick.releaseDate > today);
+    const detail = showRecord
+      ? trackRecord(solid, graded)
+      : pick
+        ? upcoming
+          ? `Next up: ${pick.title}${pick.releaseWindow ? ` (${pick.releaseWindow})` : ""}.`
+          : `Latest: ${pick.title}.`
+        : trackRecord(solid, graded);
+    const slide: HeroSlide = {
+      id: `now-tracked:${single.slug}`,
+      type: "now-tracked",
+      subject: single.name,
+      kicker: "Now tracked",
+      title: single.name,
+      href: `/studios/${single.slug}`,
+      studioSlug: single.slug,
+      studioName: single.name,
+      nameList: null,
+      platforms: [],
+      releaseWindow: null,
+      stat,
+      statLabel,
+      statBand: null,
+      secondary: null,
+      secondaryLabel: null,
+      secondaryColor: null,
+      line: `${added}. ${detail}`,
+      cta: heroCta("now-tracked", { studioOnly: true }),
+      artSlug: pick?.slug ?? null,
+      artTitle: pick?.title ?? null,
+      artCancelled: false,
+      marks: [{ slug: single.slug, name: single.name }],
+      lineup: [],
+    };
+    return [{ slide, date: newest }];
   }
-  return [...byDay.entries()]
-    .sort((a, b) => b[0].localeCompare(a[0]))
-    .map(([day, group]) => {
-      const ordered = group.slice().sort((a, b) => compareTitle(a.name, b.name));
-      const solid = ordered.reduce((sum, studio) => sum + studio.solidOrBetter, 0);
-      const graded = ordered.reduce((sum, studio) => sum + studio.graded, 0);
-      const added = formatPrecision(day, "day");
-      const single = ordered.length === 1 ? ordered[0] : null;
-      const slide: HeroSlide = {
-        id: single ? `now-tracked:${single.slug}` : `now-tracked:${day}`,
-        type: "now-tracked",
-        subject: single ? single.name : ordered.map((studio) => studio.name).join(", "),
-        kicker: "Now tracked",
-        title: single ? single.name : `${ordered.length} studios`,
-        href: single ? `/studios/${single.slug}` : null,
-        studioSlug: single?.slug ?? null,
-        studioName: single?.name ?? null,
-        nameList: single ? null : ordered.slice(0, NAME_PREVIEW).map((studio) => studio.name).join(", "),
-        platforms: [],
-        releaseWindow: null,
-        stat: graded === 0 ? "—" : `${solid}/${graded}`,
-        statLabel: "Hit or Solid",
-        statBand: null,
-        secondary: null,
-        secondaryLabel: null,
-        secondaryColor: null,
-        line: `Added ${added}. ${trackRecord(solid, graded)}`,
-        cta: single ? heroCta("now-tracked", { studioOnly: true }) : null,
-        artSlug: null,
-        artTitle: null,
-        artCancelled: false,
-        marks: ordered.map((studio) => ({ slug: studio.slug, name: studio.name })),
-        lineup: [],
-      };
-      return { slide, date: day };
+
+  // Studios with a game to show lead the cards.
+  const carded = ordered.filter((studio) => picks.get(studio.slug)).concat(ordered.filter((studio) => !picks.get(studio.slug)));
+  const lineup: HeroLineupItem[] = carded
+    .filter((studio) => picks.get(studio.slug))
+    .slice(0, STUDIO_CARDS)
+    .map((studio) => {
+      const pick = picks.get(studio.slug)!;
+      return { slug: pick.slug, title: studio.name, poster: null, flopRisk: null, band: null, tag: pick.title, href: `/studios/${studio.slug}` };
     });
+  const slide: HeroSlide = {
+    id: `now-tracked:${newest}`,
+    type: "now-tracked",
+    subject: ordered.map((studio) => studio.name).join(", "),
+    kicker: "Now tracked",
+    title: `${ordered.length} studios`,
+    href: null,
+    studioSlug: null,
+    studioName: null,
+    nameList: carded.slice(0, NAME_PREVIEW).map((studio) => studio.name).join(", "),
+    platforms: [],
+    releaseWindow: null,
+    stat,
+    statLabel,
+    statBand: null,
+    secondary: null,
+    secondaryLabel: null,
+    secondaryColor: null,
+    line: `${added}. ${showRecord ? trackRecord(solid, graded) : tracked > 0 ? `${tracked} ${tracked === 1 ? "game" : "games"} tracked between them.` : trackRecord(solid, graded)}`,
+    cta: null,
+    artSlug: null,
+    artTitle: null,
+    artCancelled: false,
+    marks: carded.map((studio) => ({ slug: studio.slug, name: studio.name })),
+    lineup,
+  };
+  return [{ slide, date: newest }];
 }
 
 function majorEventSlides(
@@ -950,7 +1017,7 @@ export function buildHeroSlides(facts: HeroFacts, today: string, options: HeroOp
   const random = seeded(seed + 7);
   const cancelled = new Set(facts.games.filter((game) => game.cancelled).map((game) => game.slug));
   const rare = [
-    ...nowTrackedSlides(facts.studios, today),
+    ...nowTrackedSlides(facts.studios, facts.games, today),
     ...majorEventSlides(facts.events, facts.moves, today, cancelled),
     ...decidedAwardSlides(facts.decidedAwards ?? [], today),
     ...gradeDaySlides(facts.games, today),

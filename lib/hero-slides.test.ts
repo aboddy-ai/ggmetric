@@ -113,11 +113,56 @@ describe("hero slides", () => {
     const slides = buildHeroSlides(input(), TODAY, { seed: 1 });
     assert.ok(slides.length <= 6);
     assert.deepEqual(slides.slice(0, 2).map((slide) => slide.type), ["major-event", "now-tracked"]);
-    assert.equal(slides[1].subject, "Newer Studio");
+    // Studios added across the week share one slide.
+    assert.equal(slides[1].subject, "Newer Studio, Old Studio");
     // Same seed, same order; the regular slides are a shuffle, not a fixed list.
     assert.deepEqual(buildHeroSlides(input(), TODAY, { seed: 1 }).map((slide) => slide.id), slides.map((slide) => slide.id));
     const orders = new Set([1, 2, 3, 4, 5, 6, 7, 8].map((seed) => buildHeroSlides(input(), TODAY, { seed }).slice(2).map((slide) => slide.type).join()));
     assert.ok(orders.size > 1);
+  });
+
+  it("folds a week of studio adds into one slide with a card per studio", () => {
+    const slides = buildHeroSlides(
+      facts({
+        studios: [
+          studio({ slug: "capcom", name: "Capcom", added: "2026-10-23", graded: 0, solidOrBetter: 0 }),
+          studio({ slug: "kap", name: "KAP Games", added: "2026-10-21", graded: 1, solidOrBetter: 1 }),
+          studio({ slug: "rebellion", name: "Rebellion", added: "2026-10-19", graded: 0, solidOrBetter: 0 }),
+        ],
+        games: [
+          game({ slug: "pragmata", title: "Pragmata", studioSlug: "capcom", studioName: "Capcom", releaseDate: "2027-04-01", locked: false, outcomeBand: null }),
+          game({ slug: "old-capcom", title: "Old Capcom", studioSlug: "capcom", studioName: "Capcom", releaseDate: "2020-01-01" }),
+          game({ slug: "kap-one", title: "KAP One", studioSlug: "kap", studioName: "KAP Games", releaseDate: "2025-05-01" }),
+        ],
+      }),
+      TODAY,
+    );
+    const tracked = slides.filter((slide) => slide.type === "now-tracked");
+    assert.equal(tracked.length, 1);
+    const slide = tracked[0];
+    assert.equal(slide.title, "3 studios");
+    assert.match(slide.line, /^Added this week\./);
+    // One graded game isn't a headline: show games tracked instead of "1/1 Hit or Solid".
+    assert.equal(slide.stat, "3");
+    assert.equal(slide.statLabel, "Games tracked");
+    // Cards: studios with a game, each showing its next release (else latest), linking to the studio.
+    assert.deepEqual(slide.lineup.map((item) => [item.title, item.tag, item.href]), [
+      ["Capcom", "Pragmata", "/studios/capcom"],
+      ["KAP Games", "KAP One", "/studios/kap"],
+    ]);
+  });
+
+  it("spotlights a lone new studio on its next game", () => {
+    const slides = buildHeroSlides(
+      facts({
+        studios: [studio({ slug: "capcom", name: "Capcom", graded: 0, solidOrBetter: 0 })],
+        games: [game({ slug: "pragmata", title: "Pragmata", studioSlug: "capcom", studioName: "Capcom", releaseDate: "2027-04-01", releaseWindow: "April 2027", locked: false, outcomeBand: null })],
+      }),
+      TODAY,
+    );
+    assert.equal(slides[0].title, "Capcom");
+    assert.equal(slides[0].artSlug, "pragmata");
+    assert.match(slides[0].line, /Next up: Pragmata \(April 2027\)\./);
   });
 
   it("skips a zero-point move and any move under five points", () => {
