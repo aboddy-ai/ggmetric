@@ -13,6 +13,7 @@ export const metadata: Metadata = pageMeta({
   title: "Articles: Studio Calls, Drama Checks and Games We Want · GGMetric",
   description: "Our calls on which studios make it, the drama fact-checked, and games we want built. Facts are sourced. Opinions are labeled as ours.",
   path: "/articles",
+  image: "/opengraph-image",
 });
 
 /** A type gets its own shelf once it has this many articles. */
