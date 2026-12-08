@@ -100,6 +100,9 @@ export function sortArticles<T extends { published: string }>(articles: T[]): T[
 }
 
 /** Problems that should fail the build: missing fields, bad slugs, broken polls. */
+/** Official store/press art we hotlink (same hosts as lib/artwork.ts). Credit the publisher in the caption. */
+const OFFICIAL_ART = /^https:\/\/(shared\.akamai\.steamstatic\.com|cdn\.akamai\.steamstatic\.com|shared\.fastly\.steamstatic\.com|store-images\.s-microsoft\.com|cms-assets\.xboxservices\.com|image\.api\.playstation\.com|gmedia\.playstation\.com|images\.igdb\.com)\//;
+
 export function articleProblems(articles: Article[]): string[] {
   const problems: string[] = [];
   const slugs = new Set<string>();
@@ -124,7 +127,7 @@ export function articleProblems(articles: Article[]): string[] {
         if (block.options.length < 2 || block.options.length > 6) problems.push(`${where}: poll ${block.id} needs 2-6 options`);
       }
       if (block.type === "youtube" && !/^[\w-]{11}$/.test(block.id)) problems.push(`${where}: bad YouTube id ${block.id}`);
-      if (block.type === "image" && (!block.src.startsWith("/") || !block.alt.trim())) problems.push(`${where}: images need a local /path and alt text`);
+      if (block.type === "image" && ((!block.src.startsWith("/") && !OFFICIAL_ART.test(block.src)) || !block.alt.trim())) problems.push(`${where}: images need a local /path or official store art, plus alt text`);
     }
   }
   return problems;
