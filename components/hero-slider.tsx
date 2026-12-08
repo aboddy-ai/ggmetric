@@ -7,6 +7,9 @@ import { ScoreRing } from "@/components/score-ring";
 import { StudioMark } from "@/components/studio-mark";
 import type { HeroLineupItem, HeroSlide } from "@/lib/hero-slides";
 
+const EPIC_LOGO_DARK = "https://cdn.simpleicons.org/epicgames/000000";
+const EPIC_LOGO_LIGHT = "https://cdn.simpleicons.org/epicgames/ffffff";
+
 const BAND_COLOR: Record<string, string> = {
   Hit: "var(--hit)",
   Solid: "var(--solid)",
@@ -241,7 +244,17 @@ function HeroFrame({ slide, active }: { slide: HeroSlideView; active: boolean })
         <div
           aria-hidden
           className="pointer-events-none absolute inset-0"
-          style={{ background: "radial-gradient(ellipse at 80% 10%, rgba(255,255,255,0.16), transparent 55%), linear-gradient(100deg, rgba(10,10,10,0.92), rgba(18,18,18,0.6))" }}
+          style={{ background: "radial-gradient(ellipse at 78% 18%, rgba(255,255,255,0.12), transparent 50%), linear-gradient(to bottom, transparent 65%, rgba(0,0,0,0.55))" }}
+        />
+      ) : null}
+      {epicTheme ? (
+        // Big Epic shield fading into the art: the brand reads before the text does.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          aria-hidden
+          src={EPIC_LOGO_LIGHT}
+          alt=""
+          className="pointer-events-none absolute -right-10 -bottom-16 hidden h-[30rem] w-auto opacity-[0.07] md:block"
         />
       ) : null}
       {celebration ? (
@@ -296,8 +309,11 @@ function HeroFrame({ slide, active }: { slide: HeroSlideView; active: boolean })
             </p>
           ) : null}
           {epicTheme ? (
-            <p className="mb-2 inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 text-[10px] font-extrabold tracking-[0.18em] text-black uppercase md:text-[11px]">
-              Free to keep · Epic Games Store
+            <p className="mb-3 inline-flex items-center gap-2.5 rounded-full bg-white py-1.5 pr-3.5 pl-2 text-[10px] font-extrabold tracking-[0.18em] text-black uppercase shadow-[0_0_24px_rgba(255,255,255,0.25)] md:text-[11px]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={EPIC_LOGO_DARK} alt="Epic Games" className="h-5 w-auto md:h-6" />
+              <span className="h-4 w-px bg-black/20" aria-hidden />
+              Free to keep
             </p>
           ) : null}
           {celebration ? (
