@@ -1,5 +1,7 @@
 import type { Article } from "@/lib/articles";
 import { sortArticles } from "@/lib/articles";
+import phantomBladeZeroBreakoutSGame from "./phantom-blade-zero-breakout-s-game";
+import robRunBreakoutKefir from "./rob-run-breakout-kefir";
 import eaClosesBiowareTrackRecord from "./ea-closes-bioware-track-record";
 import gameIWantHometownZombieWar from "./game-i-want-hometown-zombie-war";
 import gtaVi99MetacriticAngryPlayers from "./gta-vi-99-metacritic-angry-players";
@@ -10,7 +12,7 @@ import faaGamersAirTrafficControllers from "./faa-gamers-air-traffic-controllers
 import zerohook34PercentFpsClaim from "./zerohook-34-percent-fps-claim";
 
 /** Every published article. Add new ones here (newest-first sorting is automatic). */
-export const ARTICLES: Article[] = sortArticles([eaClosesBiowareTrackRecord, gameIWantHometownZombieWar, gtaVi99MetacriticAngryPlayers, syndualityEchoOfAdaOfflineNotDead, pubgCreatorStudioBankrupt, twitchNewCeoStephenGillett, faaGamersAirTrafficControllers, zerohook34PercentFpsClaim]);
+export const ARTICLES: Article[] = sortArticles([phantomBladeZeroBreakoutSGame, robRunBreakoutKefir, eaClosesBiowareTrackRecord, gameIWantHometownZombieWar, gtaVi99MetacriticAngryPlayers, syndualityEchoOfAdaOfflineNotDead, pubgCreatorStudioBankrupt, twitchNewCeoStephenGillett, faaGamersAirTrafficControllers, zerohook34PercentFpsClaim]);
 
 export function getArticle(slug: string): Article | undefined {
   return ARTICLES.find((article) => article.slug === slug);
