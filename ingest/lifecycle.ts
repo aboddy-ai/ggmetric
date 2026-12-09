@@ -10,6 +10,7 @@ import {
   WEIGHT_VERSIONS,
   type SuccessKey,
 } from "../lib/scoring";
+import { ENSURE_RECEPTION_METRICS } from "./reception";
 import { normalize } from "./text";
 
 /**
@@ -314,6 +315,7 @@ export async function saveSteam(db: Db, today: string, payload: SteamPayload) {
     }
     saved.players += 1;
   }
+  let metricsReady = false;
   for (const row of payload.reviews ?? []) {
     const job = apps.get(row.slug);
     if (!job?.reviews || !positiveInt(row.positive) || !positiveInt(row.total) || row.total < 1 || row.positive > row.total) continue;
@@ -325,6 +327,10 @@ export async function saveSteam(db: Db, today: string, payload: SteamPayload) {
       [g.id, Math.round((row.positive / row.total) * 100), today, sourceId],
     );
     // How many reviews the % comes from: a grade needs a real sample, not a few hundred players.
+    if (!metricsReady) {
+      await db.query(ENSURE_RECEPTION_METRICS);
+      metricsReady = true;
+    }
     await db.query(
       `INSERT INTO metrics (game_id, metric, value, as_of, source_id) VALUES ($1, 'owner_review_count', $2, $3::date, $4)`,
       [g.id, row.total, today, sourceId],

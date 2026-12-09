@@ -18,12 +18,12 @@ export const ENSURE_RECEPTION_METRICS = `DO $$
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_constraint
-    WHERE conrelid = 'metrics'::regclass AND contype = 'c' AND pg_get_constraintdef(oid) LIKE '%player_rating%'
+    WHERE conrelid = 'metrics'::regclass AND contype = 'c' AND pg_get_constraintdef(oid) LIKE '%owner_review_count%'
   ) THEN
     ALTER TABLE metrics DROP CONSTRAINT IF EXISTS metrics_metric_check;
     ALTER TABLE metrics ADD CONSTRAINT metrics_metric_check CHECK (metric IN (
       'steam_peak', 'owner_review_pct', 'critic_avg', 'units_sold', 'twitch_viewers', 'yt_views', 'followers',
-      'player_rating', 'player_ratings', 'critic_reviews'
+      'player_rating', 'player_ratings', 'critic_reviews', 'owner_review_count'
     ));
   END IF;
 END $$`;
