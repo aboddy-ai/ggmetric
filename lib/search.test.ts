@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  datasetStructuredData,
   gameFaq,
   gameIsIndexable,
   gameStructuredData,
@@ -12,6 +13,13 @@ import {
 const ORIGIN = "http://127.0.0.1:47281";
 
 describe("search markup", () => {
+  it("gives every Dataset a license (Google Search Console flags it otherwise)", () => {
+    const graph = JSON.stringify(
+      datasetStructuredData({ origin: ORIGIN, name: "GGMetric rankings", description: "x", path: "/rankings", variables: ["Flop Risk"] }),
+    );
+    assert.match(graph, /"license":"http:\/\/127\.0\.0\.1:47281\/terms#content"/);
+  });
+
   it("uses the answer-first game and studio titles", () => {
     assert.equal(
       gameTitle({ title: "Fable", scored: true, closed: false, outcome: null }),

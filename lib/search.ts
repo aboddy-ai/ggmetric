@@ -317,6 +317,8 @@ export function datasetStructuredData(input: {
       description: input.description,
       url: `${input.origin}${input.path}`,
       creator: { "@type": "Organization", name: SITE_NAME, url: input.origin },
+      // Google asks every Dataset for a license; ours is the reuse rule on the terms page (link and quote with credit).
+      license: `${input.origin}/terms#content`,
       variableMeasured: input.variables,
     },
   ]);
