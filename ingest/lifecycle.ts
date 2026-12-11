@@ -26,7 +26,10 @@ import { normalize } from "./text";
  */
 
 type Db = {
-  query: <T extends QueryResultRow = QueryResultRow>(text: string, params?: unknown[]) => Promise<QueryResult<T>>;
+  query: <T extends QueryResultRow = QueryResultRow>(
+    text: string,
+    params?: unknown[],
+  ) => Promise<QueryResult<T>>;
 };
 
 const DAY = 86_400_000;
@@ -65,7 +68,9 @@ export function clipSentence(text: string, max: number): string {
   if (clean.length <= max) return clean;
   const cut = clean.slice(0, max);
   const end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("; "));
-  return end > 0 ? cut.slice(0, end + 1) : `${cut.slice(0, cut.lastIndexOf(" "))}…`;
+  return end > 0
+    ? cut.slice(0, end + 1)
+    : `${cut.slice(0, cut.lastIndexOf(" "))}…`;
 }
 
 function daysBetween(from: string, to: string): number {
@@ -73,17 +78,32 @@ function daysBetween(from: string, to: string): number {
 }
 
 /** The phase a release date implies. Never used to move a locked or cancelled game. */
-export function phaseForRelease(release: string, today: string, current: string): string {
+export function phaseForRelease(
+  release: string,
+  today: string,
+  current: string,
+): string {
   const days = daysBetween(today, release);
   if (days <= 0) return "post_launch";
   if (days <= 30) return "launch_window";
   if (days <= 365) return "final_year";
-  return current === "post_launch" || current === "launch_window" || current === "final_year" ? "in_development" : current;
+  return current === "post_launch" ||
+    current === "launch_window" ||
+    current === "final_year"
+    ? "in_development"
+    : current;
 }
 
-async function steamSource(db: Db, appId: number, title: string): Promise<string> {
+async function steamSource(
+  db: Db,
+  appId: number,
+  title: string,
+): Promise<string> {
   const url = `https://store.steampowered.com/app/${appId}`;
-  const found = await db.query<{ id: string }>("SELECT id FROM sources WHERE url = $1 LIMIT 1", [url]);
+  const found = await db.query<{ id: string }>(
+    "SELECT id FROM sources WHERE url = $1 LIMIT 1",
+    [url],
+  );
   if (found.rows[0]) return found.rows[0].id;
   const made = await db.query<{ id: string }>(
     `INSERT INTO sources (url, outlet, title, published_at, fetched_at, kind) VALUES ($1, 'Steam', $2, now(), now(), 'api') RETURNING id`,
@@ -96,7 +116,12 @@ async function steamSource(db: Db, appId: number, title: string): Promise<string
 
 async function advancePhases(db: Db, today: string, summary: LifecycleSummary) {
   const games = (
-    await db.query<{ id: string; slug: string; phase: string; release_date: string }>(
+    await db.query<{
+      id: string;
+      slug: string;
+      phase: string;
+      release_date: string;
+    }>(
       `SELECT id, slug, phase, release_date::text FROM games
        WHERE release_date IS NOT NULL AND phase NOT IN ('locked', 'cancelled')`,
     )
@@ -104,7 +129,10 @@ async function advancePhases(db: Db, today: string, summary: LifecycleSummary) {
   for (const game of games) {
     const next = phaseForRelease(game.release_date, today, game.phase);
     if (next !== game.phase) {
-      await db.query("UPDATE games SET phase = $2 WHERE id = $1", [game.id, next]);
+      await db.query("UPDATE games SET phase = $2 WHERE id = $1", [
+        game.id,
+        next,
+      ]);
       summary.phases.push(`${game.slug}: ${game.phase} → ${next}`);
     }
     // Launch-day call: the score as it stood when the game shipped (only near the release day).
@@ -119,7 +147,12 @@ async function advancePhases(db: Db, today: string, summary: LifecycleSummary) {
       );
       if (has.rows.length) continue;
       const latest = (
-        await db.query<{ id: string; flop_risk: string; band: string; weight_version_id: string | null }>(
+        await db.query<{
+          id: string;
+          flop_risk: string;
+          band: string;
+          weight_version_id: string | null;
+        }>(
           `SELECT id, flop_risk::text, band, weight_version_id FROM score_snapshots
            WHERE game_id = $1 AND flop_risk IS NOT NULL ORDER BY created_at DESC LIMIT 1`,
           [game.id],
@@ -142,7 +175,9 @@ async function advancePhases(db: Db, today: string, summary: LifecycleSummary) {
          SELECT $1, signal, value, reason, source_ids FROM signal_scores WHERE snapshot_id = $2`,
         [snap.rows[0].id, latest.id],
       );
-      summary.launchCalls.push(`${game.slug}: ${latest.flop_risk} ${latest.band}`);
+      summary.launchCalls.push(
+        `${game.slug}: ${latest.flop_risk} ${latest.band}`,
+      );
     }
   }
 }
@@ -154,9 +189,16 @@ async function advancePhases(db: Db, today: string, summary: LifecycleSummary) {
  */
 async function makeCalls(db: Db, today: string, summary: LifecycleSummary) {
   const due = (
-    await db.query<{ id: string; slug: string; title: string; release_date: string; dev_start: string | null; studio_name: string }>(
+    await db.query<{
+      id: string;
+      slug: string;
+      title: string;
+      release_date: string;
+      dev_start: string | null;
+      studio_name: string;
+    }>(
       `SELECT g.id, g.slug, g.title, g.release_date::text, g.dev_start::text, s.name AS studio_name
-       FROM games g JOIN studios s ON s.id = g.studio_id
+       FROM (SELECT * FROM games WHERE NOT is_dlc) g JOIN studios s ON s.id = g.studio_id
        WHERE g.release_date IS NOT NULL AND g.phase NOT IN ('locked', 'cancelled', 'post_launch')
          AND g.release_date > $1::date AND g.release_date <= $1::date + ${CALL_LEAD_DAYS}
          AND NOT EXISTS (
@@ -169,7 +211,13 @@ async function makeCalls(db: Db, today: string, summary: LifecycleSummary) {
   ).rows;
   for (const game of due) {
     const snaps = (
-      await db.query<{ id: string; created_at: string; flop_risk: string; change_note: string | null; weight_version_id: string | null }>(
+      await db.query<{
+        id: string;
+        created_at: string;
+        flop_risk: string;
+        change_note: string | null;
+        weight_version_id: string | null;
+      }>(
         `SELECT id, created_at::text, flop_risk::text, change_note, weight_version_id FROM score_snapshots
          WHERE game_id = $1 AND flop_risk IS NOT NULL AND kind <> 'lock' ORDER BY created_at`,
         [game.id],
@@ -178,7 +226,17 @@ async function makeCalls(db: Db, today: string, summary: LifecycleSummary) {
     const latest = snaps.at(-1);
     if (!latest) continue;
     const events = (
-      await db.query<{ id: string; type: string; date: string | null; date_precision: string; headline: string; summary: string | null; status: string; game_slug: string | null; sources: number }>(
+      await db.query<{
+        id: string;
+        type: string;
+        date: string | null;
+        date_precision: string;
+        headline: string;
+        summary: string | null;
+        status: string;
+        game_slug: string | null;
+        sources: number;
+      }>(
         `SELECT e.id, e.type, e.date::text, e.date_precision, e.headline, e.summary, e.status, g.slug AS game_slug,
                 (SELECT count(*)::int FROM event_sources es WHERE es.event_id = e.id) AS sources
          FROM events e LEFT JOIN games g ON g.id = e.game_id
@@ -188,7 +246,13 @@ async function makeCalls(db: Db, today: string, summary: LifecycleSummary) {
     ).rows;
     const base = Number(latest.flop_risk);
     const assessment = assessGame({
-      game: { title: game.title, slug: game.slug, studioName: game.studio_name, devStart: game.dev_start, releaseDate: game.release_date },
+      game: {
+        title: game.title,
+        slug: game.slug,
+        studioName: game.studio_name,
+        devStart: game.dev_start,
+        releaseDate: game.release_date,
+      },
       events: events.map((e) => ({
         id: e.id,
         type: e.type,
@@ -216,7 +280,9 @@ async function makeCalls(db: Db, today: string, summary: LifecycleSummary) {
         risk,
         band,
         `Our call, made ${days} days before the ${game.release_date} release: ${band}, Flop Risk ${risk}` +
-          (assessment.added > 0 ? ` (red flags since the starting score added ${assessment.added})` : "") +
+          (assessment.added > 0
+            ? ` (red flags since the starting score added ${assessment.added})`
+            : "") +
           `. This is the call the game is graded against ${LOCK_DAYS} days after launch.`,
         latest.weight_version_id ?? CURRENT_WEIGHT_VERSION,
       ],
@@ -245,18 +311,28 @@ export async function steamJobs(db: Db, today: string): Promise<SteamJobs> {
   const lookups = (
     await db.query<{ slug: string; title: string; platforms: string[] }>(
       `SELECT slug, title, platforms FROM games
-       WHERE steam_app_id IS NULL AND phase NOT IN ('cancelled', 'locked')
+       WHERE NOT is_dlc AND steam_app_id IS NULL AND phase NOT IN ('cancelled', 'locked')
          AND (phase IN ('launch_window', 'post_launch') OR (release_date IS NOT NULL AND release_date <= $1::date + 120))
        ORDER BY release_date NULLS LAST LIMIT 20`,
       [today],
     )
-  ).rows.filter((game) => !game.platforms?.length || game.platforms.some((p) => /pc|win|steam/i.test(p)));
+  ).rows.filter(
+    (game) =>
+      !game.platforms?.length ||
+      game.platforms.some((p) => /pc|win|steam/i.test(p)),
+  );
   const apps = (
-    await db.query<{ slug: string; steam_app_id: number; recent: boolean; reviewed: boolean; phase: string }>(
+    await db.query<{
+      slug: string;
+      steam_app_id: number;
+      recent: boolean;
+      reviewed: boolean;
+      phase: string;
+    }>(
       `SELECT g.slug, g.steam_app_id, g.phase,
               (g.release_date IS NULL OR g.release_date >= $1::date - ${LOCK_DAYS + 10}) AS recent,
               EXISTS (SELECT 1 FROM metrics m WHERE m.game_id = g.id AND m.metric = 'owner_review_pct' AND m.as_of = $1::date) AS reviewed
-       FROM games g
+       FROM (SELECT * FROM games WHERE NOT is_dlc) g
        WHERE g.steam_app_id IS NOT NULL AND g.phase IN ('launch_window', 'post_launch')`,
       [today],
     )
@@ -278,7 +354,8 @@ export type SteamPayload = {
   reviews?: { slug: string; positive: number; total: number }[];
 };
 
-const positiveInt = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= 0;
+const positiveInt = (value: unknown): value is number =>
+  typeof value === "number" && Number.isInteger(value) && value >= 0;
 
 /** Stores what the GitHub Steam job found. Only games the jobs list asked about are accepted. */
 export async function saveSteam(db: Db, today: string, payload: SteamPayload) {
@@ -287,14 +364,21 @@ export async function saveSteam(db: Db, today: string, payload: SteamPayload) {
   const apps = new Map(jobs.apps.map((job) => [job.slug, job]));
   const saved = { ids: 0, players: 0, reviews: 0 };
   const game = async (slug: string) =>
-    (await db.query<{ id: string; title: string; steam_app_id: number | null }>(
-      "SELECT id, title, steam_app_id FROM games WHERE slug = $1",
-      [slug],
-    )).rows[0];
+    (
+      await db.query<{
+        id: string;
+        title: string;
+        steam_app_id: number | null;
+      }>("SELECT id, title, steam_app_id FROM games WHERE slug = $1", [slug])
+    ).rows[0];
 
   for (const row of payload.ids ?? []) {
-    if (!wantedIds.has(row.slug) || !positiveInt(row.appId) || row.appId === 0) continue;
-    await db.query("UPDATE games SET steam_app_id = $2 WHERE slug = $1 AND steam_app_id IS NULL", [row.slug, row.appId]);
+    if (!wantedIds.has(row.slug) || !positiveInt(row.appId) || row.appId === 0)
+      continue;
+    await db.query(
+      "UPDATE games SET steam_app_id = $2 WHERE slug = $1 AND steam_app_id IS NULL",
+      [row.slug, row.appId],
+    );
     saved.ids += 1;
   }
   for (const row of payload.players ?? []) {
@@ -318,7 +402,14 @@ export async function saveSteam(db: Db, today: string, payload: SteamPayload) {
   let metricsReady = false;
   for (const row of payload.reviews ?? []) {
     const job = apps.get(row.slug);
-    if (!job?.reviews || !positiveInt(row.positive) || !positiveInt(row.total) || row.total < 1 || row.positive > row.total) continue;
+    if (
+      !job?.reviews ||
+      !positiveInt(row.positive) ||
+      !positiveInt(row.total) ||
+      row.total < 1 ||
+      row.positive > row.total
+    )
+      continue;
     const g = await game(row.slug);
     if (!g?.steam_app_id) continue;
     const sourceId = await steamSource(db, Number(g.steam_app_id), g.title);
@@ -343,28 +434,44 @@ export async function saveSteam(db: Db, today: string, payload: SteamPayload) {
 // ---------- 3. Lock ----------
 
 /** Player Retention from Steam samples: players at ~30 and ~90 days as a share of the launch peak. */
-export function retentionScore(samples: { day: number; value: number }[]): { score: number; reason: string } | null {
-  const peak = Math.max(0, ...samples.filter((s) => s.day >= 0 && s.day <= 14).map((s) => s.value));
+export function retentionScore(
+  samples: { day: number; value: number }[],
+): { score: number; reason: string } | null {
+  const peak = Math.max(
+    0,
+    ...samples.filter((s) => s.day >= 0 && s.day <= 14).map((s) => s.value),
+  );
   if (peak < 50) return null;
   const near = (from: number, to: number) => {
-    const values = samples.filter((s) => s.day >= from && s.day <= to).map((s) => s.value);
+    const values = samples
+      .filter((s) => s.day >= from && s.day <= to)
+      .map((s) => s.value);
     return values.length ? Math.max(...values) : null;
   };
   const d30 = near(26, 34);
   const d90 = near(84, 96);
-  const shares = [d30, d90].filter((v): v is number => v != null).map((v) => v / peak);
+  const shares = [d30, d90]
+    .filter((v): v is number => v != null)
+    .map((v) => v / peak);
   if (!shares.length) return null;
   const average = shares.reduce((a, b) => a + b, 0) / shares.length;
-  const score = Math.round(Math.min(100, (average / RETENTION_FULL_MARKS) * 100));
+  const score = Math.round(
+    Math.min(100, (average / RETENTION_FULL_MARKS) * 100),
+  );
   const parts = [
     `launch peak ${peak.toLocaleString("en-US")}`,
     d30 != null ? `${Math.round((d30 / peak) * 100)}% at 30 days` : null,
     d90 != null ? `${Math.round((d90 / peak) * 100)}% at 90 days` : null,
   ].filter(Boolean);
-  return { score, reason: `Steam concurrent players: ${parts.join(", ")}. Keeping half the launch peak scores 100.` };
+  return {
+    score,
+    reason: `Steam concurrent players: ${parts.join(", ")}. Keeping half the launch peak scores 100.`,
+  };
 }
 
-type Judged = Partial<Record<SuccessKey, { value: number | null; reason: string }>>;
+type Judged = Partial<
+  Record<SuccessKey, { value: number | null; reason: string }>
+>;
 
 async function judgeWithClaude(input: {
   title: string;
@@ -375,8 +482,13 @@ async function judgeWithClaude(input: {
 }): Promise<Judged> {
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) throw new Error("ANTHROPIC_API_KEY unset");
-  const meta = WEIGHT_VERSIONS.find((version) => version.id === "v1")?.weights.successMeta;
-  const definitions = input.missing.map((k) => `- ${k} (${meta?.[k]?.name ?? k}): ${meta?.[k]?.measures ?? ""}`).join("\n");
+  const meta = WEIGHT_VERSIONS.find((version) => version.id === "v1")?.weights
+    .successMeta;
+  const definitions = input.missing
+    .map(
+      (k) => `- ${k} (${meta?.[k]?.name ?? k}): ${meta?.[k]?.measures ?? ""}`,
+    )
+    .join("\n");
   const prompt =
     `You grade how a video game actually did, for GGMetric's Success Score. Score each component below from 0 ` +
     `(disaster) to 100 (exceptional), using ONLY these definitions:\n${definitions}\n\n` +
@@ -389,7 +501,11 @@ async function judgeWithClaude(input: {
     `Return only JSON: {"<component>": {"value": number or null, "reason": string}, ...}`;
   const response = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
-    headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    headers: {
+      "x-api-key": key,
+      "anthropic-version": "2023-06-01",
+      "content-type": "application/json",
+    },
     signal: AbortSignal.timeout(90_000),
     body: JSON.stringify({
       model: process.env.ANTHROPIC_BASELINE_MODEL ?? "claude-sonnet-5-5",
@@ -397,10 +513,17 @@ async function judgeWithClaude(input: {
       messages: [{ role: "user", content: prompt }],
     }),
   });
-  if (!response.ok) throw new Error(`Claude ${response.status}: ${(await response.text()).slice(0, 160)}`);
-  const body = (await response.json()) as { content?: { type: string; text?: string }[] };
+  if (!response.ok)
+    throw new Error(
+      `Claude ${response.status}: ${(await response.text()).slice(0, 160)}`,
+    );
+  const body = (await response.json()) as {
+    content?: { type: string; text?: string }[];
+  };
   const text = body.content?.find((part) => part.type === "text")?.text ?? "";
-  return JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)) as Judged;
+  return JSON.parse(
+    text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1),
+  ) as Judged;
 }
 
 /**
@@ -420,18 +543,27 @@ export function weightedSuccess(
   const present = keys.filter((k) => components[k] != null);
   const missing = keys.filter((k) => components[k] == null);
   if (present.length < 3) return null;
-  if (components.critic_reception == null && components.owner_reviews == null) return null;
+  if (components.critic_reception == null && components.owner_reviews == null)
+    return null;
   const sales = components.commercial_performance ?? null;
   const playing = components.player_retention ?? null;
   const measuredReach = sales != null || playing != null;
   if (!measuredReach && !opts.finalTry) return null;
   const weight = present.reduce((sum, k) => sum + SUCCESS_WEIGHTS[k], 0);
-  let score = present.reduce((sum, k) => sum + SUCCESS_WEIGHTS[k] * (components[k] as number), 0) / weight;
+  let score =
+    present.reduce(
+      (sum, k) => sum + SUCCESS_WEIGHTS[k] * (components[k] as number),
+      0,
+    ) / weight;
   const caps: string[] = [];
   const reach = Math.max(sales ?? -1, playing ?? -1);
   if (score >= 80 && reach < 80) {
     score = 79;
-    caps.push(measuredReach ? "Held at Solid: sales and players weren't at Hit level." : "Held at Solid: no sales or player data, only reviews.");
+    caps.push(
+      measuredReach
+        ? "Held at Solid: sales and players weren't at Hit level."
+        : "Held at Solid: no sales or player data, only reviews.",
+    );
   }
   if (opts.ended && score >= 40) {
     score = 39;
@@ -440,10 +572,21 @@ export function weightedSuccess(
   return { score: Math.round(score * 10) / 10, missing, caps };
 }
 
-async function lockGames(db: Db, today: string, summary: LifecycleSummary, limit = MAX_LOCKS_PER_RUN) {
+async function lockGames(
+  db: Db,
+  today: string,
+  summary: LifecycleSummary,
+  limit = MAX_LOCKS_PER_RUN,
+) {
   const due = (
-    await db.query<{ id: string; slug: string; title: string; release_date: string; studio_id: string }>(
-      `SELECT g.id, g.slug, g.title, g.release_date::text, g.studio_id FROM games g
+    await db.query<{
+      id: string;
+      slug: string;
+      title: string;
+      release_date: string;
+      studio_id: string;
+    }>(
+      `SELECT g.id, g.slug, g.title, g.release_date::text, g.studio_id FROM (SELECT * FROM games WHERE NOT is_dlc) g
        WHERE g.phase = 'post_launch' AND g.release_date IS NOT NULL AND g.release_date <= $1::date - ${LOCK_DAYS}
          -- Back-catalog games wait two days after they're added, so the hourly Steam job can fetch their reviews first.
          AND (g.catalog_added_at IS NULL OR g.catalog_added_at < now() - interval '2 days')
@@ -457,7 +600,11 @@ async function lockGames(db: Db, today: string, summary: LifecycleSummary, limit
   for (const game of due) {
     try {
       const call = (
-        await db.query<{ flop_risk: string; band: string; weight_version_id: string | null }>(
+        await db.query<{
+          flop_risk: string;
+          band: string;
+          weight_version_id: string | null;
+        }>(
           `SELECT flop_risk::text, band, weight_version_id FROM score_snapshots
            WHERE game_id = $1 AND is_official_prediction AND flop_risk IS NOT NULL
            ORDER BY (created_at < $2::date + 1) DESC, created_at DESC LIMIT 1`,
@@ -466,23 +613,35 @@ async function lockGames(db: Db, today: string, summary: LifecycleSummary, limit
       ).rows[0];
       const metric = async (name: string) =>
         (
-          await db.query<{ value: string; as_of: string | null; outlet: string | null }>(
+          await db.query<{
+            value: string;
+            as_of: string | null;
+            outlet: string | null;
+          }>(
             `SELECT m.value::text, m.as_of::text, src.outlet FROM metrics m LEFT JOIN sources src ON src.id = m.source_id
              WHERE m.game_id = $1 AND m.metric = $2 ORDER BY m.as_of DESC NULLS LAST LIMIT 1`,
             [game.id, name],
           )
         ).rows[0];
       const components: Partial<Record<SuccessKey, number>> = {};
-      const reasons: Partial<Record<SuccessKey, { reason: string; basis: "measured" | "judged" }>> = {};
+      const reasons: Partial<
+        Record<SuccessKey, { reason: string; basis: "measured" | "judged" }>
+      > = {};
       const critic = await metric("critic_avg");
       if (critic) {
         components.critic_reception = Math.min(100, Number(critic.value));
-        reasons.critic_reception = { reason: `Critic average ${critic.value} (${critic.outlet ?? "OpenCritic"}).`, basis: "measured" };
+        reasons.critic_reception = {
+          reason: `Critic average ${critic.value} (${critic.outlet ?? "OpenCritic"}).`,
+          basis: "measured",
+        };
       }
       const owners = await metric("owner_review_pct");
       if (owners) {
         components.owner_reviews = Number(owners.value);
-        reasons.owner_reviews = { reason: `${owners.value}% of Steam owner reviews are positive.`, basis: "measured" };
+        reasons.owner_reviews = {
+          reason: `${owners.value}% of Steam owner reviews are positive.`,
+          basis: "measured",
+        };
       } else {
         const players = await metric("player_rating");
         const count = await metric("player_ratings");
@@ -499,38 +658,70 @@ async function lockGames(db: Db, today: string, summary: LifecycleSummary, limit
           `SELECT as_of::text, value::text FROM metrics WHERE game_id = $1 AND metric = 'steam_peak' AND as_of IS NOT NULL`,
           [game.id],
         )
-      ).rows.map((row) => ({ day: daysBetween(game.release_date, row.as_of), value: Number(row.value) }));
+      ).rows.map((row) => ({
+        day: daysBetween(game.release_date, row.as_of),
+        value: Number(row.value),
+      }));
       const retention = retentionScore(samples);
       if (retention) {
         components.player_retention = retention.score;
-        reasons.player_retention = { reason: retention.reason, basis: "measured" };
+        reasons.player_retention = {
+          reason: retention.reason,
+          basis: "measured",
+        };
       }
 
-      const missing = (Object.keys(SUCCESS_WEIGHTS) as SuccessKey[]).filter((k) => components[k] == null);
+      const missing = (Object.keys(SUCCESS_WEIGHTS) as SuccessKey[]).filter(
+        (k) => components[k] == null,
+      );
       if (missing.length) {
         const events = (
-          await db.query<{ date: string | null; type: string; status: string; headline: string }>(
+          await db.query<{
+            date: string | null;
+            type: string;
+            status: string;
+            headline: string;
+          }>(
             `SELECT date::text, type, status, headline FROM events
              WHERE (game_id = $1 OR (game_id IS NULL AND studio_id = $2)) AND date >= $3::date
              ORDER BY date LIMIT 40`,
             [game.id, game.studio_id, game.release_date],
           )
         ).rows;
-        const headlines = game.title.length >= 4
-          ? (
-              await db.query<{ published_at: string; outlet: string; title: string }>(
-                `SELECT published_at::date::text AS published_at, outlet, title FROM relay_items
+        const headlines =
+          game.title.length >= 4
+            ? (
+                await db
+                  .query<{
+                    published_at: string;
+                    outlet: string;
+                    title: string;
+                  }>(
+                    `SELECT published_at::date::text AS published_at, outlet, title FROM relay_items
                  WHERE published_at >= $1::date AND title ILIKE $2 ORDER BY published_at DESC LIMIT 60`,
-                [game.release_date, `%${game.title.replace(/[%_]/g, "")}%`],
-              ).catch(() => ({ rows: [] as { published_at: string; outlet: string; title: string }[] }))
-            ).rows
-          : [];
+                    [game.release_date, `%${game.title.replace(/[%_]/g, "")}%`],
+                  )
+                  .catch(() => ({
+                    rows: [] as {
+                      published_at: string;
+                      outlet: string;
+                      title: string;
+                    }[],
+                  }))
+              ).rows
+            : [];
         const news = [
-          ...events.map((e) => `- ${e.date ?? ""} [${e.type}, ${e.status}] ${e.headline}`),
-          ...headlines.map((h) => `- ${h.published_at} ${h.outlet}: ${h.title}`),
+          ...events.map(
+            (e) => `- ${e.date ?? ""} [${e.type}, ${e.status}] ${e.headline}`,
+          ),
+          ...headlines.map(
+            (h) => `- ${h.published_at} ${h.outlet}: ${h.title}`,
+          ),
         ];
         const measured = Object.entries(reasons)
-          .map(([k, v]) => `- ${k}: ${components[k as SuccessKey]} (${v?.reason})`)
+          .map(
+            ([k, v]) => `- ${k}: ${components[k as SuccessKey]} (${v?.reason})`,
+          )
           .join("\n");
         const judged = await judgeWithClaude({
           title: game.title,
@@ -544,40 +735,61 @@ async function lockGames(db: Db, today: string, summary: LifecycleSummary, limit
           const value = Number(row?.value);
           if (row && row.value != null && Number.isFinite(value)) {
             components[k] = Math.min(100, Math.max(0, Math.round(value)));
-            reasons[k] = { reason: `Judged from the news on file: ${clipSentence(String(row.reason ?? ""), 600)}`, basis: "judged" };
+            reasons[k] = {
+              reason: `Judged from the news on file: ${clipSentence(String(row.reason ?? ""), 600)}`,
+              basis: "judged",
+            };
           }
         }
       }
 
-      const ended = (
-        await db.query(
-          `SELECT 1 FROM events WHERE type = 'shutdown' AND status = 'confirmed' AND date >= $3::date
+      const ended =
+        (
+          await db.query(
+            `SELECT 1 FROM events WHERE type = 'shutdown' AND status = 'confirmed' AND date >= $3::date
              AND (game_id = $1 OR (game_id IS NULL AND studio_id = $2)) LIMIT 1`,
-          [game.id, game.studio_id, game.release_date],
-        )
-      ).rows.length > 0;
+            [game.id, game.studio_id, game.release_date],
+          )
+        ).rows.length > 0;
       const lastTry = daysBetween(game.release_date, today) >= LOCK_DAYS + 60;
-      const graded = weightedSuccess(components, { ended }) ?? (lastTry ? weightedSuccess(components, { ended, finalTry: true }) : null);
+      const graded =
+        weightedSuccess(components, { ended }) ??
+        (lastTry
+          ? weightedSuccess(components, { ended, finalTry: true })
+          : null);
       if (!graded) {
         // Not enough evidence yet. Keep trying for 60 more days, then lock as not gradable.
         if (daysBetween(game.release_date, today) < LOCK_DAYS + 60) {
           summary.lockFailed.push(`${game.slug}: not enough data to grade yet`);
-          await db.query("UPDATE games SET lock_tried_at = now() WHERE id = $1", [game.id]);
+          await db.query(
+            "UPDATE games SET lock_tried_at = now() WHERE id = $1",
+            [game.id],
+          );
           continue;
         }
       }
       const outcome = graded ? bandFromSuccess(graded.score) : null;
       const missingNote =
-        (graded?.missing.length ? ` Not available: ${graded.missing.join(", ")}; the other components were re-weighted.` : "") +
-        (graded?.caps.length ? ` ${graded.caps.join(" ")}` : "");
+        (graded?.missing.length
+          ? ` Not available: ${graded.missing.join(", ")}; the other components were re-weighted.`
+          : "") + (graded?.caps.length ? ` ${graded.caps.join(" ")}` : "");
       const note = graded
         ? `Locked ${LOCK_DAYS} days after release. Success Score ${graded.score} (${outcome}).${missingNote}` +
-          (call ? ` The official call was Flop Risk ${call.flop_risk} (${call.band}).` : "")
+          (call
+            ? ` The official call was Flop Risk ${call.flop_risk} (${call.band}).`
+            : "")
         : `Locked ${LOCK_DAYS + 60} days after release without enough data to grade.`;
       const snap = await db.query<{ id: string }>(
         `INSERT INTO score_snapshots (game_id, kind, flop_risk, success_score, band, change_note, is_official_prediction, weight_version_id)
          VALUES ($1, 'lock', $2, $3, $4, $5, false, $6) RETURNING id`,
-        [game.id, call?.flop_risk ?? null, graded?.score ?? null, outcome, note, call?.weight_version_id ?? CURRENT_WEIGHT_VERSION],
+        [
+          game.id,
+          call?.flop_risk ?? null,
+          graded?.score ?? null,
+          outcome,
+          note,
+          call?.weight_version_id ?? CURRENT_WEIGHT_VERSION,
+        ],
       );
       for (const [k, v] of Object.entries(reasons)) {
         const value = components[k as SuccessKey];
@@ -587,16 +799,30 @@ async function lockGames(db: Db, today: string, summary: LifecycleSummary, limit
           [snap.rows[0].id, k, value, v.basis, v.reason],
         );
       }
-      await db.query("UPDATE games SET phase = 'locked' WHERE id = $1", [game.id]);
-      summary.locked.push(`${game.slug}: ${graded ? `${graded.score} ${outcome}` : "ungraded"}`);
+      await db.query("UPDATE games SET phase = 'locked' WHERE id = $1", [
+        game.id,
+      ]);
+      summary.locked.push(
+        `${game.slug}: ${graded ? `${graded.score} ${outcome}` : "ungraded"}`,
+      );
     } catch (error) {
-      summary.lockFailed.push(`${game.slug}: ${error instanceof Error ? error.message : "lock failed"}`);
-      await db.query("UPDATE games SET lock_tried_at = now() WHERE id = $1", [game.id]).catch(() => undefined);
+      summary.lockFailed.push(
+        `${game.slug}: ${error instanceof Error ? error.message : "lock failed"}`,
+      );
+      await db
+        .query("UPDATE games SET lock_tried_at = now() WHERE id = $1", [
+          game.id,
+        ])
+        .catch(() => undefined);
     }
   }
 }
 
-export async function runLifecycle(db: Db, today: string, lockLimit = MAX_LOCKS_PER_RUN): Promise<LifecycleSummary> {
+export async function runLifecycle(
+  db: Db,
+  today: string,
+  lockLimit = MAX_LOCKS_PER_RUN,
+): Promise<LifecycleSummary> {
   const summary: LifecycleSummary = {
     ok: true,
     phases: [],
@@ -612,10 +838,19 @@ export async function runLifecycle(db: Db, today: string, lockLimit = MAX_LOCKS_
 }
 
 /** Locks only, for the hourly backlog batches between full passes. */
-export async function runLocks(db: Db, today: string, limit: number): Promise<LifecycleSummary> {
-  const summary: LifecycleSummary = { ok: true, phases: [], launchCalls: [], locked: [], lockFailed: [] };
+export async function runLocks(
+  db: Db,
+  today: string,
+  limit: number,
+): Promise<LifecycleSummary> {
+  const summary: LifecycleSummary = {
+    ok: true,
+    phases: [],
+    launchCalls: [],
+    locked: [],
+    lockFailed: [],
+  };
   for (const sql of ENSURE) await db.query(sql);
   await lockGames(db, today, summary, limit);
   return summary;
 }
-

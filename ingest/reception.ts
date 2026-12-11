@@ -121,7 +121,7 @@ export async function runReceptionPass(
                 SELECT 1 FROM metrics m JOIN sources s ON s.id = m.source_id
                 WHERE m.game_id = g.id AND m.metric = 'critic_avg' AND s.outlet = 'OpenCritic'
               ) AS has_oc
-       FROM games g
+       FROM (SELECT * FROM games WHERE NOT is_dlc) g
        WHERE g.igdb_id IS NOT NULL AND g.phase IN ('post_launch', 'locked')
          AND g.release_date <= $1::date AND g.release_date >= $1::date - ${LOCK_AFTER_DAYS + 30}
        ORDER BY g.release_date DESC LIMIT 200`,

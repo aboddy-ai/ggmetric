@@ -20,7 +20,10 @@ import {
  */
 
 type Db = {
-  query: <T extends QueryResultRow = QueryResultRow>(text: string, params?: unknown[]) => Promise<QueryResult<T>>;
+  query: <T extends QueryResultRow = QueryResultRow>(
+    text: string,
+    params?: unknown[],
+  ) => Promise<QueryResult<T>>;
 };
 
 /** Cap per run, so one run can't spend much even if IGDB adds a batch of games. */
@@ -34,20 +37,30 @@ export type BaselineSummary = {
   skipped: number;
 };
 
-type Draft = { signals: Record<string, { value: number; reason: string }>; summary: string };
+type Draft = {
+  signals: Record<string, { value: number; reason: string }>;
+  summary: string;
+};
 
 function methodology(): string {
   const v1 = WEIGHT_VERSIONS.find((version) => version.id === "v1");
   const meta = v1?.weights.signalMeta ?? {};
   return SIGNAL_ORDER.map((key) => {
-    const row = (meta as Record<string, { name: string; type: string; measures: string }>)[key];
+    const row = (
+      meta as Record<string, { name: string; type: string; measures: string }>
+    )[key];
     const weight = VERSION_1_WEIGHTS[key] ?? 0;
     return `- ${key} (${row?.name ?? key}, ${row?.type ?? ""}, weight ${weight}): ${row?.measures ?? ""}`;
   }).join("\n");
 }
 
 async function draftWithClaude(input: {
-  game: { title: string; release: string; platforms: string[]; genre: string | null };
+  game: {
+    title: string;
+    release: string;
+    platforms: string[];
+    genre: string | null;
+  };
   studio: string;
   trackRecord: string;
   news: string;
@@ -74,7 +87,11 @@ async function draftWithClaude(input: {
     `"summary": "one sentence on the overall call"}`;
   const response = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
-    headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    headers: {
+      "x-api-key": key,
+      "anthropic-version": "2023-06-01",
+      "content-type": "application/json",
+    },
     signal: AbortSignal.timeout(90_000),
     body: JSON.stringify({
       model: process.env.ANTHROPIC_BASELINE_MODEL ?? "claude-sonnet-5-5",
@@ -82,25 +99,36 @@ async function draftWithClaude(input: {
       messages: [{ role: "user", content: prompt }],
     }),
   });
-  if (!response.ok) throw new Error(`Claude ${response.status}: ${(await response.text()).slice(0, 160)}`);
-  const body = (await response.json()) as { content?: { type: string; text?: string }[] };
+  if (!response.ok)
+    throw new Error(
+      `Claude ${response.status}: ${(await response.text()).slice(0, 160)}`,
+    );
+  const body = (await response.json()) as {
+    content?: { type: string; text?: string }[];
+  };
   const text = body.content?.find((part) => part.type === "text")?.text ?? "";
-  return JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)) as Draft;
+  return JSON.parse(
+    text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1),
+  ) as Draft;
 }
 
-export function valuesFromDraft(draft: Draft): { values: SignalValues; reasons: Record<string, string> } | null {
+export function valuesFromDraft(
+  draft: Draft,
+): { values: SignalValues; reasons: Record<string, string> } | null {
   const values: SignalValues = {};
   const reasons: Record<string, string> = {};
   for (const key of SIGNAL_ORDER) {
     const row = draft.signals?.[key];
     const value = Number(row?.value);
     if (!row || !Number.isFinite(value)) return null;
-    values[key as SignalKey] = Math.min(10, Math.max(0, Math.round(value * 10) / 10));
+    values[key as SignalKey] = Math.min(
+      10,
+      Math.max(0, Math.round(value * 10) / 10),
+    );
     reasons[key] = String(row.reason ?? "").slice(0, 400);
   }
   return { values, reasons };
 }
-
 
 export type GameRow = {
   id: string;
@@ -131,7 +159,12 @@ export async function draftGameScore(
 ): Promise<ScoreDraft> {
   // Track record: latest scored snapshot of each of the studio's other games.
   const history = (
-    await db.query<{ title: string; release: string | null; flop_risk: string | null; band: string | null }>(
+    await db.query<{
+      title: string;
+      release: string | null;
+      flop_risk: string | null;
+      band: string | null;
+    }>(
       `SELECT DISTINCT ON (g.id) g.title, g.release_date::text AS release, snap.flop_risk::text, snap.band
        FROM games g JOIN score_snapshots snap ON snap.game_id = g.id
        WHERE g.studio_id = $1 AND g.id <> $2 AND snap.flop_risk IS NOT NULL
@@ -166,11 +199,16 @@ export async function draftGameScore(
     ? `${history.length} scored games. Average stored signals: ${averages.map((row) => `${row.signal} ${row.avg}`).join(", ")}.\n` +
       history
         .slice(0, 12)
-        .map((row) => `- ${row.title} (${row.release ?? "TBA"}): Flop Risk ${row.flop_risk}, ${row.band ?? ""}`)
+        .map(
+          (row) =>
+            `- ${row.title} (${row.release ?? "TBA"}): Flop Risk ${row.flop_risk}, ${row.band ?? ""}`,
+        )
         .join("\n")
     : "None stored yet. Use the studio's publicly documented history.";
   const newsText = news.length
-    ? news.map((row) => `- ${row.date ?? ""} ${row.type}: ${row.headline}`).join("\n")
+    ? news
+        .map((row) => `- ${row.date ?? ""} ${row.type}: ${row.headline}`)
+        .join("\n")
     : "None on file.";
 
   const draft = await draftWithClaude({
@@ -184,8 +222,9 @@ export async function draftGameScore(
     trackRecord,
     news: newsText,
     previous: previous
-      ? SIGNAL_ORDER.map((key) => `- ${key}: ${previous.values[key] ?? "unknown"}`).join("\n") +
-        `\n(last scored ${previous.lastScored.slice(0, 10)})`
+      ? SIGNAL_ORDER.map(
+          (key) => `- ${key}: ${previous.values[key] ?? "unknown"}`,
+        ).join("\n") + `\n(last scored ${previous.lastScored.slice(0, 10)})`
       : undefined,
   });
   const parsed = valuesFromDraft(draft);
@@ -196,7 +235,14 @@ export async function draftGameScore(
   const basis = history.length
     ? `${game.studio_name}'s ${history.length} scored ${history.length === 1 ? "game" : "games"}`
     : `${game.studio_name}'s public history`;
-  return { values: parsed.values, reasons: parsed.reasons, risk, band, summary: String(draft.summary ?? ""), basis };
+  return {
+    values: parsed.values,
+    reasons: parsed.reasons,
+    risk,
+    band,
+    summary: String(draft.summary ?? ""),
+    basis,
+  };
 }
 
 /** Stores a drafted score as a snapshot with its eight signals. */
@@ -226,20 +272,39 @@ async function scoreGame(
   game: GameRow,
   previous: { values: Record<string, number>; lastScored: string } | null,
 ): Promise<string> {
-  const { values, reasons, risk, band, summary, basis } = await draftGameScore(db, game, previous);
+  const { values, reasons, risk, band, summary, basis } = await draftGameScore(
+    db,
+    game,
+    previous,
+  );
   const note = previous
     ? `Scheduled re-check by GGMetric with the ${CURRENT_WEIGHT_VERSION} methodology from ${basis} and the news on file. ` +
       `The official prediction is unchanged. ${summary.slice(0, 300)}`
     : `Starting score, set by GGMetric with the ${CURRENT_WEIGHT_VERSION} methodology from ${basis} and the news on file. ` +
       `News sweeps move it from here. ${summary.slice(0, 300)}`;
-  await insertScoreSnapshot(db, game.id, { values, reasons, risk, band }, note, previous == null);
+  await insertScoreSnapshot(
+    db,
+    game.id,
+    { values, reasons, risk, band },
+    note,
+    previous == null,
+  );
   return `${risk} ${band}`;
 }
 
-export async function runBaselinePass(db: Db, input: { studios: string[]; limit?: number }): Promise<BaselineSummary> {
+export async function runBaselinePass(
+  db: Db,
+  input: { studios: string[]; limit?: number },
+): Promise<BaselineSummary> {
   const cap = input.limit ?? MAX_PER_RUN;
-  const summary: BaselineSummary = { ok: true, scored: [], failed: [], skipped: 0 };
-  if (!process.env.ANTHROPIC_API_KEY) return { ...summary, ok: false, error: "ANTHROPIC_API_KEY unset" };
+  const summary: BaselineSummary = {
+    ok: true,
+    scored: [],
+    failed: [],
+    skipped: 0,
+  };
+  if (!process.env.ANTHROPIC_API_KEY)
+    return { ...summary, ok: false, error: "ANTHROPIC_API_KEY unset" };
 
   const games = (
     await db.query<{
@@ -255,7 +320,7 @@ export async function runBaselinePass(db: Db, input: { studios: string[]; limit?
     }>(
       `SELECT g.id, g.slug, g.title, g.release_date::text, g.release_window, g.platforms, g.genre,
               s.id AS studio_id, s.name AS studio_name
-       FROM games g JOIN studios s ON s.id = g.studio_id
+       FROM (SELECT * FROM games WHERE NOT is_dlc) g JOIN studios s ON s.id = g.studio_id
        WHERE s.slug = ANY($1::text[]) AND g.phase NOT IN ('locked', 'cancelled', 'post_launch')
          AND (g.release_date IS NULL OR g.release_date > CURRENT_DATE)
          AND NOT EXISTS (
@@ -273,7 +338,9 @@ export async function runBaselinePass(db: Db, input: { studios: string[]; limit?
       const scored = await scoreGame(db, game, null);
       summary.scored.push(`${game.slug}: ${scored}`);
     } catch (error) {
-      summary.failed.push(`${game.slug}: ${error instanceof Error ? error.message : "failed"}`);
+      summary.failed.push(
+        `${game.slug}: ${error instanceof Error ? error.message : "failed"}`,
+      );
     }
   }
   return summary;
@@ -288,14 +355,23 @@ const MAX_RECHECKS_PER_RUN = 3;
  * AI starting scores are re-checked on a schedule so a quiet game does not sit on its first draft.
  * Only games whose official prediction was AI-drafted; case-file games are left to the news sweeps.
  */
-export async function runBaselineRecheck(db: Db, input: { studios: string[] }): Promise<BaselineSummary> {
-  const summary: BaselineSummary = { ok: true, scored: [], failed: [], skipped: 0 };
-  if (!process.env.ANTHROPIC_API_KEY) return { ...summary, ok: false, error: "ANTHROPIC_API_KEY unset" };
+export async function runBaselineRecheck(
+  db: Db,
+  input: { studios: string[] },
+): Promise<BaselineSummary> {
+  const summary: BaselineSummary = {
+    ok: true,
+    scored: [],
+    failed: [],
+    skipped: 0,
+  };
+  if (!process.env.ANTHROPIC_API_KEY)
+    return { ...summary, ok: false, error: "ANTHROPIC_API_KEY unset" };
   const due = (
     await db.query<GameRow & { last_id: string; last_scored: string }>(
       `SELECT g.id, g.slug, g.title, g.release_date::text, g.release_window, g.platforms, g.genre,
               s.id AS studio_id, s.name AS studio_name, latest.id AS last_id, latest.created_at::text AS last_scored
-       FROM games g
+       FROM (SELECT * FROM games WHERE NOT is_dlc) g
        JOIN studios s ON s.id = g.studio_id
        JOIN LATERAL (
          SELECT snap.id, snap.created_at FROM score_snapshots snap
@@ -328,10 +404,15 @@ export async function runBaselineRecheck(db: Db, input: { studios: string[] }): 
           )
         ).rows.map((row) => [row.signal, Number(row.value)]),
       );
-      const scored = await scoreGame(db, game, { values, lastScored: game.last_scored });
+      const scored = await scoreGame(db, game, {
+        values,
+        lastScored: game.last_scored,
+      });
       summary.scored.push(`${game.slug}: ${scored}`);
     } catch (error) {
-      summary.failed.push(`${game.slug}: ${error instanceof Error ? error.message : "failed"}`);
+      summary.failed.push(
+        `${game.slug}: ${error instanceof Error ? error.message : "failed"}`,
+      );
     }
   }
   return summary;

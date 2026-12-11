@@ -83,7 +83,7 @@ export async function steamBackfillJobs(
   await db.query(ENSURE_BACKFILL);
   const lookups = (
     await db.query<{ slug: string; title: string; platforms: string[] | null }>(
-      `SELECT g.slug, g.title, g.platforms FROM games g
+      `SELECT g.slug, g.title, g.platforms FROM (SELECT * FROM games WHERE NOT is_dlc) g
        WHERE g.steam_app_id IS NULL AND g.phase IN ('post_launch', 'locked')
          AND g.release_date IS NOT NULL AND g.release_date < $1::date - 7 AND ${tryable("g", "steam_app_id")}
        ORDER BY g.release_date DESC LIMIT $2`,
@@ -94,7 +94,7 @@ export async function steamBackfillJobs(
     .slice(0, Math.ceil(limit / 3));
   const reviews = (
     await db.query<{ slug: string; steam_app_id: number }>(
-      `SELECT g.slug, g.steam_app_id FROM games g
+      `SELECT g.slug, g.steam_app_id FROM (SELECT * FROM games WHERE NOT is_dlc) g
        WHERE g.steam_app_id IS NOT NULL AND g.phase = 'locked'
          AND NOT EXISTS (SELECT 1 FROM metrics m WHERE m.game_id = g.id AND m.metric = 'owner_review_pct')
          AND ${tryable("g", "steam_reviews")}
@@ -104,7 +104,7 @@ export async function steamBackfillJobs(
   ).rows;
   const history = (
     await db.query<{ slug: string; steam_app_id: number; release: string }>(
-      `SELECT g.slug, g.steam_app_id, g.release_date::text AS release FROM games g
+      `SELECT g.slug, g.steam_app_id, g.release_date::text AS release FROM (SELECT * FROM games WHERE NOT is_dlc) g
        WHERE g.steam_app_id IS NOT NULL AND g.phase IN ('post_launch', 'locked')
          AND g.release_date IS NOT NULL AND g.release_date < $1::date - 35
          -- Only games we never sampled at launch: hourly samples beat monthly ones.
@@ -374,7 +374,7 @@ export async function igdbBackfillGames(db: Db, today: string, limit = 100) {
                 SELECT 1 FROM metrics m JOIN sources s ON s.id = m.source_id
                 WHERE m.game_id = g.id AND m.metric = 'critic_avg' AND s.outlet = 'OpenCritic'
               ) AS has_oc
-       FROM games g
+       FROM (SELECT * FROM games WHERE NOT is_dlc) g
        WHERE g.igdb_id IS NOT NULL AND g.phase IN ('post_launch', 'locked')
          AND g.release_date < $1::date - ${LOCK_AFTER_DAYS + 30}
          AND (
