@@ -357,11 +357,14 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
               callLabel={callView ? "Our Call" : stage === "upcoming" ? "Our Current Read" : "No Call Made"}
               flopRisk={callView?.flopRisk ?? shownRisk}
               resultBand={stage === "final" ? (lock?.band ?? null) : (read?.band ?? null)}
+              lockLabel={lockLabel}
               verdict={
                 stage === "final"
                   ? shiftLabel(callView?.band ?? null, lock?.band ?? null)
                   : stage === "landing" && read
-                    ? `${shiftLabel(callView?.band ?? null, read.band) ?? "Early read"}, so far`
+                    ? read.band
+                      ? `${shiftLabel(callView?.band ?? null, read.band) ?? "Early read"}, so far`
+                      : "Too early to call"
                     : null
               }
             />
