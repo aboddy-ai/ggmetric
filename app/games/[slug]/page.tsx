@@ -329,8 +329,15 @@ export default async function GamePage({
     !game.platforms?.length ||
     game.platforms.some((p: string) => /pc|win|steam/i.test(p));
   const soldRow = latestMetric("units_sold");
+  // Stored in millions (case files and the sales collector alike).
   const sold = soldRow
-    ? { units: soldRow.value, label: soldRow.outlet ?? null }
+    ? {
+        units: Math.round(soldRow.value * 1_000_000),
+        label:
+          soldRow.outlet && !/case file/i.test(soldRow.outlet)
+            ? soldRow.outlet
+            : null,
+      }
     : null;
   // DLC and expansions aren't scored or graded: GGMetric rates full games only.
   const isDlc = game.is_dlc === true;
