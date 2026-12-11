@@ -29,6 +29,7 @@ import { ARTICLES } from "@/content/articles";
 import { APPROVED_FACT_REVIEWS } from "@/content/fact-reviews";
 import { syncArticleFacts } from "@/ingest/article-facts";
 import { runEditorPass } from "@/ingest/editor";
+import { runSalesPass } from "@/ingest/sales";
 import { HIGHLIGHT_ARTICLES } from "@/lib/article-highlight-map";
 import { PASSED_HIGHLIGHTS } from "@/content/articles/passed";
 import { measureBacklog } from "@/ingest/cadence";
@@ -222,11 +223,16 @@ export async function POST(request: Request) {
         ]).catch((error: unknown) => ({
           error: error instanceof Error ? error.message : "editor failed",
         }));
+        // Data collector, sales: once a day, publisher sales figures from stored news headlines.
+        const sales = await runSalesPass(client).catch((error: unknown) => ({
+          error: error instanceof Error ? error.message : "sales pass failed",
+        }));
         return {
           ...saved,
           backfill,
           articleFacts,
           editor,
+          sales,
           breakouts,
           dossiers,
           platforms,
