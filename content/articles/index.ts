@@ -14,9 +14,10 @@ import twitchNewCeoStephenGillett from "./twitch-new-ceo-stephen-gillett";
 import faaGamersAirTrafficControllers from "./faa-gamers-air-traffic-controllers";
 import zerohook34PercentFpsClaim from "./zerohook-34-percent-fps-claim";
 import drunkenGoddessRefluxBreakout from "./drunken-goddess-reflux-breakout";
+import gameAwards2026OurCallsAndReveals from "./game-awards-2026-our-calls-and-reveals";
 
 /** Every published article. Add new ones here (newest-first sorting is automatic). */
-export const ARTICLES: Article[] = sortArticles([gta6ForTheGirlsStatCheck, eaBiowareMerchDramaCheck, bonfireStudiosClosesArkheron, phantomBladeZeroBreakoutSGame, robRunBreakoutKefir, eaClosesBiowareTrackRecord, gameIWantHometownZombieWar, gtaVi99MetacriticAngryPlayers, syndualityEchoOfAdaOfflineNotDead, pubgCreatorStudioBankrupt, twitchNewCeoStephenGillett, faaGamersAirTrafficControllers, zerohook34PercentFpsClaim, drunkenGoddessRefluxBreakout]);
+export const ARTICLES: Article[] = sortArticles([gta6ForTheGirlsStatCheck, eaBiowareMerchDramaCheck, bonfireStudiosClosesArkheron, phantomBladeZeroBreakoutSGame, robRunBreakoutKefir, eaClosesBiowareTrackRecord, gameIWantHometownZombieWar, gtaVi99MetacriticAngryPlayers, syndualityEchoOfAdaOfflineNotDead, pubgCreatorStudioBankrupt, twitchNewCeoStephenGillett, faaGamersAirTrafficControllers, zerohook34PercentFpsClaim, drunkenGoddessRefluxBreakout, gameAwards2026OurCallsAndReveals]);
 
 export function getArticle(slug: string): Article | undefined {
   return ARTICLES.find((article) => article.slug === slug);
