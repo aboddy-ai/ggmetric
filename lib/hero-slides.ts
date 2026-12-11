@@ -1195,7 +1195,7 @@ export function storeSaleSlide(sale: StoreSale, today: string): HeroSlide {
   );
   slide.theme = sale.store === "epic" ? "epic" : sale.store;
   slide.external = true;
-  slide.ctaNote = `You'll be taken to the ${sale.storeName} store.`;
+  slide.ctaNote = `You'll be taken to the ${/store$/i.test(sale.storeName) ? sale.storeName : `${sale.storeName} store`}.`;
   return slide;
 }
 
@@ -1425,11 +1425,13 @@ export function buildHeroSlides(
   const gift = holidayGift(facts.games, today);
   if (gift) rare.unshift(gift);
   // Big store sales are time-limited, so a live one always makes the hero (at most two at once).
-  rare.unshift(
-    ...liveSales(today)
-      .slice(0, 2)
-      .map((sale) => storeSaleSlide(sale, today)),
-  );
+  // The holiday banner owns the hero through Christmas; store sales take over from Dec 26.
+  if (!christmasSeason(today))
+    rare.unshift(
+      ...liveSales(today)
+        .slice(0, 2)
+        .map((sale) => storeSaleSlide(sale, today)),
+    );
   const regular = [
     newRelease(facts.games, today),
     biggestMove(facts.games, facts.moves, today),

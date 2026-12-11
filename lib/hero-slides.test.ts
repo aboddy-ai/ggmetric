@@ -913,3 +913,12 @@ it("a live store sale leads the hero after Christmas", () => {
     false,
   );
 });
+
+it("no store sale slide while the holiday banner is up", () => {
+  assert.equal(
+    buildHeroSlides(facts(), "2026-12-20").some(
+      (slide) => slide.type === "store-sale",
+    ),
+    false,
+  );
+});

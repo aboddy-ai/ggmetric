@@ -44,3 +44,11 @@ test("the holiday banner is gone after Christmas", () => {
   assert.equal(christmasSeason("2026-12-25"), true);
   assert.equal(christmasSeason("2026-12-26"), false);
 });
+
+test("a store named ...Store isn't called a store twice", () => {
+  const epic = STORE_SALES.find((sale) => sale.store === "epic")!;
+  assert.equal(
+    storeSaleSlide(epic, "2026-12-28").ctaNote,
+    "You'll be taken to the Epic Games Store.",
+  );
+});
