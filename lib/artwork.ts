@@ -35,6 +35,15 @@ export const GAME_ART: Record<string, GameArtSet> = {
       "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4150720/4a7e5afcd338d786241a08a8bfb7ebeabec2ffd4/ss_4a7e5afcd338d786241a08a8bfb7ebeabec2ffd4.1920x1080.jpg",
     ],
   },
+  "big-walk": {
+    cover: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1478500/5ce4747b1a7c3f3431fefd16976ce4316ac3615e/library_capsule_2x.jpg",
+    hero: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1478500/f3bfb26a717fa99f84f4e831b1754e1f6a3032ad/library_hero.jpg",
+    shots: [
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1478500/303352b4f2d93de55e332b2d5df0f30d1d256129/ss_303352b4f2d93de55e332b2d5df0f30d1d256129.1920x1080.jpg",
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1478500/d593dcfbd88003db7081fab145543d9de18e7bc3/ss_d593dcfbd88003db7081fab145543d9de18e7bc3.1920x1080.jpg",
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1478500/e0a0fcef59f6debeb39fc69ee52d0f20e3f0a659/ss_e0a0fcef59f6debeb39fc69ee52d0f20e3f0a659.1920x1080.jpg",
+    ],
+  },
   "rob-run": {
     cover: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4262460/69a7d94807fcdea67f649ecfa3da0aab369bd767/library_capsule_2x.jpg",
     hero: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4262460/61dff3c7ebce05c75d9d60d69440b099d16cfd02/library_hero.jpg",
