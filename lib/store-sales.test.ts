@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  heroSales,
   liveSales,
   saleById,
   saleId,
@@ -12,11 +13,11 @@ import { christmasSeason, storeSaleSlide } from "./hero-slides";
 test("live sales are the ones running today, soonest ending first", () => {
   assert.deepEqual(
     liveSales("2026-12-26").map((s) => s.store),
-    ["nintendo", "steam", "epic"],
+    ["nintendo", "steam", "xbox", "epic", "playstation"],
   );
   assert.deepEqual(
     liveSales("2027-01-05").map((s) => s.store),
-    ["epic"],
+    ["epic", "playstation"],
   );
   assert.equal(liveSales("2027-02-01").length, 0);
 });
@@ -51,4 +52,23 @@ test("a store named ...Store isn't called a store twice", () => {
     storeSaleSlide(epic, "2026-12-28").ctaNote,
     "You'll be taken to the Epic Games Store.",
   );
+});
+
+test("the hero shows three live sales and rotates which three each day", () => {
+  const a = heroSales("2026-12-26").map((s) => s.store);
+  const b = heroSales("2026-12-27").map((s) => s.store);
+  assert.equal(a.length, 3);
+  assert.notDeepEqual(a, b);
+  const seen = new Set<string>();
+  for (let d = 26; d <= 30; d++)
+    heroSales(`2026-12-${d}`).forEach((s) => seen.add(s.store));
+  assert.equal(seen.size, 5);
+});
+
+test("an estimated sale doesn't claim an exact end date", () => {
+  const xbox = STORE_SALES.find((sale) => sale.store === "xbox")!;
+  const slide = storeSaleSlide(xbox, "2026-12-28");
+  assert.match(slide.line, /^Runs into January\./);
+  assert.equal(slide.ctaNote, "You'll be taken to the Xbox Store.");
+  assert.equal(slide.theme, "xbox");
 });

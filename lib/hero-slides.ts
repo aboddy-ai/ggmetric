@@ -1,5 +1,5 @@
 import { awardHeroIsLive } from "./awards";
-import { liveSales, saleId, type StoreSale } from "./store-sales";
+import { heroSales, saleId, type StoreSale } from "./store-sales";
 import {
   bandsOff,
   bandsOffLabel,
@@ -1173,8 +1173,9 @@ export function epicSlide(
 /** A big storefront sale that's live today: links to the store's own sale page and says so under the button. */
 export function storeSaleSlide(sale: StoreSale, today: string): HeroSlide {
   const daysLeft = Math.max(0, daysBetween(today, sale.end));
-  const ends =
-    daysLeft === 0
+  const ends = sale.estimated
+    ? "Runs into January."
+    : daysLeft === 0
       ? "Ends today."
       : daysLeft === 1
         ? "Ends tomorrow."
@@ -1424,13 +1425,11 @@ export function buildHeroSlides(
   // In season, the holiday card always makes the hero, ahead of the rare slides.
   const gift = holidayGift(facts.games, today);
   if (gift) rare.unshift(gift);
-  // Big store sales are time-limited, so a live one always makes the hero (at most two at once).
+  // Big store sales are time-limited, so a live one always makes the hero (up to three, rotating daily).
   // The holiday banner owns the hero through Christmas; store sales take over from Dec 26.
   if (!christmasSeason(today))
     rare.unshift(
-      ...liveSales(today)
-        .slice(0, 2)
-        .map((sale) => storeSaleSlide(sale, today)),
+      ...heroSales(today).map((sale) => storeSaleSlide(sale, today)),
     );
   const regular = [
     newRelease(facts.games, today),

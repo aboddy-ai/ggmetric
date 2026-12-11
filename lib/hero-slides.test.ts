@@ -906,7 +906,7 @@ describe("hero slides", () => {
 it("a live store sale leads the hero after Christmas", () => {
   const slides = buildHeroSlides(facts(), "2026-12-28");
   const sales = slides.filter((slide) => slide.type === "store-sale");
-  assert.equal(sales.length, 2);
+  assert.equal(sales.length, 3);
   assert.ok(sales.every((slide) => slide.external && slide.ctaNote));
   assert.equal(
     slides.some((slide) => slide.theme === "christmas"),
