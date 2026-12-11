@@ -314,9 +314,17 @@ export default async function GamePage({
             : "the studio closing",
       }
     : null;
+  // Console-only games never get a Steam player count; publisher-announced sales stand in for it.
+  const onSteam =
+    !game.platforms?.length ||
+    game.platforms.some((p: string) => /pc|win|steam/i.test(p));
+  const soldRow = latestMetric("units_sold");
+  const sold = soldRow
+    ? { units: soldRow.value, label: soldRow.outlet ?? null }
+    : null;
   const read =
     stage === "landing"
-      ? earlyRead({ critic, steam, players, steamPeak, ended })
+      ? earlyRead({ critic, steam, players, steamPeak, ended, onSteam, sold })
       : null;
   const callView = callSnap?.band
     ? {
