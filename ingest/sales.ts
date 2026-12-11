@@ -5,7 +5,7 @@ import { askForRows } from "./claude-json";
 /**
  * Data collector, sales: once a day, scan the stored news headlines (relay_items, last 200 days) for reported copies
  * sold of games we track, have Claude confirm each one is a real sales figure for that exact game, and save it as
- * units_sold with the headline as its source. Publisher sales stand in for player numbers on console-only games
+ * units_sold (in millions, like the case files) with the headline as its source. Publisher sales stand in for player numbers on console-only games
  * (lib/reception.ts), so this is what lets a game like GTA VI land above Solid. Only adds data; never changes a grade.
  */
 
@@ -253,7 +253,7 @@ export async function runSalesPass(
           `INSERT INTO metrics (game_id, metric, value, as_of, source_id)
            SELECT $1, 'units_sold', $2, $3::date, $4
            WHERE NOT EXISTS (SELECT 1 FROM metrics WHERE game_id = $1 AND metric = 'units_sold' AND as_of = $3::date AND value >= $2)`,
-          [c.gameId, units, c.published, source],
+          [c.gameId, Math.round(units / 10_000) / 100, c.published, source],
         );
         summary.saved.push(
           `${c.title}: ${units.toLocaleString("en-US")} (${c.outlet})`,
