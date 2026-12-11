@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { BandPill } from "@/components/band-pill";
 import { JsonLd } from "@/components/json-ld";
-import { MethodLab } from "@/components/method-lab";
+import { SandboxModal } from "@/components/sandbox-modal";
 import { bandsOffLabel } from "@/lib/format";
 import { bandFromFlopRisk, LOCK_AFTER_DAYS, type Band } from "@/lib/scoring";
 import { getMethodology } from "@/lib/queries";
@@ -103,7 +103,7 @@ export default async function MethodologyPage() {
           href="#try-it"
           className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#5ee08a] px-4 py-2 text-sm font-bold text-black transition hover:opacity-90"
         >
-          Try it on a made-up game ↓
+          Try the sandbox: score a made-up game
         </a>
       </header>
 
@@ -219,14 +219,7 @@ export default async function MethodologyPage() {
         </ul>
       </section>
 
-      <section id="try-it" className="scroll-mt-20 rounded-xl border border-[#5ee08a]/30 bg-[#5ee08a]/[0.03] px-5 py-6">
-        <SectionTitle kicker="Sandbox">Try It: Score a Made-Up Game</SectionTitle>
-        <p className="mt-1 mb-5 max-w-3xl text-sm text-white/60">
-          Pick a fake game, move the signals, throw headlines at it, then launch it and see whether the call holds up. This
-          runs the same formulas the site uses.
-        </p>
-        <MethodLab />
-      </section>
+      <SandboxModal />
 
       <section>
         <SectionTitle kicker="After launch">Final Flop Score</SectionTitle>
