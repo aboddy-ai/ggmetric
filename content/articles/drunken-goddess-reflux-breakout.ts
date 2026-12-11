@@ -81,12 +81,12 @@ const article: Article = {
       type: "checklist",
       title: "Breakout checklist",
       items: [
-        { text: "Hype before launch", hit: true, note: "1M+ wishlists and a 10M-view music video." },
-        { text: "Cheap impulse buy", hit: true, note: "$4.99 base price." },
-        { text: "Clip-friendly", hit: true, note: "Puking, bluffing and a big reaction face every round." },
-        { text: "Reviews back it up", hit: true, note: "Overwhelmingly Positive, around 95%." },
-        { text: "Depth to keep people playing", hit: false, note: "Reviews say the loop gets repetitive. Multiple endings help, but this is a short game." },
-        { text: "Console version", hit: false, note: "PC only for now, no console release announced." },
+        { text: "Hype before launch", hit: false, note: "1M+ wishlists and a 10M-view music video." },
+        { text: "Cheap impulse buy", hit: false, note: "$4.99 base price." },
+        { text: "Clip-friendly", hit: false, note: "Puking, bluffing and a big reaction face every round." },
+        { text: "Reviews back it up", hit: false, note: "Overwhelmingly Positive, around 95%." },
+        { text: "Depth to keep people playing", hit: true, note: "Reviews say the loop gets repetitive. Multiple endings help, but this is a short game." },
+        { text: "Console version", hit: true, note: "PC only for now, no console release announced." },
       ],
     },
     {
