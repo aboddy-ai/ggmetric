@@ -39,6 +39,19 @@ export const ENSURE_SOCIAL = [
     text text,
     replied_at timestamptz NOT NULL DEFAULT now()
   )`,
+  // Chime-ins on posts from accounts Aaron follows. Drafted by the browser run, held until Aaron approves.
+  `CREATE TABLE IF NOT EXISTS social_chimeins (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    post_url text NOT NULL UNIQUE,
+    author text,
+    post_text text,
+    reply_text text NOT NULL,
+    link text,
+    status text NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'approved', 'posted', 'skipped', 'expired')),
+    reply_url text,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    posted_at timestamptz
+  )`,
 ];
 
 /** Posts per scheduled browser run, and the gap the run leaves between them. */
