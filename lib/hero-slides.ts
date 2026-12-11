@@ -1,5 +1,13 @@
 import { awardHeroIsLive } from "./awards";
-import { bandsOff, bandsOffLabel, FINAL_SCORE_LABEL, finalFlopScore, formatPrecision, scoreMoveReason } from "./format";
+import { liveSales, saleId, type StoreSale } from "./store-sales";
+import {
+  bandsOff,
+  bandsOffLabel,
+  FINAL_SCORE_LABEL,
+  finalFlopScore,
+  formatPrecision,
+  scoreMoveReason,
+} from "./format";
 import { gradeRunDate } from "./reception";
 import { bandFromFlopRisk } from "./scoring";
 
@@ -96,7 +104,12 @@ export type HeroLineupItem = {
 };
 
 /** Epic's free games for the hero: free now first, then what's next. */
-export type HeroEpic = { items: HeroLineupItem[]; nextDrop: string | null; mystery: boolean; freeNow: number };
+export type HeroEpic = {
+  items: HeroLineupItem[];
+  nextDrop: string | null;
+  mystery: boolean;
+  freeNow: number;
+};
 
 /** A service's games for the current month, already ranked best first. */
 export type HeroServiceMonth = {
@@ -127,7 +140,8 @@ export type HeroSlide = {
     | "holiday-gift"
     | "grade-day"
     | "crowd-split"
-    | "epic-free";
+    | "epic-free"
+    | "store-sale";
   subject: string;
   kicker: string;
   title: string;
@@ -152,7 +166,20 @@ export type HeroSlide = {
   /** Multi-game slides: the games shown in place of one cover. */
   lineup: HeroLineupItem[];
   /** Festive or celebration styling for seasonal and event slides. */
-  theme?: "christmas" | "celebration" | "epic" | "gamepass" | "psplus";
+  theme?:
+    | "christmas"
+    | "celebration"
+    | "epic"
+    | "gamepass"
+    | "psplus"
+    | "steam"
+    | "playstation"
+    | "xbox"
+    | "nintendo";
+  /** The button leaves GGMetric (a store's own sale page). */
+  external?: boolean;
+  /** A short line under the button, e.g. where the link goes. */
+  ctaNote?: string | null;
 };
 
 const RARE_CAP = 2;
@@ -165,7 +192,9 @@ const COMING_UP_DAYS = 45;
 const LINEUP_SIZE = 4;
 
 /** The order is already shuffled, so the hero opens on the first slide. */
-export function heroStartIndex(slides: Pick<HeroSlide, "href" | "type">[]): number {
+export function heroStartIndex(
+  slides: Pick<HeroSlide, "href" | "type">[],
+): number {
   void slides;
   return 0;
 }
@@ -192,11 +221,41 @@ export function shuffle<T>(items: T[], seed: number): T[] {
 }
 
 function daysBetween(from: string, to: string): number {
-  return Math.round((Date.parse(`${to.slice(0, 10)}T00:00:00Z`) - Date.parse(`${from.slice(0, 10)}T00:00:00Z`)) / 86_400_000);
+  return Math.round(
+    (Date.parse(`${to.slice(0, 10)}T00:00:00Z`) -
+      Date.parse(`${from.slice(0, 10)}T00:00:00Z`)) /
+      86_400_000,
+  );
 }
 
-const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-const MONTH_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTH_NAMES = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+const MONTH_SHORT = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
 
 export function monthName(yearMonth: string): string {
   return MONTH_NAMES[Number(yearMonth.slice(5, 7)) - 1] ?? yearMonth;
@@ -228,15 +287,32 @@ export function isMajorEvent(event: HeroEvent): boolean {
   if (event.status !== "confirmed") return false;
   if (event.datePrecision !== "day") return false;
   const text = eventText(event);
-  if (event.type === "departure") return /\bdirector\b|\bcreative lead\b/.test(text);
-  if (event.type === "layoffs" || event.type === "delay" || event.type === "acquisition" || event.type === "sale") {
+  if (event.type === "departure")
+    return /\bdirector\b|\bcreative lead\b/.test(text);
+  if (
+    event.type === "layoffs" ||
+    event.type === "delay" ||
+    event.type === "acquisition" ||
+    event.type === "sale"
+  ) {
     return true;
   }
   if (event.type === "restart") return true;
-  if (event.type === "shutdown" || event.type === "closure" || event.type === "cancellation") return true;
+  if (
+    event.type === "shutdown" ||
+    event.type === "closure" ||
+    event.type === "cancellation"
+  )
+    return true;
   if (event.type === "revival") return true;
-  if (/\bscrapped\b/.test(text) && /\b(version|build|restart)\b/.test(text)) return true;
-  if (/live[- ]service pivot|pivot(?:ing|ed)? (?:to|toward) (?:a )?live[- ]service/.test(text)) return true;
+  if (/\bscrapped\b/.test(text) && /\b(version|build|restart)\b/.test(text))
+    return true;
+  if (
+    /live[- ]service pivot|pivot(?:ing|ed)? (?:to|toward) (?:a )?live[- ]service/.test(
+      text,
+    )
+  )
+    return true;
   return false;
 }
 
@@ -274,8 +350,14 @@ function trackRecord(solid: number, graded: number): string {
 }
 
 /** The button on each hero slide: says what you'll find, not "view card". */
-export function heroCta(type: HeroSlide["type"], opts: { scoreRose?: boolean; studioOnly?: boolean } = {}): string {
-  if (opts.studioOnly) return type === "now-tracked" ? "Meet the Studio" : "See the Studio's Record";
+export function heroCta(
+  type: HeroSlide["type"],
+  opts: { scoreRose?: boolean; studioOnly?: boolean } = {},
+): string {
+  if (opts.studioOnly)
+    return type === "now-tracked"
+      ? "Meet the Studio"
+      : "See the Studio's Record";
   switch (type) {
     case "new-release":
       return "See How It's Landing";
@@ -308,7 +390,16 @@ export function heroCta(type: HeroSlide["type"], opts: { scoreRose?: boolean; st
 function gameSlide(
   type: HeroSlide["type"],
   game: HeroGame,
-  fields: Pick<HeroSlide, "kicker" | "stat" | "statLabel" | "secondary" | "secondaryLabel" | "secondaryColor" | "line">,
+  fields: Pick<
+    HeroSlide,
+    | "kicker"
+    | "stat"
+    | "statLabel"
+    | "secondary"
+    | "secondaryLabel"
+    | "secondaryColor"
+    | "line"
+  >,
 ): HeroSlide {
   return {
     id: `${type}:${game.slug}`,
@@ -324,7 +415,10 @@ function gameSlide(
     releaseWindow: game.releaseWindow,
     stat: fields.stat,
     statLabel: fields.statLabel,
-    statBand: fields.statLabel === "Flop Risk" ? (game.calledBand ?? game.outcomeBand) : null,
+    statBand:
+      fields.statLabel === "Flop Risk"
+        ? (game.calledBand ?? game.outcomeBand)
+        : null,
     secondary: fields.secondary,
     secondaryLabel: fields.secondaryLabel,
     secondaryColor: fields.secondaryColor,
@@ -355,13 +449,25 @@ const STUDIO_CARDS = 4;
 const TRACK_RECORD_MIN = 3;
 
 /** The game that represents a studio on the hero: its next release, else its latest. */
-export function headlineGame(games: HeroGame[], studioSlug: string, today: string): HeroGame | null {
-  const own = games.filter((game) => game.studioSlug === studioSlug && !game.cancelled);
+export function headlineGame(
+  games: HeroGame[],
+  studioSlug: string,
+  today: string,
+): HeroGame | null {
+  const own = games.filter(
+    (game) => game.studioSlug === studioSlug && !game.cancelled,
+  );
   const upcoming = own
-    .filter((game) => !game.locked && (!game.releaseDate || game.releaseDate > today))
-    .sort((a, b) => (a.releaseDate ?? "9999").localeCompare(b.releaseDate ?? "9999"));
+    .filter(
+      (game) => !game.locked && (!game.releaseDate || game.releaseDate > today),
+    )
+    .sort((a, b) =>
+      (a.releaseDate ?? "9999").localeCompare(b.releaseDate ?? "9999"),
+    );
   if (upcoming[0]) return upcoming[0];
-  const out = own.filter((game) => game.releaseDate).sort((a, b) => b.releaseDate!.localeCompare(a.releaseDate!));
+  const out = own
+    .filter((game) => game.releaseDate)
+    .sort((a, b) => b.releaseDate!.localeCompare(a.releaseDate!));
   return out[0] ?? own[0] ?? null;
 }
 
@@ -370,26 +476,53 @@ export function headlineGame(games: HeroGame[], studioSlug: string, today: strin
  * One studio: a spotlight on its headline game's art. Several: a card per studio (cover, name, game).
  * The Hit-or-Solid stat only shows once there are enough graded games to mean something.
  */
-function nowTrackedSlides(studios: HeroStudio[], games: HeroGame[], today: string): { slide: HeroSlide; date: string }[] {
+function nowTrackedSlides(
+  studios: HeroStudio[],
+  games: HeroGame[],
+  today: string,
+): { slide: HeroSlide; date: string }[] {
   const recent = studios.filter((studio) => inWindow(studio.added, today, 7));
   if (recent.length === 0) return [];
   const ordered = recent.slice().sort((a, b) => compareTitle(a.name, b.name));
-  const days = [...new Set(ordered.map((studio) => studio.added.slice(0, 10)))].sort();
+  const days = [
+    ...new Set(ordered.map((studio) => studio.added.slice(0, 10))),
+  ].sort();
   const newest = days[days.length - 1];
-  const added = days.length === 1 ? `Added ${formatPrecision(newest, "day")}` : "Added this week";
+  const added =
+    days.length === 1
+      ? `Added ${formatPrecision(newest, "day")}`
+      : "Added this week";
   const solid = ordered.reduce((sum, studio) => sum + studio.solidOrBetter, 0);
   const graded = ordered.reduce((sum, studio) => sum + studio.graded, 0);
   const slugs = new Set(ordered.map((studio) => studio.slug));
-  const tracked = games.filter((game) => game.studioSlug && slugs.has(game.studioSlug) && !game.cancelled).length;
+  const tracked = games.filter(
+    (game) => game.studioSlug && slugs.has(game.studioSlug) && !game.cancelled,
+  ).length;
   const showRecord = graded >= TRACK_RECORD_MIN;
-  const stat = showRecord ? `${solid}/${graded}` : tracked > 0 ? String(tracked) : "";
-  const statLabel = showRecord ? "Hit or Solid" : tracked > 0 ? (tracked === 1 ? "Game tracked" : "Games tracked") : "";
-  const picks = new Map(ordered.map((studio) => [studio.slug, headlineGame(games, studio.slug, today)]));
+  const stat = showRecord
+    ? `${solid}/${graded}`
+    : tracked > 0
+      ? String(tracked)
+      : "";
+  const statLabel = showRecord
+    ? "Hit or Solid"
+    : tracked > 0
+      ? tracked === 1
+        ? "Game tracked"
+        : "Games tracked"
+      : "";
+  const picks = new Map(
+    ordered.map((studio) => [
+      studio.slug,
+      headlineGame(games, studio.slug, today),
+    ]),
+  );
   const single = ordered.length === 1 ? ordered[0] : null;
 
   if (single) {
     const pick = picks.get(single.slug) ?? null;
-    const upcoming = pick && !pick.locked && (!pick.releaseDate || pick.releaseDate > today);
+    const upcoming =
+      pick && !pick.locked && (!pick.releaseDate || pick.releaseDate > today);
     const detail = showRecord
       ? trackRecord(solid, graded)
       : pick
@@ -427,13 +560,23 @@ function nowTrackedSlides(studios: HeroStudio[], games: HeroGame[], today: strin
   }
 
   // Studios with a game to show lead the cards.
-  const carded = ordered.filter((studio) => picks.get(studio.slug)).concat(ordered.filter((studio) => !picks.get(studio.slug)));
+  const carded = ordered
+    .filter((studio) => picks.get(studio.slug))
+    .concat(ordered.filter((studio) => !picks.get(studio.slug)));
   const lineup: HeroLineupItem[] = carded
     .filter((studio) => picks.get(studio.slug))
     .slice(0, STUDIO_CARDS)
     .map((studio) => {
       const pick = picks.get(studio.slug)!;
-      return { slug: pick.slug, title: studio.name, poster: null, flopRisk: null, band: null, tag: pick.title, href: `/studios/${studio.slug}` };
+      return {
+        slug: pick.slug,
+        title: studio.name,
+        poster: null,
+        flopRisk: null,
+        band: null,
+        tag: pick.title,
+        href: `/studios/${studio.slug}`,
+      };
     });
   const slide: HeroSlide = {
     id: `now-tracked:${newest}`,
@@ -444,7 +587,10 @@ function nowTrackedSlides(studios: HeroStudio[], games: HeroGame[], today: strin
     href: null,
     studioSlug: null,
     studioName: null,
-    nameList: carded.slice(0, NAME_PREVIEW).map((studio) => studio.name).join(", "),
+    nameList: carded
+      .slice(0, NAME_PREVIEW)
+      .map((studio) => studio.name)
+      .join(", "),
     platforms: [],
     releaseWindow: null,
     stat,
@@ -474,24 +620,36 @@ function majorEventSlides(
   for (const move of moves) {
     if (move.pointDelta === 0) continue;
     const current = moveByGame.get(move.slug);
-    if (!current || Math.abs(move.pointDelta) > Math.abs(current.pointDelta)) moveByGame.set(move.slug, move);
+    if (!current || Math.abs(move.pointDelta) > Math.abs(current.pointDelta))
+      moveByGame.set(move.slug, move);
   }
   return events
     .filter((event) => isMajorEvent(event) && inWindow(event.date, today, 7))
-    .sort((a, b) => (b.date ?? "").localeCompare(a.date ?? "") || compareTitle(a.headline, b.headline))
+    .sort(
+      (a, b) =>
+        (b.date ?? "").localeCompare(a.date ?? "") ||
+        compareTitle(a.headline, b.headline),
+    )
     .map((event) => {
       const move = event.gameSlug ? moveByGame.get(event.gameSlug) : undefined;
       const delta = move && move.pointDelta !== 0 ? move.pointDelta : null;
       const subject = event.gameTitle ?? event.studioName ?? event.headline;
       const detail = firstSentence(event.summary) ?? event.headline;
-      const line = delta == null ? detail : `${delta > 0 ? "Flop Risk rose" : "Flop Risk fell"} ${Math.abs(delta)} points. ${detail}`;
+      const line =
+        delta == null
+          ? detail
+          : `${delta > 0 ? "Flop Risk rose" : "Flop Risk fell"} ${Math.abs(delta)} points. ${detail}`;
       const slide: HeroSlide = {
         id: `major-event:${event.id}`,
         type: "major-event",
         subject,
         kicker: majorLabel(event),
         title: event.headline,
-        href: event.gameSlug ? `/games/${event.gameSlug}` : event.studioSlug ? `/studios/${event.studioSlug}` : null,
+        href: event.gameSlug
+          ? `/games/${event.gameSlug}`
+          : event.studioSlug
+            ? `/studios/${event.studioSlug}`
+            : null,
         studioSlug: event.studioSlug,
         studioName: event.studioName,
         nameList: subject === event.headline ? null : subject,
@@ -502,7 +660,8 @@ function majorEventSlides(
         statBand: null,
         secondary: null,
         secondaryLabel: null,
-        secondaryColor: delta == null ? null : delta > 0 ? "var(--flop)" : "var(--hit)",
+        secondaryColor:
+          delta == null ? null : delta > 0 ? "var(--flop)" : "var(--hit)",
         line,
         cta: event.gameSlug
           ? heroCta("major-event", { scoreRose: delta != null && delta > 0 })
@@ -512,7 +671,10 @@ function majorEventSlides(
         artSlug: event.gameSlug,
         artTitle: event.gameTitle,
         artCancelled: event.gameSlug != null && cancelled.has(event.gameSlug),
-        marks: event.gameSlug || !event.studioSlug ? [] : [{ slug: event.studioSlug, name: event.studioName ?? "Studio" }],
+        marks:
+          event.gameSlug || !event.studioSlug
+            ? []
+            : [{ slug: event.studioSlug, name: event.studioName ?? "Studio" }],
         lineup: [],
       };
       return { slide, date: event.date!.slice(0, 10) };
@@ -524,12 +686,21 @@ function newRelease(games: HeroGame[], today: string): HeroSlide | null {
     if (!inWindow(game.releaseDate, today, 30)) return false;
     return game.launchFlopRisk != null || game.flopRisk != null;
   });
-  candidates.sort((a, b) => (b.releaseDate ?? "").localeCompare(a.releaseDate ?? "") || compareTitle(a.title, b.title));
+  candidates.sort(
+    (a, b) =>
+      (b.releaseDate ?? "").localeCompare(a.releaseDate ?? "") ||
+      compareTitle(a.title, b.title),
+  );
   const game = candidates[0];
   if (!game) return null;
   const risk = game.launchFlopRisk ?? game.flopRisk!;
-  const band = game.calledBand && CLOSED.has(game.calledBand) ? game.calledBand : bandFromFlopRisk(risk);
-  const out = game.releaseDate ? `Out ${formatPrecision(game.releaseDate.slice(0, 10), "day")}. ` : "";
+  const band =
+    game.calledBand && CLOSED.has(game.calledBand)
+      ? game.calledBand
+      : bandFromFlopRisk(risk);
+  const out = game.releaseDate
+    ? `Out ${formatPrecision(game.releaseDate.slice(0, 10), "day")}. `
+    : "";
   return gameSlide("new-release", game, {
     kicker: "New release",
     stat: String(risk),
@@ -541,19 +712,31 @@ function newRelease(games: HeroGame[], today: string): HeroSlide | null {
   });
 }
 
-function biggestMove(games: HeroGame[], moves: HeroMove[], today: string): HeroSlide | null {
+function biggestMove(
+  games: HeroGame[],
+  moves: HeroMove[],
+  today: string,
+): HeroSlide | null {
   const bySlug = new Map(games.map((game) => [game.slug, game]));
   const ranked = moves
     .filter((move) => move.pointDelta !== 0 && Math.abs(move.pointDelta) >= 5)
-    .filter((move) => move.date == null || inWindow(move.date, today, MOVE_FRESH_DAYS))
+    .filter(
+      (move) =>
+        move.date == null || inWindow(move.date, today, MOVE_FRESH_DAYS),
+    )
     .map((move) => ({ move, game: bySlug.get(move.slug) }))
-    .filter((row): row is { move: HeroMove; game: HeroGame } => Boolean(row.game));
+    .filter((row): row is { move: HeroMove; game: HeroGame } =>
+      Boolean(row.game),
+    );
   ranked.sort((a, b) => {
     const delta = Math.abs(b.move.pointDelta) - Math.abs(a.move.pointDelta);
     if (delta !== 0) return delta;
-    const gap = bandGap(b.move.calledBand, b.move.outcomeBand) - bandGap(a.move.calledBand, a.move.outcomeBand);
+    const gap =
+      bandGap(b.move.calledBand, b.move.outcomeBand) -
+      bandGap(a.move.calledBand, a.move.outcomeBand);
     if (gap !== 0) return gap;
-    if (b.move.flopRisk !== a.move.flopRisk) return b.move.flopRisk - a.move.flopRisk;
+    if (b.move.flopRisk !== a.move.flopRisk)
+      return b.move.flopRisk - a.move.flopRisk;
     return compareTitle(a.game.title, b.game.title);
   });
   const winner = ranked[0];
@@ -565,7 +748,10 @@ function biggestMove(games: HeroGame[], moves: HeroMove[], today: string): HeroS
     landed: move.outcomeBand,
     changeNote: move.changeNote,
   });
-  const direction = move.pointDelta > 0 ? `Flop Risk rose ${move.pointDelta} points.` : `Flop Risk fell ${Math.abs(move.pointDelta)} points.`;
+  const direction =
+    move.pointDelta > 0
+      ? `Flop Risk rose ${move.pointDelta} points.`
+      : `Flop Risk fell ${Math.abs(move.pointDelta)} points.`;
   return gameSlide("biggest-move", game, {
     kicker: "Biggest score move",
     stat: String(move.flopRisk),
@@ -580,12 +766,20 @@ function biggestMove(games: HeroGame[], moves: HeroMove[], today: string): HeroS
 function openGames(games: HeroGame[]): HeroGame[] {
   // Cancelled games keep their pages but leave the open lists; a revived game comes back on its own.
   return games.filter(
-    (game) => !game.locked && !game.cancelled && game.flopRisk != null && !CLOSED.has(game.outcomeBand ?? ""),
+    (game) =>
+      !game.locked &&
+      !game.cancelled &&
+      game.flopRisk != null &&
+      !CLOSED.has(game.outcomeBand ?? ""),
   );
 }
 
 function biggestOpenRisk(games: HeroGame[]): HeroSlide | null {
-  const open = openGames(games).slice().sort((a, b) => (b.flopRisk! - a.flopRisk!) || compareTitle(a.title, b.title));
+  const open = openGames(games)
+    .slice()
+    .sort(
+      (a, b) => b.flopRisk! - a.flopRisk! || compareTitle(a.title, b.title),
+    );
   const game = open[0];
   if (!game) return null;
   return gameSlide("biggest-open-risk", game, {
@@ -601,12 +795,32 @@ function biggestOpenRisk(games: HeroGame[]): HeroSlide | null {
 
 function biggestFlop(games: HeroGame[], today: string): HeroSlide | null {
   const misses = games
-    .filter((game) => game.locked && CLOSED.has(game.outcomeBand ?? "") && inWindow(game.releaseDate, today, GRADED_FRESH_DAYS))
-    .map((game) => ({ game, miss: bandsOff(game.calledBand, game.outcomeBand) }))
-    .filter((row): row is { game: HeroGame; miss: number } => row.miss != null && row.miss > 0);
+    .filter(
+      (game) =>
+        game.locked &&
+        CLOSED.has(game.outcomeBand ?? "") &&
+        inWindow(game.releaseDate, today, GRADED_FRESH_DAYS),
+    )
+    .map((game) => ({
+      game,
+      miss: bandsOff(game.calledBand, game.outcomeBand),
+    }))
+    .filter(
+      (row): row is { game: HeroGame; miss: number } =>
+        row.miss != null && row.miss > 0,
+    );
   misses.sort((a, b) => {
     if (b.miss !== a.miss) return b.miss - a.miss;
-    const band = (value: string | null) => (value === "Hit" ? 0 : value === "Solid" ? 1 : value === "Mixed" ? 2 : value === "Flop" ? 3 : -1);
+    const band = (value: string | null) =>
+      value === "Hit"
+        ? 0
+        : value === "Solid"
+          ? 1
+          : value === "Mixed"
+            ? 2
+            : value === "Flop"
+              ? 3
+              : -1;
     const landed = band(b.game.outcomeBand) - band(a.game.outcomeBand);
     if (landed !== 0) return landed;
     const risk = (b.game.flopRisk ?? -1) - (a.game.flopRisk ?? -1);
@@ -626,15 +840,29 @@ function biggestFlop(games: HeroGame[], today: string): HeroSlide | null {
   });
 }
 
-function newAnnouncement(events: HeroEvent[], today: string, cancelled: Set<string>): HeroSlide | null {
+function newAnnouncement(
+  events: HeroEvent[],
+  today: string,
+  cancelled: Set<string>,
+): HeroSlide | null {
   const horizon = addDays(today, 90);
   const reveals = events.filter((event) => {
-    if (event.type !== "reveal" || event.status !== "confirmed" || !event.gameSlug || !event.gameTitle) return false;
+    if (
+      event.type !== "reveal" ||
+      event.status !== "confirmed" ||
+      !event.gameSlug ||
+      !event.gameTitle
+    )
+      return false;
     if (!event.releaseDate) return true;
     if (event.releaseDate.slice(0, 10) <= today) return false;
     return event.releaseDate.slice(0, 10) > horizon;
   });
-  reveals.sort((a, b) => (b.date ?? "").localeCompare(a.date ?? "") || compareTitle(a.headline, b.headline));
+  reveals.sort(
+    (a, b) =>
+      (b.date ?? "").localeCompare(a.date ?? "") ||
+      compareTitle(a.headline, b.headline),
+  );
   const event = reveals[0];
   if (!event?.gameSlug || !event.gameTitle) return null;
   const game: HeroGame = {
@@ -653,8 +881,12 @@ function newAnnouncement(events: HeroEvent[], today: string, cancelled: Set<stri
     outcomeBand: null,
     successScore: null,
   };
-  const when = event.date ? formatPrecision(event.date, event.datePrecision) : "an undated reveal";
-  const headline = /[.!]$/.test(event.headline) ? event.headline : `${event.headline}.`;
+  const when = event.date
+    ? formatPrecision(event.date, event.datePrecision)
+    : "an undated reveal";
+  const headline = /[.!]$/.test(event.headline)
+    ? event.headline
+    : `${event.headline}.`;
   return gameSlide("new-announcement", game, {
     kicker: "New announcement",
     stat: "",
@@ -667,7 +899,11 @@ function newAnnouncement(events: HeroEvent[], today: string, cancelled: Set<stri
 }
 
 function safestOpenBet(games: HeroGame[]): HeroSlide | null {
-  const open = openGames(games).slice().sort((a, b) => (a.flopRisk! - b.flopRisk!) || compareTitle(a.title, b.title));
+  const open = openGames(games)
+    .slice()
+    .sort(
+      (a, b) => a.flopRisk! - b.flopRisk! || compareTitle(a.title, b.title),
+    );
   const game = open[0];
   if (!game) return null;
   return gameSlide("safest-open-bet", game, {
@@ -692,7 +928,10 @@ function calledIt(games: HeroGame[], today: string): HeroSlide | null {
       CLOSED.has(game.outcomeBand) &&
       game.successScore != null,
   );
-  matches.sort((a, b) => (b.successScore! - a.successScore!) || compareTitle(a.title, b.title));
+  matches.sort(
+    (a, b) =>
+      b.successScore! - a.successScore! || compareTitle(a.title, b.title),
+  );
   const game = matches[0];
   if (!game) return null;
   return gameSlide("called-it", game, {
@@ -707,7 +946,18 @@ function calledIt(games: HeroGame[], today: string): HeroSlide | null {
 }
 
 function lineupSlide(
-  fields: Pick<HeroSlide, "id" | "type" | "kicker" | "title" | "href" | "stat" | "statLabel" | "line" | "cta">,
+  fields: Pick<
+    HeroSlide,
+    | "id"
+    | "type"
+    | "kicker"
+    | "title"
+    | "href"
+    | "stat"
+    | "statLabel"
+    | "line"
+    | "cta"
+  >,
   lineup: HeroLineupItem[],
 ): HeroSlide {
   return {
@@ -731,12 +981,17 @@ function lineupSlide(
 }
 
 /** "Game Pass in December": the month's games, ranked by our score. Needs at least three. */
-export function serviceMonthSlide(month: HeroServiceMonth | null): HeroSlide | null {
+export function serviceMonthSlide(
+  month: HeroServiceMonth | null,
+): HeroSlide | null {
   if (!month || month.items.length < 3) return null;
   const name = monthName(month.month);
   const gamePass = month.service === "Game Pass";
   const dayOne = month.dayOne.slice(0, 2);
-  const more = month.total > month.items.length ? `${month.total} games join in ${name}. ` : "";
+  const more =
+    month.total > month.items.length
+      ? `${month.total} games join in ${name}. `
+      : "";
   const slide = lineupSlide(
     {
       id: `service-month:${month.service}:${month.month}`,
@@ -747,7 +1002,9 @@ export function serviceMonthSlide(month: HeroServiceMonth | null): HeroSlide | n
       stat: String(month.total),
       statLabel: `Games in ${name}`,
       line: `${more}${
-        month.items.slice(0, LINEUP_SIZE).some((item) => item.flopRisk != null || item.band)
+        month.items
+          .slice(0, LINEUP_SIZE)
+          .some((item) => item.flopRisk != null || item.band)
           ? "Ranked by our score, best bet first."
           : "None of the top picks are scored yet."
       }${dayOne.length ? ` Day One: ${dayOne.join(", ")}.` : ""}`,
@@ -759,15 +1016,29 @@ export function serviceMonthSlide(month: HeroServiceMonth | null): HeroSlide | n
   return slide;
 }
 
-function scoredUpcoming(games: HeroGame[], today: string, days: number): HeroGame[] {
+function scoredUpcoming(
+  games: HeroGame[],
+  today: string,
+  days: number,
+): HeroGame[] {
   const horizon = addDays(today, days);
   return games
     .filter((game) => {
-      if (game.cancelled || game.locked || game.flopRisk == null || !game.releaseDate) return false;
+      if (
+        game.cancelled ||
+        game.locked ||
+        game.flopRisk == null ||
+        !game.releaseDate
+      )
+        return false;
       const day = game.releaseDate.slice(0, 10);
       return day > today && day <= horizon;
     })
-    .sort((a, b) => a.releaseDate!.localeCompare(b.releaseDate!) || compareTitle(a.title, b.title));
+    .sort(
+      (a, b) =>
+        a.releaseDate!.localeCompare(b.releaseDate!) ||
+        compareTitle(a.title, b.title),
+    );
 }
 
 /** The next few scored launches on the calendar. */
@@ -800,7 +1071,11 @@ function comingUp(games: HeroGame[], today: string): HeroSlide | null {
 }
 
 /** "Launches in 82 days": one scored game inside the 90-day window, picked by the seed. */
-function countdown(games: HeroGame[], today: string, random: () => number): HeroSlide | null {
+function countdown(
+  games: HeroGame[],
+  today: string,
+  random: () => number,
+): HeroSlide | null {
   const window = scoredUpcoming(games, today, COUNTDOWN_DAYS);
   if (!window.length) return null;
   const game = window[Math.floor(random() * window.length)];
@@ -819,7 +1094,10 @@ function countdown(games: HeroGame[], today: string, random: () => number): Hero
   return slide;
 }
 
-function decidedAwardSlides(awards: DecidedAward[], today: string): { slide: HeroSlide; date: string }[] {
+function decidedAwardSlides(
+  awards: DecidedAward[],
+  today: string,
+): { slide: HeroSlide; date: string }[] {
   return awards
     .filter((award) => awardHeroIsLive(award.ended, today) && award.game.slug)
     .map((award) => {
@@ -849,17 +1127,37 @@ export type HeroOptions = {
 };
 
 /** Free on Epic: this week's giveaway (and next week's), with a rotating joke and the countdown to the next drop. */
-export function epicSlide(epic: HeroEpic | null | undefined, today: string, random: () => number, jokes: string[]): HeroSlide | null {
+export function epicSlide(
+  epic: HeroEpic | null | undefined,
+  today: string,
+  random: () => number,
+  jokes: string[],
+): HeroSlide | null {
   if (!epic || epic.items.length === 0 || epic.freeNow === 0) return null;
   const joke = jokes.length ? jokes[Math.floor(random() * jokes.length)] : "";
-  const days = epic.nextDrop ? Math.max(0, daysBetween(today, epic.nextDrop.slice(0, 10))) : null;
-  const drop = days == null ? "" : days === 0 ? " The next one drops today." : days === 1 ? " The next one drops tomorrow." : ` The next one drops in ${days} days.`;
+  const days = epic.nextDrop
+    ? Math.max(0, daysBetween(today, epic.nextDrop.slice(0, 10)))
+    : null;
+  const drop =
+    days == null
+      ? ""
+      : days === 0
+        ? " The next one drops today."
+        : days === 1
+          ? " The next one drops tomorrow."
+          : ` The next one drops in ${days} days.`;
   const slide = lineupSlide(
     {
       id: `epic-free:${epic.items[0].title}`,
       type: "epic-free",
-      kicker: epic.mystery && christmasSeason(today) ? "Epic's holiday mystery games" : "Free on Epic this week",
-      title: epic.freeNow === 1 ? `Free This Week: ${epic.items[0].title}` : `${epic.freeNow} Free Games This Week`,
+      kicker:
+        epic.mystery && christmasSeason(today)
+          ? "Epic's holiday mystery games"
+          : "Free on Epic this week",
+      title:
+        epic.freeNow === 1
+          ? `Free This Week: ${epic.items[0].title}`
+          : `${epic.freeNow} Free Games This Week`,
       href: "/free-games",
       stat: "",
       statLabel: "",
@@ -869,6 +1167,35 @@ export function epicSlide(epic: HeroEpic | null | undefined, today: string, rand
     epic.items.slice(0, LINEUP_SIZE),
   );
   slide.theme = "epic";
+  return slide;
+}
+
+/** A big storefront sale that's live today: links to the store's own sale page and says so under the button. */
+export function storeSaleSlide(sale: StoreSale, today: string): HeroSlide {
+  const daysLeft = Math.max(0, daysBetween(today, sale.end));
+  const ends =
+    daysLeft === 0
+      ? "Ends today."
+      : daysLeft === 1
+        ? "Ends tomorrow."
+        : `Ends ${shortDate(sale.end)}, ${daysLeft} days left.`;
+  const slide = lineupSlide(
+    {
+      id: `store-sale:${sale.store}:${sale.start}`,
+      type: "store-sale",
+      kicker: `Live on ${sale.storeName}`,
+      title: `${sale.name} Is On`,
+      href: `/go/sale/${saleId(sale)}`,
+      stat: "",
+      statLabel: "",
+      line: `${ends} Check our Flop Risk before you buy: a cheap game that flopped is still a game that flopped.`,
+      cta: `Shop the ${sale.name}`,
+    },
+    [],
+  );
+  slide.theme = sale.store === "epic" ? "epic" : sale.store;
+  slide.external = true;
+  slide.ctaNote = `You'll be taken to the ${sale.storeName} store.`;
   return slide;
 }
 
@@ -882,14 +1209,26 @@ export function christmasSeason(today: string): boolean {
  * Gift picks: games out in the last four months or before Christmas, best landed first (graded Hit and Solid),
  * then lowest Flop Risk. Shared by the hero and the gift guide.
  */
-export function giftPicks(games: HeroGame[], today: string, limit = 4): HeroGame[] {
+export function giftPicks(
+  games: HeroGame[],
+  today: string,
+  limit = 4,
+): HeroGame[] {
   const from = addDays(today, -120);
   const christmas = `${today.slice(0, 4)}-12-24`;
-  const landed = (game: HeroGame) => (game.outcomeBand === "Hit" ? 0 : game.outcomeBand === "Solid" ? 1 : game.outcomeBand ? 9 : 2);
+  const landed = (game: HeroGame) =>
+    game.outcomeBand === "Hit"
+      ? 0
+      : game.outcomeBand === "Solid"
+        ? 1
+        : game.outcomeBand
+          ? 9
+          : 2;
   return games
     .filter((game) => {
       if (game.cancelled || !game.releaseDate) return false;
-      if (game.outcomeBand === "Mixed" || game.outcomeBand === "Flop") return false;
+      if (game.outcomeBand === "Mixed" || game.outcomeBand === "Flop")
+        return false;
       const risk = game.launchFlopRisk ?? game.flopRisk;
       if (risk == null || risk > 40) return false;
       const day = game.releaseDate.slice(0, 10);
@@ -924,9 +1263,16 @@ function holidayGift(games: HeroGame[], today: string): HeroSlide | null {
       slug: game.slug,
       title: game.title,
       poster: null,
-      flopRisk: game.outcomeBand ? null : (game.launchFlopRisk ?? game.flopRisk),
-      band: game.outcomeBand ?? game.calledBand ?? bandFromFlopRisk(game.launchFlopRisk ?? game.flopRisk!),
-      tag: game.outcomeBand ? `Landed ${game.outcomeBand}` : `Out ${shortDate(game.releaseDate!)}`,
+      flopRisk: game.outcomeBand
+        ? null
+        : (game.launchFlopRisk ?? game.flopRisk),
+      band:
+        game.outcomeBand ??
+        game.calledBand ??
+        bandFromFlopRisk(game.launchFlopRisk ?? game.flopRisk!),
+      tag: game.outcomeBand
+        ? `Landed ${game.outcomeBand}`
+        : `Out ${shortDate(game.releaseDate!)}`,
     })),
   );
   slide.theme = "christmas";
@@ -936,21 +1282,46 @@ function holidayGift(games: HeroGame[], today: string): HeroSlide | null {
 /** Graded on its 90-day run, not a back-catalog game graded long after. */
 function onSchedule(game: HeroGame): boolean {
   const due = gradeRunDate(game.releaseDate);
-  return due != null && game.gradedAt != null && game.gradedAt.slice(0, 10) <= addDays(due, 3);
+  return (
+    due != null &&
+    game.gradedAt != null &&
+    game.gradedAt.slice(0, 10) <= addDays(due, 3)
+  );
 }
 
 /** Grade Day: a game's final score posted in the last three days, or posts today. */
-function gradeDaySlides(games: HeroGame[], today: string): { slide: HeroSlide; date: string }[] {
+function gradeDaySlides(
+  games: HeroGame[],
+  today: string,
+): { slide: HeroSlide; date: string }[] {
   const graded = games
-    .filter((game) => game.locked && game.gradedAt && inWindow(game.gradedAt, today, 3) && CLOSED.has(game.outcomeBand ?? ""))
-    .sort((a, b) => b.gradedAt!.localeCompare(a.gradedAt!) || compareTitle(a.title, b.title))
+    .filter(
+      (game) =>
+        game.locked &&
+        game.gradedAt &&
+        inWindow(game.gradedAt, today, 3) &&
+        CLOSED.has(game.outcomeBand ?? ""),
+    )
+    .sort(
+      (a, b) =>
+        b.gradedAt!.localeCompare(a.gradedAt!) ||
+        compareTitle(a.title, b.title),
+    )
     .slice(0, 1)
     .map((game) => {
       const miss = bandsOff(game.calledBand, game.outcomeBand);
-      const verdict = miss === 0 ? "We called it." : miss == null ? "" : `${bandsOffLabel(Math.abs(miss))}.`;
+      const verdict =
+        miss === 0
+          ? "We called it."
+          : miss == null
+            ? ""
+            : `${bandsOffLabel(Math.abs(miss))}.`;
       const slide = gameSlide("grade-day", game, {
         kicker: "It's Grade Day",
-        stat: game.successScore == null ? "" : String(finalFlopScore(game.successScore)),
+        stat:
+          game.successScore == null
+            ? ""
+            : String(finalFlopScore(game.successScore)),
         statLabel: game.successScore == null ? "" : FINAL_SCORE_LABEL,
         secondary: game.outcomeBand,
         secondaryLabel: "Final grade",
@@ -964,12 +1335,19 @@ function gradeDaySlides(games: HeroGame[], today: string): { slide: HeroSlide; d
     });
   if (graded.length) return graded;
   return games
-    .filter((game) => !game.locked && !game.cancelled && game.releaseDate && gradeRunDate(game.releaseDate) === today)
+    .filter(
+      (game) =>
+        !game.locked &&
+        !game.cancelled &&
+        game.releaseDate &&
+        gradeRunDate(game.releaseDate) === today,
+    )
     .sort((a, b) => compareTitle(a.title, b.title))
     .slice(0, 1)
     .map((game) => {
       const risk = game.launchFlopRisk ?? game.flopRisk;
-      const band = game.calledBand ?? (risk == null ? null : bandFromFlopRisk(risk));
+      const band =
+        game.calledBand ?? (risk == null ? null : bandFromFlopRisk(risk));
       const slide = gameSlide("grade-day", game, {
         kicker: "Grade Day is today",
         stat: risk == null ? "" : String(risk),
@@ -986,17 +1364,26 @@ function gradeDaySlides(games: HeroGame[], today: string): { slide: HeroSlide; d
 }
 
 /** Us vs. the Crowd: the open game with the most readers disagreeing with our call. */
-function crowdSplitSlides(games: HeroGame[], splits: HeroCrowdSplit[], today: string): { slide: HeroSlide; date: string }[] {
+function crowdSplitSlides(
+  games: HeroGame[],
+  splits: HeroCrowdSplit[],
+  today: string,
+): { slide: HeroSlide; date: string }[] {
   const bySlug = new Map(games.map((game) => [game.slug, game]));
   const ranked = splits
     .map((split) => ({ split, game: bySlug.get(split.slug) }))
     .filter((row): row is { split: HeroCrowdSplit; game: HeroGame } => {
       const game = row.game;
-      if (!game || game.locked || game.cancelled || game.flopRisk == null) return false;
+      if (!game || game.locked || game.cancelled || game.flopRisk == null)
+        return false;
       const ours = game.calledBand ?? bandFromFlopRisk(game.flopRisk);
       return row.split.crowd !== ours;
     })
-    .sort((a, b) => b.split.votes - a.split.votes || compareTitle(a.game.title, b.game.title));
+    .sort(
+      (a, b) =>
+        b.split.votes - a.split.votes ||
+        compareTitle(a.game.title, b.game.title),
+    );
   const top = ranked[0];
   if (!top) return [];
   const ours = top.game.calledBand ?? bandFromFlopRisk(top.game.flopRisk!);
@@ -1014,10 +1401,16 @@ function crowdSplitSlides(games: HeroGame[], splits: HeroCrowdSplit[], today: st
   return [{ slide, date: today }];
 }
 
-export function buildHeroSlides(facts: HeroFacts, today: string, options: HeroOptions = {}): HeroSlide[] {
+export function buildHeroSlides(
+  facts: HeroFacts,
+  today: string,
+  options: HeroOptions = {},
+): HeroSlide[] {
   const seed = options.seed ?? Number(today.replace(/-/g, ""));
   const random = seeded(seed + 7);
-  const cancelled = new Set(facts.games.filter((game) => game.cancelled).map((game) => game.slug));
+  const cancelled = new Set(
+    facts.games.filter((game) => game.cancelled).map((game) => game.slug),
+  );
   const rare = [
     ...nowTrackedSlides(facts.studios, facts.games, today),
     ...majorEventSlides(facts.events, facts.moves, today, cancelled),
@@ -1031,6 +1424,12 @@ export function buildHeroSlides(facts: HeroFacts, today: string, options: HeroOp
   // In season, the holiday card always makes the hero, ahead of the rare slides.
   const gift = holidayGift(facts.games, today);
   if (gift) rare.unshift(gift);
+  // Big store sales are time-limited, so a live one always makes the hero (at most two at once).
+  rare.unshift(
+    ...liveSales(today)
+      .slice(0, 2)
+      .map((sale) => storeSaleSlide(sale, today)),
+  );
   const regular = [
     newRelease(facts.games, today),
     biggestMove(facts.games, facts.moves, today),
@@ -1046,10 +1445,23 @@ export function buildHeroSlides(facts: HeroFacts, today: string, options: HeroOp
   ].filter((slide): slide is HeroSlide => slide != null);
   // Different mix each visit. What's happening now (launches, this month's services, fresh moves) goes ahead of
   // the evergreen picks; each group is shuffled. The same game never gets two slides.
-  const TIMELY = new Set<HeroSlide["type"]>(["countdown", "coming-up", "service-month", "new-release", "biggest-move", "epic-free"]);
+  const TIMELY = new Set<HeroSlide["type"]>([
+    "countdown",
+    "coming-up",
+    "service-month",
+    "new-release",
+    "biggest-move",
+    "epic-free",
+  ]);
   const ordered = [
-    ...shuffle(regular.filter((slide) => TIMELY.has(slide.type)), seed),
-    ...shuffle(regular.filter((slide) => !TIMELY.has(slide.type)), seed + 1),
+    ...shuffle(
+      regular.filter((slide) => TIMELY.has(slide.type)),
+      seed,
+    ),
+    ...shuffle(
+      regular.filter((slide) => !TIMELY.has(slide.type)),
+      seed + 1,
+    ),
   ];
   const seen = new Set(rare.map((slide) => slide.artSlug).filter(Boolean));
   const picked: HeroSlide[] = [];
