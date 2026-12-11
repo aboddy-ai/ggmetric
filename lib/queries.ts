@@ -307,14 +307,18 @@ export async function getGamePage(slug: string) {
     publisher_name: string | null;
     publisher_slug: string | null;
     is_dlc: boolean;
+    parent_slug: string | null;
+    parent_title: string | null;
   }>(
     `SELECT g.id, g.slug, g.title, g.platforms, g.co_developers, g.genre,
             g.dev_start::text, g.release_date::text, g.release_window, g.phase, g.is_dlc,
+            pg.slug AS parent_slug, pg.title AS parent_title,
             s.slug AS studio_slug, s.name AS studio_name, s.location AS studio_location,
             p.name AS publisher_name, p.slug AS publisher_slug
      FROM games g
      JOIN studios s ON s.id = g.studio_id
      LEFT JOIN publishers p ON p.id = g.publisher_id
+     LEFT JOIN games pg ON pg.id = g.parent_game_id
      WHERE g.slug = $1`,
     [slug],
   );
@@ -1771,4 +1775,34 @@ export async function getGameTrivia(gameId: string): Promise<GameTriviaFacts> {
     gamePass,
     psPlus,
   };
+}
+
+export type Expansion = {
+  slug: string;
+  title: string;
+  release_date: string | null;
+  overview: string | null;
+  critic: number | null;
+  critic_outlet: string | null;
+  steam_pct: number | null;
+  steam_count: number | null;
+};
+
+/** DLC and expansions of a game, newest first, with their latest critic average and Steam reviews. Never graded. */
+export async function listExpansions(gameId: string): Promise<Expansion[]> {
+  const latest = (metric: string, column: string) =>
+    `(SELECT m.${column} FROM metrics m LEFT JOIN sources src ON src.id = m.source_id
+      WHERE m.game_id = d.id AND m.metric = '${metric}' ORDER BY m.as_of DESC NULLS LAST LIMIT 1)`;
+  return query<Expansion>(
+    `SELECT d.slug, d.title, d.release_date::text, d.dlc_overview AS overview,
+            ${latest("critic_avg", "value")}::float8 AS critic,
+            (SELECT src.outlet FROM metrics m LEFT JOIN sources src ON src.id = m.source_id
+             WHERE m.game_id = d.id AND m.metric = 'critic_avg' ORDER BY m.as_of DESC NULLS LAST LIMIT 1) AS critic_outlet,
+            ${latest("owner_review_pct", "value")}::float8 AS steam_pct,
+            ${latest("owner_review_count", "value")}::float8 AS steam_count
+     FROM games d
+     WHERE d.parent_game_id = $1 AND d.is_dlc
+     ORDER BY d.release_date DESC NULLS LAST, d.title`,
+    [gameId],
+  );
 }
