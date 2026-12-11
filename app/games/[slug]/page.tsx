@@ -1,4 +1,5 @@
 import { RelatedReading } from "@/components/related-reading";
+import { Expansions } from "@/components/expansions";
 import { addReadMore } from "@/lib/article-read-more";
 import { articlesForGame } from "@/lib/article-links";
 import { loadDbCovers } from "@/lib/db-covers";
@@ -44,6 +45,7 @@ import {
   getGameTrivia,
   getGameVideos,
   getSuccessBreakdown,
+  listExpansions,
 } from "@/lib/queries";
 import { isIndieStudio } from "@/lib/indie-studios";
 import { gameTrivia } from "@/lib/game-trivia";
@@ -97,6 +99,12 @@ export async function generateMetadata({
   if (!data)
     return {
       title: "Game not found · GGMetric",
+      robots: { index: false, follow: true },
+    };
+  if (data.game.is_dlc)
+    return {
+      title: `${data.game.title} · GGMetric`,
+      description: `${data.game.title} is an expansion. GGMetric scores full games only.`,
       robots: { index: false, follow: true },
     };
   const closed = data.lock?.band != null && CLOSED_BANDS.has(data.lock.band);
@@ -239,14 +247,16 @@ export default async function GamePage({
     sweepNote: closed ? null : (reading?.change_note ?? null),
   });
   const shownRisk =
-    reading?.flop_risk == null
+    game.is_dlc || reading?.flop_risk == null
       ? null
       : Math.min(100, reading.flop_risk + (closed ? 0 : assessment.added));
-  const shownBand = closed
-    ? (prediction?.band ?? null)
-    : assessment.added > 0 && shownRisk != null
-      ? bandFromFlopRisk(shownRisk)
-      : (reading?.band ?? null);
+  const shownBand = game.is_dlc
+    ? null
+    : closed
+      ? (prediction?.band ?? null)
+      : assessment.added > 0 && shownRisk != null
+        ? bandFromFlopRisk(shownRisk)
+        : (reading?.band ?? null);
   const rangeLabel = assessment.range?.label ?? null;
   const breakdown =
     lock?.success_score != null ? await getSuccessBreakdown(lock.id) : [];
@@ -322,27 +332,32 @@ export default async function GamePage({
   const sold = soldRow
     ? { units: soldRow.value, label: soldRow.outlet ?? null }
     : null;
+  // DLC and expansions aren't scored or graded: GGMetric rates full games only.
+  const isDlc = game.is_dlc === true;
   const read =
-    stage === "landing"
+    !isDlc && stage === "landing"
       ? earlyRead({ critic, steam, players, steamPeak, ended, onSteam, sold })
       : null;
-  const callView = callSnap?.band
-    ? {
-        band: callSnap.band,
-        flopRisk:
-          callSnap.flop_risk == null ? null : Math.round(callSnap.flop_risk),
-        dateLabel: formatPrecision(callSnap.created_at.slice(0, 10), "day"),
-        daysBefore: releaseDay
-          ? Math.round(
-              (Date.parse(releaseDay) -
-                Date.parse(callSnap.created_at.slice(0, 10))) /
-                86_400_000,
-            )
-          : null,
-        // Saved after release (back-catalog and late imports): a hindsight score, not a pre-launch call.
-        hindsight: Boolean(releaseDay && callSnap.created_at.slice(0, 10) > releaseDay),
-      }
-    : null;
+  const callView =
+    !isDlc && callSnap?.band
+      ? {
+          band: callSnap.band,
+          flopRisk:
+            callSnap.flop_risk == null ? null : Math.round(callSnap.flop_risk),
+          dateLabel: formatPrecision(callSnap.created_at.slice(0, 10), "day"),
+          daysBefore: releaseDay
+            ? Math.round(
+                (Date.parse(releaseDay) -
+                  Date.parse(callSnap.created_at.slice(0, 10))) /
+                  86_400_000,
+              )
+            : null,
+          // Saved after release (back-catalog and late imports): a hindsight score, not a pre-launch call.
+          hindsight: Boolean(
+            releaseDay && callSnap.created_at.slice(0, 10) > releaseDay,
+          ),
+        }
+      : null;
   const currentView = shownBand
     ? { band: shownBand, flopRisk: shownRisk }
     : null;
@@ -352,27 +367,29 @@ export default async function GamePage({
   const releaseLabel = releaseDay
     ? formatPrecision(releaseDay, "day")
     : (game.release_window ?? null);
-  const answer = isCancelledPhase(game.phase)
-    ? `${game.title} is cancelled.${cancelReason ? ` ${cancelReason.headline.replace(/\.$/, "")}.` : ""} GGMetric keeps its score history as the record${shownRisk != null && shownBand ? `; its last Flop Risk was ${shownRisk} (${shownBand})` : ""}.`
-    : stageAnswer({
-        title: game.title,
-        stage,
-        call: callView
-          ? {
-              band: callView.band,
-              flopRisk: callView.flopRisk,
-              dateLabel: callView.dateLabel,
-              hindsight: callView.hindsight,
-            }
-          : null,
-        current: currentView,
-        read,
-        outcome: lock?.band ?? null,
-        releaseLabel: releaseDay
-          ? `on ${formatPrecision(releaseDay, "day")}`
-          : null,
-        keyDate: stage === "landing" ? lockLabel : callDateLabel,
-      });
+  const answer = isDlc
+    ? `${game.title} is an expansion, not a full game. GGMetric scores and grades full games only, so it has no Flop Risk or grade; its studio's record covers it.`
+    : isCancelledPhase(game.phase)
+      ? `${game.title} is cancelled.${cancelReason ? ` ${cancelReason.headline.replace(/\.$/, "")}.` : ""} GGMetric keeps its score history as the record${shownRisk != null && shownBand ? `; its last Flop Risk was ${shownRisk} (${shownBand})` : ""}.`
+      : stageAnswer({
+          title: game.title,
+          stage,
+          call: callView
+            ? {
+                band: callView.band,
+                flopRisk: callView.flopRisk,
+                dateLabel: callView.dateLabel,
+                hindsight: callView.hindsight,
+              }
+            : null,
+          current: currentView,
+          read,
+          outcome: lock?.band ?? null,
+          releaseLabel: releaseDay
+            ? `on ${formatPrecision(releaseDay, "day")}`
+            : null,
+          keyDate: stage === "landing" ? lockLabel : callDateLabel,
+        });
   const signalNames = {
     ...data.usedVersion?.weights.signalMeta,
     ...data.latestVersion?.weights.signalMeta,
@@ -505,6 +522,16 @@ export default async function GamePage({
     listViewerCounts(game.id),
   ]);
   const buyButtons = storeInfo ? storeButtons(storeInfo) : [];
+  // Add-ons shown on the full game's page, each with its own store buttons. Never graded.
+  const expansions = isDlc ? [] : await listExpansions(game.id).catch(() => []);
+  const expansionButtons = Object.fromEntries(
+    await Promise.all(
+      expansions.map(async (item) => {
+        const info = await loadStoreInfo(item.slug).catch(() => null);
+        return [item.slug, info ? storeButtons(info) : []] as const;
+      }),
+    ),
+  );
 
   const shownMetrics = [...new Set(data.metrics.map((metric) => metric.metric))]
     .map((name) => latestMetric(name))
@@ -537,13 +564,15 @@ export default async function GamePage({
         cancelled={isCancelledPhase(game.phase)}
         cancelReason={cancelReason}
         statusLabel={
-          stage === "upcoming"
-            ? "Upcoming"
-            : stage === "landing"
-              ? "Out now · Grading"
-              : stage === "final"
-                ? "Graded"
-                : null
+          isDlc
+            ? "Expansion · Not scored"
+            : stage === "upcoming"
+              ? "Upcoming"
+              : stage === "landing"
+                ? "Out now · Grading"
+                : stage === "final"
+                  ? "Graded"
+                  : null
         }
         summary={
           stage === "cancelled" ? null : (
@@ -589,7 +618,20 @@ export default async function GamePage({
         title={game.title}
         released={released}
       />
+      {isDlc && game.parent_slug ? (
+        <p className="text-sm text-white/70">
+          Part of{" "}
+          <Link
+            href={`/games/${game.parent_slug}`}
+            className="font-semibold text-[#5ee08a] hover:underline"
+          >
+            {game.parent_title}
+          </Link>
+          , where it&apos;s listed with the game&apos;s other expansions.
+        </p>
+      ) : null}
       <RelatedReading articles={articlesForGame(slug)} />
+      <Expansions items={expansions} buttons={expansionButtons} today={today} />
 
       <CallStory
         slug={game.slug}
