@@ -431,6 +431,8 @@ export function stageAnswer(input: {
     band: string | null;
     flopRisk: number | null;
     dateLabel: string | null;
+    /** Saved after release: a hindsight score, not a call. */
+    hindsight?: boolean;
   } | null;
   current: { band: string | null; flopRisk: number | null } | null;
   read: EarlyRead | null;
@@ -441,7 +443,9 @@ export function stageAnswer(input: {
 }): string {
   const t = input.title;
   const call = input.call?.band
-    ? `${input.call.dateLabel ? `On ${input.call.dateLabel} we` : "We"} called it ${articleBand(input.call.band)} (Flop Risk ${input.call.flopRisk}, where lower is safer)`
+    ? input.call.hindsight
+      ? `We had no call before launch; scored in hindsight${input.call.dateLabel ? ` on ${input.call.dateLabel}` : ""}, it rates ${articleBand(input.call.band)} (Flop Risk ${input.call.flopRisk}, where lower is safer)`
+      : `${input.call.dateLabel ? `On ${input.call.dateLabel} we` : "We"} called it ${articleBand(input.call.band)} (Flop Risk ${input.call.flopRisk}, where lower is safer)`
     : null;
   if (input.stage === "final") {
     const verdict = shiftLabel(input.call?.band ?? null, input.outcome);
@@ -455,7 +459,7 @@ export function stageAnswer(input: {
       ? ` So far it's landing as ${articleBand(input.read.band)}, from ${input.read.basis}.`
       : input.read?.missing.length
         ? ` Too early to call: we need ${input.read.missing.join(" and ")} before we grade it.`
-        : " Reviews aren't in yet.";
+        : " No reviews or player numbers are in yet.";
     return `${out}${call ? ` ${call}.` : " We didn't make a call before launch."}${read}${input.keyDate ? ` We grade it for good on ${input.keyDate}.` : ""}`;
   }
   if (input.stage === "upcoming") {
