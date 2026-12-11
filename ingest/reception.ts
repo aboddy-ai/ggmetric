@@ -1,5 +1,6 @@
 import type { QueryResult, QueryResultRow } from "pg";
 import { LOCK_AFTER_DAYS } from "../lib/scoring";
+import { igdbBackfillGames, recordCheck } from "./backfill";
 import { igdbClient, twitchToken } from "./igdb";
 
 /**
@@ -11,7 +12,10 @@ import { igdbClient, twitchToken } from "./igdb";
  */
 
 type Db = {
-  query: <T extends QueryResultRow = QueryResultRow>(text: string, params?: unknown[]) => Promise<QueryResult<T>>;
+  query: <T extends QueryResultRow = QueryResultRow>(
+    text: string,
+    params?: unknown[],
+  ) => Promise<QueryResult<T>>;
 };
 
 export const ENSURE_RECEPTION_METRICS = `DO $$
@@ -28,7 +32,12 @@ BEGIN
   END IF;
 END $$`;
 
-export type ReceptionSummary = { ok: boolean; error?: string; checked: number; updated: string[] };
+export type ReceptionSummary = {
+  ok: boolean;
+  error?: string;
+  checked: number;
+  updated: string[];
+};
 
 type IgdbRating = {
   id: number;
@@ -38,9 +47,16 @@ type IgdbRating = {
   aggregated_rating_count?: number;
 };
 
-async function igdbSource(db: Db, igdbId: number, title: string): Promise<string> {
+async function igdbSource(
+  db: Db,
+  igdbId: number,
+  title: string,
+): Promise<string> {
   const url = `https://www.igdb.com/games/${igdbId}`;
-  const found = await db.query<{ id: string }>("SELECT id FROM sources WHERE url = $1 LIMIT 1", [url]);
+  const found = await db.query<{ id: string }>(
+    "SELECT id FROM sources WHERE url = $1 LIMIT 1",
+    [url],
+  );
   if (found.rows[0]) return found.rows[0].id;
   return (
     await db.query<{ id: string }>(
@@ -51,35 +67,55 @@ async function igdbSource(db: Db, igdbId: number, title: string): Promise<string
 }
 
 /** Adds today's value unless the latest stored value is the same. */
-async function saveMetric(db: Db, gameId: string, metric: string, value: number, today: string, sourceId: string): Promise<boolean> {
+async function saveMetric(
+  db: Db,
+  gameId: string,
+  metric: string,
+  value: number,
+  today: string,
+  sourceId: string,
+): Promise<boolean> {
   const latest = await db.query<{ value: string; as_of: string | null }>(
     `SELECT value::text, as_of::text FROM metrics WHERE game_id = $1 AND metric = $2 ORDER BY as_of DESC NULLS LAST LIMIT 1`,
     [gameId, metric],
   );
   if (latest.rows[0] && Number(latest.rows[0].value) === value) return false;
   if (latest.rows[0]?.as_of === today) {
-    await db.query(`UPDATE metrics SET value = $3 WHERE game_id = $1 AND metric = $2 AND as_of = $4::date`, [gameId, metric, value, today]);
+    await db.query(
+      `UPDATE metrics SET value = $3 WHERE game_id = $1 AND metric = $2 AND as_of = $4::date`,
+      [gameId, metric, value, today],
+    );
     return true;
   }
-  await db.query(`INSERT INTO metrics (game_id, metric, value, as_of, source_id) VALUES ($1, $2, $3, $4::date, $5)`, [
-    gameId,
-    metric,
-    value,
-    today,
-    sourceId,
-  ]);
+  await db.query(
+    `INSERT INTO metrics (game_id, metric, value, as_of, source_id) VALUES ($1, $2, $3, $4::date, $5)`,
+    [gameId, metric, value, today, sourceId],
+  );
   return true;
 }
 
-export async function runReceptionPass(db: Db, today: string): Promise<ReceptionSummary> {
+export async function runReceptionPass(
+  db: Db,
+  today: string,
+): Promise<ReceptionSummary> {
   const summary: ReceptionSummary = { ok: true, checked: 0, updated: [] };
   await db.query(ENSURE_RECEPTION_METRICS);
   const clientId = process.env.TWITCH_CLIENT_ID;
   const secret = process.env.TWITCH_CLIENT_SECRET;
-  if (!clientId || !secret) return { ...summary, ok: false, error: "TWITCH_CLIENT_ID / TWITCH_CLIENT_SECRET unset" };
+  if (!clientId || !secret)
+    return {
+      ...summary,
+      ok: false,
+      error: "TWITCH_CLIENT_ID / TWITCH_CLIENT_SECRET unset",
+    };
 
   const games = (
-    await db.query<{ id: string; title: string; igdb_id: number; has_oc: boolean }>(
+    await db.query<{
+      id: string;
+      title: string;
+      igdb_id: number;
+      has_oc: boolean;
+    }>(
       `SELECT g.id, g.title, g.igdb_id,
               EXISTS (
                 SELECT 1 FROM metrics m JOIN sources s ON s.id = m.source_id
@@ -92,9 +128,24 @@ export async function runReceptionPass(db: Db, today: string): Promise<Reception
       [today],
     )
   ).rows;
-  if (!games.length) return summary;
+  // Backfill: older released games still missing a critic or player rating (tried at most 3 times each).
+  const older = await igdbBackfillGames(db, today, 100);
+  if (!games.length && !older.length) return summary;
 
   const igdb = igdbClient(clientId, await twitchToken(clientId, secret));
+  await applyIgdb(db, igdb, games, today, summary, false);
+  await applyIgdb(db, igdb, older, today, summary, true);
+  return summary;
+}
+
+async function applyIgdb(
+  db: Db,
+  igdb: ReturnType<typeof igdbClient>,
+  games: { id: string; title: string; igdb_id: number; has_oc: boolean }[],
+  today: string,
+  summary: ReceptionSummary,
+  backfill: boolean,
+) {
   for (let i = 0; i < games.length; i += 100) {
     const batch = games.slice(i, i + 100);
     const rows = await igdb<IgdbRating>(
@@ -105,19 +156,73 @@ export async function runReceptionPass(db: Db, today: string): Promise<Reception
     for (const game of batch) {
       summary.checked += 1;
       const row = byId.get(Number(game.igdb_id));
-      if (!row) continue;
+      if (!row) {
+        if (backfill)
+          await recordCheck(db, game.id, "igdb", false, "not on IGDB");
+        continue;
+      }
       const source = await igdbSource(db, Number(game.igdb_id), game.title);
       const changed: string[] = [];
       if (row.rating != null && (row.rating_count ?? 0) > 0) {
-        if (await saveMetric(db, game.id, "player_rating", Math.round(row.rating * 10) / 10, today, source)) changed.push("players");
-        await saveMetric(db, game.id, "player_ratings", row.rating_count ?? 0, today, source);
+        if (
+          await saveMetric(
+            db,
+            game.id,
+            "player_rating",
+            Math.round(row.rating * 10) / 10,
+            today,
+            source,
+          )
+        )
+          changed.push("players");
+        await saveMetric(
+          db,
+          game.id,
+          "player_ratings",
+          row.rating_count ?? 0,
+          today,
+          source,
+        );
       }
-      if (!game.has_oc && row.aggregated_rating != null && (row.aggregated_rating_count ?? 0) >= 3) {
-        if (await saveMetric(db, game.id, "critic_avg", Math.round(row.aggregated_rating * 10) / 10, today, source)) changed.push("critics");
-        await saveMetric(db, game.id, "critic_reviews", row.aggregated_rating_count ?? 0, today, source);
+      if (
+        !game.has_oc &&
+        row.aggregated_rating != null &&
+        (row.aggregated_rating_count ?? 0) >= 3
+      ) {
+        if (
+          await saveMetric(
+            db,
+            game.id,
+            "critic_avg",
+            Math.round(row.aggregated_rating * 10) / 10,
+            today,
+            source,
+          )
+        )
+          changed.push("critics");
+        await saveMetric(
+          db,
+          game.id,
+          "critic_reviews",
+          row.aggregated_rating_count ?? 0,
+          today,
+          source,
+        );
       }
-      if (changed.length) summary.updated.push(`${game.title}: ${changed.join(", ")}`);
+      if (changed.length)
+        summary.updated.push(
+          `${backfill ? "backfill " : ""}${game.title}: ${changed.join(", ")}`,
+        );
+      if (backfill) {
+        const found = row.rating != null || row.aggregated_rating != null;
+        await recordCheck(
+          db,
+          game.id,
+          "igdb",
+          found,
+          found ? null : "no IGDB critic or player rating yet",
+        );
+      }
     }
   }
-  return summary;
 }
