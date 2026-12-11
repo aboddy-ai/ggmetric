@@ -30,6 +30,8 @@ export type CallStoryProps = {
     flopRisk: number | null;
     dateLabel: string;
     daysBefore: number | null;
+    /** Saved after release: shown as a hindsight score, not a call. */
+    hindsight?: boolean;
   } | null;
   /** The live score, when it differs from the call or there is no call yet. */
   current: { band: string; flopRisk: number | null } | null;
@@ -214,13 +216,30 @@ export function CallStory(props: CallStoryProps) {
       <div className="grid divide-white/10 md:grid-cols-3 md:divide-x max-md:divide-y">
         {/* 1. Our Call */}
         <div className="p-5">
-          <Label>{call ? "Our Call" : "Our Current Read"}</Label>
+          <Label>
+            {call
+              ? call.hindsight
+                ? "Hindsight Score"
+                : "Our Call"
+              : "Our Current Read"}
+          </Label>
           <BandWord band={call?.band ?? current?.band ?? null} />
           <p className="mt-1 text-sm text-white/70">
             {BAND_MEANING[(call?.band ?? current?.band) as Band] ??
               "Not scored yet"}
           </p>
-          {call ? (
+          {call?.hindsight ? (
+            <p className="mt-3 text-xs leading-5 text-white/55">
+              Scored {call.dateLabel}
+              {call.daysBefore != null && call.daysBefore < 0
+                ? `, ${-call.daysBefore} days after launch`
+                : ", after launch"}
+              , from the studio&apos;s record at the time. Flop Risk{" "}
+              {call.flopRisk ?? "—"}/100, where lower is safer. It isn&apos;t a
+              pre-launch call, so it doesn&apos;t count toward our
+              called-before-launch record.
+            </p>
+          ) : call ? (
             <p className="mt-3 text-xs leading-5 text-white/55">
               Made {call.dateLabel}
               {call.daysBefore != null && call.daysBefore > 0
