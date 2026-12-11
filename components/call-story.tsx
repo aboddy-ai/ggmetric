@@ -1,17 +1,36 @@
 import { Lock } from "lucide-react";
 import { YourCall } from "@/components/your-call";
 import { FINAL_SCORE_LABEL, finalFlopScore } from "@/lib/format";
-import { BAND_MEANING, CALL_LEAD_DAYS, MIN_COVERAGE, shiftLabel, splitNote, type EarlyRead, type Measure, type Stage } from "@/lib/reception";
+import {
+  BAND_MEANING,
+  CALL_LEAD_DAYS,
+  MIN_COVERAGE,
+  shiftLabel,
+  splitNote,
+  type EarlyRead,
+  type Measure,
+  type Stage,
+} from "@/lib/reception";
 import type { Band } from "@/lib/scoring";
 
-const COLOR: Record<string, string> = { Hit: "var(--hit)", Solid: "var(--solid)", Mixed: "var(--mixed)", Flop: "var(--flop)" };
+const COLOR: Record<string, string> = {
+  Hit: "var(--hit)",
+  Solid: "var(--solid)",
+  Mixed: "var(--mixed)",
+  Flop: "var(--flop)",
+};
 
 export type CallStoryProps = {
   slug: string;
   title: string;
   stage: Stage;
   /** Our dated call (the last official prediction before launch), if made. */
-  call: { band: string; flopRisk: number | null; dateLabel: string; daysBefore: number | null } | null;
+  call: {
+    band: string;
+    flopRisk: number | null;
+    dateLabel: string;
+    daysBefore: number | null;
+  } | null;
   /** The live score, when it differs from the call or there is no call yet. */
   current: { band: string; flopRisk: number | null } | null;
   read: EarlyRead | null;
@@ -26,8 +45,15 @@ export type CallStoryProps = {
   steamPeak: number | null;
 };
 
-function BandWord({ band, dashed = false }: { band: string | null; dashed?: boolean }) {
-  if (!band) return <div className="mt-1 text-3xl font-extrabold text-white/40">—</div>;
+function BandWord({
+  band,
+  dashed = false,
+}: {
+  band: string | null;
+  dashed?: boolean;
+}) {
+  if (!band)
+    return <div className="mt-1 text-3xl font-extrabold text-white/40">—</div>;
   return (
     <div
       className={`mt-1 inline-block text-4xl font-extrabold tracking-tight uppercase sm:text-5xl ${dashed ? "opacity-90" : ""}`}
@@ -46,7 +72,13 @@ const STATE_TEXT: Record<Measure["state"], string> = {
 };
 
 /** The five measures the grade is built from: what's in, what isn't, and how much of the grade that covers. */
-function Scorecard({ read, lockLabel }: { read: EarlyRead; lockLabel: string | null }) {
+function Scorecard({
+  read,
+  lockLabel,
+}: {
+  read: EarlyRead;
+  lockLabel: string | null;
+}) {
   const pct = Math.round(read.coverage * 100);
   const count = read.measures.filter((m) => m.state === "in").length;
   const enough = read.band != null;
@@ -57,18 +89,31 @@ function Scorecard({ read, lockLabel }: { read: EarlyRead; lockLabel: string | n
           {count} of 5 measures in · {pct}% of the grade
         </span>
         <span className={enough ? "text-[#5ee08a]" : "text-[var(--mixed)]"}>
-          {enough ? "Enough to call" : `Need ${MIN_COVERAGE * 100}% and a player count`}
+          {enough
+            ? read.missing.includes("sales numbers")
+              ? "Called from reviews, capped at Solid"
+              : "Enough to call"
+            : `Need ${MIN_COVERAGE * 100}% and a player count or sales`}
         </span>
       </div>
-      <span className="mt-1 block h-1 overflow-hidden rounded-full bg-white/10" aria-hidden>
-        <span className="block h-full rounded-full bg-[#5ee08a]" style={{ width: `${pct}%` }} />
+      <span
+        className="mt-1 block h-1 overflow-hidden rounded-full bg-white/10"
+        aria-hidden
+      >
+        <span
+          className="block h-full rounded-full bg-[#5ee08a]"
+          style={{ width: `${pct}%` }}
+        />
       </span>
       <ul className="mt-3 flex flex-col gap-2.5">
         {read.measures.map((m) => (
           <li key={m.key} className="text-xs">
             <div className="flex items-baseline justify-between gap-2">
               <span className="font-semibold text-white/85">
-                {m.label} <span className="font-normal text-white/40">{Math.round(m.weight * 100)}%</span>
+                {m.label}{" "}
+                <span className="font-normal text-white/40">
+                  {Math.round(m.weight * 100)}%
+                </span>
               </span>
               {m.state === "in" && m.value != null ? (
                 <span className="tabular-nums text-white">
@@ -81,34 +126,59 @@ function Scorecard({ read, lockLabel }: { read: EarlyRead; lockLabel: string | n
             </div>
             {m.state === "in" && m.value != null ? (
               <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-white/10">
-                <span className="block h-full rounded-full bg-white/80" style={{ width: `${Math.max(2, Math.min(100, m.value))}%` }} />
+                <span
+                  className="block h-full rounded-full bg-white/80"
+                  style={{ width: `${Math.max(2, Math.min(100, m.value))}%` }}
+                />
               </span>
             ) : null}
-            <span className="mt-0.5 block text-[11px] text-white/50">{m.note}</span>
+            <span className="mt-0.5 block text-[11px] text-white/50">
+              {m.note}
+            </span>
           </li>
         ))}
       </ul>
       <p className="mt-3 rounded-md bg-white/[0.05] px-3 py-2 text-xs text-white/80">
-        <span className="font-semibold text-white">Final grade: {lockLabel ?? "90 days after launch"}.</span> Every measure
-        we can find counts then, so this can still move.
+        <span className="font-semibold text-white">
+          Final grade: {lockLabel ?? "90 days after launch"}.
+        </span>{" "}
+        Every measure we can find counts then, so this can still move.
       </p>
     </div>
   );
 }
 
 function Label({ children }: { children: React.ReactNode }) {
-  return <p className="font-mono text-[10px] tracking-[0.18em] text-white/55 uppercase">{children}</p>;
+  return (
+    <p className="font-mono text-[10px] tracking-[0.18em] text-white/55 uppercase">
+      {children}
+    </p>
+  );
 }
 
-function Bar({ label, value, note }: { label: string; value: number; note: string }) {
+function Bar({
+  label,
+  value,
+  note,
+}: {
+  label: string;
+  value: number;
+  note: string;
+}) {
   return (
     <li className="text-xs">
       <div className="flex items-baseline justify-between gap-2">
         <span className="font-semibold text-white/85">{label}</span>
-        <span className="tabular-nums text-white">{Math.round(value)}<span className="text-white/45">/100</span></span>
+        <span className="tabular-nums text-white">
+          {Math.round(value)}
+          <span className="text-white/45">/100</span>
+        </span>
       </div>
       <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-white/10">
-        <span className="block h-full rounded-full bg-white/80" style={{ width: `${Math.max(2, Math.min(100, value))}%` }} />
+        <span
+          className="block h-full rounded-full bg-white/80"
+          style={{ width: `${Math.max(2, Math.min(100, value))}%` }}
+        />
       </span>
       <span className="mt-0.5 block text-[11px] text-white/50">{note}</span>
     </li>
@@ -122,38 +192,59 @@ function Bar({ label, value, note }: { label: string; value: number; note: strin
 export function CallStory(props: CallStoryProps) {
   const { stage, call, current, read, outcome } = props;
   if (stage === "cancelled") return null;
-  const tracking = stage === "landing" && call && read ? shiftLabel(call.band, read.band) : null;
-  const verdict = stage === "final" && call ? shiftLabel(call.band, outcome) : null;
-  const playerValue = props.steam?.pct ?? (props.players && props.players.count >= 10 ? props.players.value : null);
+  const tracking =
+    stage === "landing" && call && read
+      ? shiftLabel(call.band, read.band)
+      : null;
+  const verdict =
+    stage === "final" && call ? shiftLabel(call.band, outcome) : null;
+  const playerValue =
+    props.steam?.pct ??
+    (props.players && props.players.count >= 10 ? props.players.value : null);
   const split = splitNote(props.critic?.value ?? null, playerValue);
 
   return (
-    <section aria-labelledby="call-story" className="rounded-md bg-card ring-1 ring-white/10">
-      <h2 id="call-story" className="sr-only">Our call and how it landed</h2>
+    <section
+      aria-labelledby="call-story"
+      className="rounded-md bg-card ring-1 ring-white/10"
+    >
+      <h2 id="call-story" className="sr-only">
+        Our call and how it landed
+      </h2>
       <div className="grid divide-white/10 md:grid-cols-3 md:divide-x max-md:divide-y">
         {/* 1. Our Call */}
         <div className="p-5">
           <Label>{call ? "Our Call" : "Our Current Read"}</Label>
           <BandWord band={call?.band ?? current?.band ?? null} />
           <p className="mt-1 text-sm text-white/70">
-            {BAND_MEANING[(call?.band ?? current?.band) as Band] ?? "Not scored yet"}
+            {BAND_MEANING[(call?.band ?? current?.band) as Band] ??
+              "Not scored yet"}
           </p>
           {call ? (
             <p className="mt-3 text-xs leading-5 text-white/55">
               Made {call.dateLabel}
-              {call.daysBefore != null && call.daysBefore > 0 ? `, ${call.daysBefore} days before launch` : ""}. Flop Risk{" "}
-              {call.flopRisk ?? "—"}/100, where lower is safer. This is the call we&apos;re graded on.
+              {call.daysBefore != null && call.daysBefore > 0
+                ? `, ${call.daysBefore} days before launch`
+                : ""}
+              . Flop Risk {call.flopRisk ?? "—"}/100, where lower is safer. This
+              is the call we&apos;re graded on.
             </p>
           ) : current ? (
             <p className="mt-3 text-xs leading-5 text-white/55">
-              Flop Risk {current.flopRisk ?? "—"}/100, where lower is safer. It moves with the news until we lock in our call
-              {props.callDateLabel ? ` on ${props.callDateLabel}` : ""}, {CALL_LEAD_DAYS} days before launch.
+              Flop Risk {current.flopRisk ?? "—"}/100, where lower is safer. It
+              moves with the news until we lock in our call
+              {props.callDateLabel ? ` on ${props.callDateLabel}` : ""},{" "}
+              {CALL_LEAD_DAYS} days before launch.
             </p>
           ) : null}
-          {call && current && current.band !== call.band && stage === "upcoming" ? (
+          {call &&
+          current &&
+          current.band !== call.band &&
+          stage === "upcoming" ? (
             <p className="mt-2 text-xs text-white/70">
-              News since then has moved our read to <span style={{ color: COLOR[current.band] }}>{current.band}</span>. We
-              stay graded on the call.
+              News since then has moved our read to{" "}
+              <span style={{ color: COLOR[current.band] }}>{current.band}</span>
+              . We stay graded on the call.
             </p>
           ) : null}
         </div>
@@ -171,7 +262,8 @@ export function CallStory(props: CallStoryProps) {
                 {props.successScore != null
                   ? `${FINAL_SCORE_LABEL} ${finalFlopScore(props.successScore)}/100, lower is better, same as Flop Risk. `
                   : ""}
-                {verdict ?? (call ? "" : "We had no call on file before launch.")}
+                {verdict ??
+                  (call ? "" : "We had no call on file before launch.")}
               </p>
             </>
           ) : stage === "landing" ? (
@@ -192,15 +284,22 @@ export function CallStory(props: CallStoryProps) {
             <>
               <Label>The Result</Label>
               <div className="mt-1 text-2xl font-extrabold text-white/85">
-                {props.releaseLabel ? `Out ${props.releaseLabel}` : "No date yet"}
+                {props.releaseLabel
+                  ? `Out ${props.releaseLabel}`
+                  : "No date yet"}
               </div>
               <p className="mt-1 text-sm text-white/70">
-                We grade every game {props.lockLabel ? `90 days after launch, on ${props.lockLabel}` : "90 days after launch"}, from
-                reviews, players, sales and what happens to the studio.
+                We grade every game{" "}
+                {props.lockLabel
+                  ? `90 days after launch, on ${props.lockLabel}`
+                  : "90 days after launch"}
+                , from reviews, players, sales and what happens to the studio.
               </p>
             </>
           )}
-          {stage === "landing" && read ? <Scorecard read={read} lockLabel={props.lockLabel} /> : null}
+          {stage === "landing" && read ? (
+            <Scorecard read={read} lockLabel={props.lockLabel} />
+          ) : null}
           {stage === "final" && (props.critic || playerValue != null) ? (
             <ul className="mt-4 flex flex-col gap-2.5">
               {props.critic ? (
@@ -211,17 +310,33 @@ export function CallStory(props: CallStoryProps) {
                 />
               ) : null}
               {props.steam ? (
-                <Bar label="Players" value={props.steam.pct} note="Steam reviews, % positive" />
+                <Bar
+                  label="Players"
+                  value={props.steam.pct}
+                  note="Steam reviews, % positive"
+                />
               ) : props.players && props.players.count >= 10 ? (
-                <Bar label="Players" value={props.players.value} note={`IGDB player ratings, ${props.players.count} ratings`} />
+                <Bar
+                  label="Players"
+                  value={props.players.value}
+                  note={`IGDB player ratings, ${props.players.count} ratings`}
+                />
               ) : null}
             </ul>
           ) : null}
-          {split && stage !== "upcoming" ? <p className="mt-2 text-xs font-semibold text-[var(--mixed)]">{split}</p> : null}
+          {split && stage !== "upcoming" ? (
+            <p className="mt-2 text-xs font-semibold text-[var(--mixed)]">
+              {split}
+            </p>
+          ) : null}
           {stage === "landing" ? (
             <p className="mt-3 text-xs leading-5 text-white/50">
-              {read?.band ? `Early read from ${read.basis}.` : "No early read yet: reviews alone don't make a call."}
-              {read ? "" : ` The final grade on ${props.lockLabel ?? "lock day"} counts reviews, players, sales and what happens to the studio.`}
+              {read?.band
+                ? `Early read from ${read.basis}.`
+                : "No early read yet: reviews alone don't make a call."}
+              {read
+                ? ""
+                : ` The final grade on ${props.lockLabel ?? "lock day"} counts reviews, players, sales and what happens to the studio.`}
             </p>
           ) : null}
         </div>
@@ -254,13 +369,19 @@ export function HeroSummary({
   /** The final grade's date, shown while a game is still landing. */
   lockLabel?: string | null;
 }) {
-  const resultLabel = stage === "final" ? "Final" : stage === "landing" ? "So Far" : null;
+  const resultLabel =
+    stage === "final" ? "Final" : stage === "landing" ? "So Far" : null;
   return (
     <div className="mt-6">
       <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
         <div>
-          <p className="font-mono text-[10px] tracking-[0.18em] text-white/70 uppercase">{callLabel}</p>
-          <div className="text-5xl font-extrabold tracking-tight uppercase sm:text-6xl" style={{ color: COLOR[callBand ?? ""] ?? "white" }}>
+          <p className="font-mono text-[10px] tracking-[0.18em] text-white/70 uppercase">
+            {callLabel}
+          </p>
+          <div
+            className="text-5xl font-extrabold tracking-tight uppercase sm:text-6xl"
+            style={{ color: COLOR[callBand ?? ""] ?? "white" }}
+          >
             {callBand ?? "—"}
           </div>
         </div>
@@ -271,12 +392,16 @@ export function HeroSummary({
             </span>
             <div>
               <p className="flex items-center gap-1 font-mono text-[10px] tracking-[0.18em] text-white/70 uppercase">
-                {stage === "final" ? <Lock className="size-3" aria-hidden /> : null}
+                {stage === "final" ? (
+                  <Lock className="size-3" aria-hidden />
+                ) : null}
                 {resultLabel}
               </p>
               <div
                 className="text-5xl font-extrabold tracking-tight uppercase sm:text-6xl"
-                style={{ color: COLOR[resultBand ?? ""] ?? "rgba(255,255,255,0.5)" }}
+                style={{
+                  color: COLOR[resultBand ?? ""] ?? "rgba(255,255,255,0.5)",
+                }}
               >
                 {resultBand ?? "—"}
               </div>
@@ -285,12 +410,16 @@ export function HeroSummary({
         ) : null}
       </div>
       <p className="mt-2 text-sm text-white/80">
-        {flopRisk != null ? `Flop Risk ${flopRisk}/100 (lower is safer)` : "Not scored yet"}
+        {flopRisk != null
+          ? `Flop Risk ${flopRisk}/100 (lower is safer)`
+          : "Not scored yet"}
         {verdict ? ` · ${verdict}` : ""}
         {stage === "landing" && lockLabel ? (
           <>
             {" · "}
-            <span className="font-semibold text-white">Final grade {lockLabel}</span>
+            <span className="font-semibold text-white">
+              Final grade {lockLabel}
+            </span>
           </>
         ) : null}
       </p>
