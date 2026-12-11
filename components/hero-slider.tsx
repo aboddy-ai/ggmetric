@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { GameArt } from "@/components/game-art";
 import { ScoreRing } from "@/components/score-ring";
 import { StudioMark } from "@/components/studio-mark";
@@ -22,8 +22,7 @@ const SERVICE_BRAND = {
     pill: "bg-white text-black shadow-[0_0_24px_rgba(16,124,16,0.6)]",
     kicker: "text-[#9be89b]",
     cta: "bg-[#107c10] text-white shadow-[0_0_24px_rgba(16,124,16,0.5)] hover:bg-[#149214]",
-    glow:
-      "radial-gradient(ellipse at 82% 18%, rgba(16,124,16,0.55), transparent 58%), radial-gradient(ellipse at 6% 100%, rgba(16,124,16,0.38), transparent 55%), linear-gradient(to bottom, transparent 62%, rgba(0,0,0,0.6))",
+    glow: "radial-gradient(ellipse at 82% 18%, rgba(16,124,16,0.55), transparent 58%), radial-gradient(ellipse at 6% 100%, rgba(16,124,16,0.38), transparent 55%), linear-gradient(to bottom, transparent 62%, rgba(0,0,0,0.6))",
   },
   psplus: {
     logo: "https://cdn.simpleicons.org/playstation/ffffff",
@@ -34,10 +33,89 @@ const SERVICE_BRAND = {
     pill: "bg-[#0070d1] text-white shadow-[0_0_24px_rgba(0,112,209,0.6)]",
     kicker: "text-[#ffc72c]",
     cta: "bg-[#ffc72c] text-black shadow-[0_0_24px_rgba(255,199,44,0.45)] hover:bg-[#ffd45c]",
-    glow:
-      "radial-gradient(ellipse at 82% 18%, rgba(0,112,209,0.6), transparent 58%), radial-gradient(ellipse at 8% 100%, rgba(0,55,145,0.55), transparent 55%), radial-gradient(ellipse at 55% 0%, rgba(255,199,44,0.14), transparent 45%), linear-gradient(to bottom, transparent 62%, rgba(0,0,0,0.6))",
+    glow: "radial-gradient(ellipse at 82% 18%, rgba(0,112,209,0.6), transparent 58%), radial-gradient(ellipse at 8% 100%, rgba(0,55,145,0.55), transparent 55%), radial-gradient(ellipse at 55% 0%, rgba(255,199,44,0.14), transparent 45%), linear-gradient(to bottom, transparent 62%, rgba(0,0,0,0.6))",
+  },
+  // Store sale slides: each store's own colors; Xbox and Nintendo have no hosted mark we can use, so they get a text pill.
+  steam: {
+    logo: "https://cdn.simpleicons.org/steam/ffffff",
+    label: "Steam Sale",
+    pillLogo: "h-4 md:h-5",
+    marks: ["h-64 w-auto md:h-[30rem]", "h-28 w-auto", "h-44 w-auto"],
+    whiten: false,
+    pill: "bg-[#1b2838] text-white shadow-[0_0_24px_rgba(102,192,244,0.5)]",
+    kicker: "text-[#66c0f4]",
+    cta: "bg-[#66c0f4] text-black shadow-[0_0_24px_rgba(102,192,244,0.45)] hover:bg-[#8fd2f8]",
+    glow: "radial-gradient(ellipse at 82% 18%, rgba(42,71,94,0.75), transparent 58%), radial-gradient(ellipse at 6% 100%, rgba(102,192,244,0.3), transparent 55%), linear-gradient(to bottom, transparent 62%, rgba(0,0,0,0.6))",
+  },
+  playstation: {
+    logo: "https://cdn.simpleicons.org/playstation/ffffff",
+    label: "PlayStation Store",
+    pillLogo: "h-4 md:h-5",
+    marks: ["h-64 w-auto md:h-[30rem]", "h-28 w-auto", "h-44 w-auto"],
+    whiten: false,
+    pill: "bg-[#0070d1] text-white shadow-[0_0_24px_rgba(0,112,209,0.6)]",
+    kicker: "text-[#7fc0ff]",
+    cta: "bg-[#0070d1] text-white shadow-[0_0_24px_rgba(0,112,209,0.5)] hover:bg-[#1a86e6]",
+    glow: "radial-gradient(ellipse at 82% 18%, rgba(0,112,209,0.6), transparent 58%), radial-gradient(ellipse at 8% 100%, rgba(0,55,145,0.55), transparent 55%), linear-gradient(to bottom, transparent 62%, rgba(0,0,0,0.6))",
+  },
+  xbox: {
+    logo: null,
+    label: "Xbox Store",
+    pillLogo: "",
+    marks: ["", "", ""],
+    whiten: false,
+    pill: "bg-[#107c10] text-white shadow-[0_0_24px_rgba(16,124,16,0.6)]",
+    kicker: "text-[#9be89b]",
+    cta: "bg-[#107c10] text-white shadow-[0_0_24px_rgba(16,124,16,0.5)] hover:bg-[#149214]",
+    glow: "radial-gradient(ellipse at 82% 18%, rgba(16,124,16,0.55), transparent 58%), radial-gradient(ellipse at 6% 100%, rgba(16,124,16,0.38), transparent 55%), linear-gradient(to bottom, transparent 62%, rgba(0,0,0,0.6))",
+  },
+  nintendo: {
+    logo: null,
+    label: "Nintendo eShop",
+    pillLogo: "",
+    marks: ["", "", ""],
+    whiten: false,
+    pill: "bg-[#e60012] text-white shadow-[0_0_24px_rgba(230,0,18,0.55)]",
+    kicker: "text-[#ff8a8a]",
+    cta: "bg-[#e60012] text-white shadow-[0_0_24px_rgba(230,0,18,0.5)] hover:bg-[#ff1a2c]",
+    glow: "radial-gradient(ellipse at 82% 18%, rgba(230,0,18,0.5), transparent 58%), radial-gradient(ellipse at 6% 100%, rgba(140,0,10,0.45), transparent 55%), linear-gradient(to bottom, transparent 62%, rgba(0,0,0,0.6))",
   },
 } as const;
+
+type BrandKey = keyof typeof SERVICE_BRAND;
+const isBrand = (theme: string | undefined): theme is BrandKey =>
+  !!theme && theme in SERVICE_BRAND;
+
+/** Internal links route in-app; a store's sale page opens in a new tab. */
+function CtaLink({
+  href,
+  external,
+  className,
+  children,
+}: {
+  href: string;
+  external: boolean;
+  className: string;
+  children: ReactNode;
+}) {
+  if (external) {
+    return (
+      <a
+        href={href}
+        target="_blank"
+        rel="nofollow noopener"
+        className={className}
+      >
+        {children}
+      </a>
+    );
+  }
+  return (
+    <Link href={href} className={className}>
+      {children}
+    </Link>
+  );
+}
 
 const BAND_COLOR: Record<string, string> = {
   Hit: "var(--hit)",
@@ -47,7 +125,15 @@ const BAND_COLOR: Record<string, string> = {
 };
 
 /** One game in a multi-game slide: cover, rank, our score, and a short tag. */
-function LineupCard({ item, rank, gift = false }: { item: HeroLineupItem; rank: number | null; gift?: boolean }) {
+function LineupCard({
+  item,
+  rank,
+  gift = false,
+}: {
+  item: HeroLineupItem;
+  rank: number | null;
+  gift?: boolean;
+}) {
   const [broken, setBroken] = useState(false);
   const scored = item.flopRisk != null || item.band != null;
   const color = (item.band && BAND_COLOR[item.band]) || "rgba(255,255,255,0.7)";
@@ -63,13 +149,26 @@ function LineupCard({ item, rank, gift = false }: { item: HeroLineupItem; rank: 
             className="size-full object-cover transition group-hover:scale-[1.03]"
           />
         ) : (
-          <div className="grid size-full place-items-center p-2 text-center text-[11px] font-bold text-white/70">{item.title}</div>
+          <div className="grid size-full place-items-center p-2 text-center text-[11px] font-bold text-white/70">
+            {item.title}
+          </div>
         )}
         {gift ? (
           <>
-            <span aria-hidden className="absolute inset-y-0 right-5 w-1.5 bg-[#c8102e]/90" />
-            <span aria-hidden className="absolute inset-x-0 top-5 h-1.5 bg-[#c8102e]/90" />
-            <span aria-hidden className="absolute top-5 right-5 translate-x-1/2 -translate-y-1/2 text-lg drop-shadow md:text-2xl">🎀</span>
+            <span
+              aria-hidden
+              className="absolute inset-y-0 right-5 w-1.5 bg-[#c8102e]/90"
+            />
+            <span
+              aria-hidden
+              className="absolute inset-x-0 top-5 h-1.5 bg-[#c8102e]/90"
+            />
+            <span
+              aria-hidden
+              className="absolute top-5 right-5 translate-x-1/2 -translate-y-1/2 text-lg drop-shadow md:text-2xl"
+            >
+              🎀
+            </span>
           </>
         ) : null}
         {rank != null && scored ? (
@@ -81,14 +180,24 @@ function LineupCard({ item, rank, gift = false }: { item: HeroLineupItem; rank: 
           <span
             className="absolute right-1 bottom-1 rounded-sm bg-black/85 px-1.5 py-0.5 text-xs font-extrabold tabular-nums md:text-sm"
             style={{ color }}
-            title={item.flopRisk != null ? `Flop Risk ${item.flopRisk}${item.band ? ` (${item.band})` : ""}` : `Graded ${item.band}`}
+            title={
+              item.flopRisk != null
+                ? `Flop Risk ${item.flopRisk}${item.band ? ` (${item.band})` : ""}`
+                : `Graded ${item.band}`
+            }
           >
             {item.flopRisk != null ? item.flopRisk : item.band}
           </span>
         ) : null}
       </div>
-      <div className="mt-1 truncate text-[11px] font-semibold text-white md:text-xs">{item.title}</div>
-      {item.tag ? <div className="truncate text-[10px] text-white/60 md:text-[11px]">{item.tag}</div> : null}
+      <div className="mt-1 truncate text-[11px] font-semibold text-white md:text-xs">
+        {item.title}
+      </div>
+      {item.tag ? (
+        <div className="truncate text-[10px] text-white/60 md:text-[11px]">
+          {item.tag}
+        </div>
+      ) : null}
     </>
   );
   if (item.href) {
@@ -118,7 +227,13 @@ export type HeroSlideView = HeroSlide & {
   wash: string;
 };
 
-export function HeroSlider({ slides, startIndex }: { slides: HeroSlideView[]; startIndex: number }) {
+export function HeroSlider({
+  slides,
+  startIndex,
+}: {
+  slides: HeroSlideView[];
+  startIndex: number;
+}) {
   const [index, setIndex] = useState(startIndex);
   const [offset, setOffset] = useState(0);
   const [dragging, setDragging] = useState(false);
@@ -152,8 +267,16 @@ export function HeroSlider({ slides, startIndex }: { slides: HeroSlideView[]; st
         className="touch-pan-y overflow-hidden"
         onPointerDown={(event) => {
           if (event.button !== 0) return;
-          if (event.target instanceof Element && event.target.closest("a, button")) return;
-          drag.current = { id: event.pointerId, x: event.clientX, moved: false };
+          if (
+            event.target instanceof Element &&
+            event.target.closest("a, button")
+          )
+            return;
+          drag.current = {
+            id: event.pointerId,
+            x: event.clientX,
+            moved: false,
+          };
           setDragging(true);
           event.currentTarget.setPointerCapture(event.pointerId);
         }}
@@ -186,7 +309,9 @@ export function HeroSlider({ slides, startIndex }: { slides: HeroSlideView[]; st
       >
         <div
           className={`flex w-full ${dragging ? "" : "transition-transform duration-500 ease-out"}`}
-          style={{ transform: `translate3d(calc(${-position * 100}% + ${offset}px), 0, 0)` }}
+          style={{
+            transform: `translate3d(calc(${-position * 100}% + ${offset}px), 0, 0)`,
+          }}
         >
           {slides.map((slide, slideIndex) => (
             <div
@@ -217,18 +342,31 @@ export function HeroSlider({ slides, startIndex }: { slides: HeroSlideView[]; st
   );
 }
 
-function HeroFrame({ slide, active }: { slide: HeroSlideView; active: boolean }) {
+function HeroFrame({
+  slide,
+  active,
+}: {
+  slide: HeroSlideView;
+  active: boolean;
+}) {
   const long = slide.title.length > 48;
   const titleClass = `mt-1 max-w-3xl font-extrabold tracking-tight text-balance text-white drop-shadow-[0_2px_16px_rgba(0,0,0,0.85)] md:mt-2 ${
-    long ? "text-xl sm:text-3xl md:text-5xl" : "text-2xl sm:text-4xl md:text-6xl"
+    long
+      ? "text-xl sm:text-3xl md:text-5xl"
+      : "text-2xl sm:text-4xl md:text-6xl"
   }`;
   const shownMarks = slide.marks.slice(0, 3);
   const extraStudios = slide.marks.length - shownMarks.length;
-  const markClass = shownMarks.length > 1 ? "h-8 max-w-full" : "h-12 max-w-full";
+  const markClass =
+    shownMarks.length > 1 ? "h-8 max-w-full" : "h-12 max-w-full";
   const slideTitle = slide.href ? (
-    <Link href={slide.href} className="hover:text-white">
+    <CtaLink
+      href={slide.href}
+      external={slide.external === true}
+      className="hover:text-white"
+    >
       {slide.title}
-    </Link>
+    </CtaLink>
   ) : (
     slide.title
   );
@@ -236,14 +374,26 @@ function HeroFrame({ slide, active }: { slide: HeroSlideView; active: boolean })
   const christmas = slide.theme === "christmas";
   const celebration = slide.theme === "celebration";
   const epicTheme = slide.theme === "epic";
-  const brand = slide.theme === "gamepass" || slide.theme === "psplus" ? SERVICE_BRAND[slide.theme] : null;
-  const kickerClass = christmas || celebration ? "text-[#f5c451]" : epicTheme ? "text-white/80" : brand ? brand.kicker : "text-[#5ee08a]";
+  const brand = isBrand(slide.theme) ? SERVICE_BRAND[slide.theme] : null;
+  const kickerClass =
+    christmas || celebration
+      ? "text-[#f5c451]"
+      : epicTheme
+        ? "text-white/80"
+        : brand
+          ? brand.kicker
+          : "text-[#5ee08a]";
   const secondary = slide.secondary ? (
     <div className="border-l border-white/25 pl-4 md:pl-6">
-      <div className="text-3xl font-extrabold tabular-nums sm:text-4xl md:text-5xl" style={{ color: slide.secondaryColor ?? "white" }}>
+      <div
+        className="text-3xl font-extrabold tabular-nums sm:text-4xl md:text-5xl"
+        style={{ color: slide.secondaryColor ?? "white" }}
+      >
         {slide.secondary}
       </div>
-      <div className="text-[10px] font-semibold tracking-[0.16em] text-white/70 uppercase md:text-[11px]">{slide.secondaryLabel}</div>
+      <div className="text-[10px] font-semibold tracking-[0.16em] text-white/70 uppercase md:text-[11px]">
+        {slide.secondaryLabel}
+      </div>
     </div>
   ) : null;
 
@@ -257,24 +407,42 @@ function HeroFrame({ slide, active }: { slide: HeroSlideView; active: boolean })
           style={{ backgroundImage: `url("${slide.cover}")` }}
         />
       ) : null}
-      <div className="pointer-events-none absolute inset-0" style={{ background: slide.wash }} />
+      <div
+        className="pointer-events-none absolute inset-0"
+        style={{ background: slide.wash }}
+      />
       {christmas ? (
         <>
           <div
             aria-hidden
             className="pointer-events-none absolute inset-0"
-            style={{ background: "radial-gradient(ellipse at 20% 0%, rgba(200,16,46,0.55), transparent 60%), radial-gradient(ellipse at 90% 100%, rgba(16,124,16,0.5), transparent 55%), rgba(10,4,6,0.35)" }}
+            style={{
+              background:
+                "radial-gradient(ellipse at 20% 0%, rgba(200,16,46,0.55), transparent 60%), radial-gradient(ellipse at 90% 100%, rgba(16,124,16,0.5), transparent 55%), rgba(10,4,6,0.35)",
+            }}
           />
-          <div aria-hidden className="hero-snow pointer-events-none absolute inset-0 opacity-70" />
-          <div aria-hidden className="hero-candy pointer-events-none absolute inset-x-0 top-0 h-2" />
-          <div aria-hidden className="hero-candy pointer-events-none absolute inset-x-0 bottom-0 h-2" />
+          <div
+            aria-hidden
+            className="hero-snow pointer-events-none absolute inset-0 opacity-70"
+          />
+          <div
+            aria-hidden
+            className="hero-candy pointer-events-none absolute inset-x-0 top-0 h-2"
+          />
+          <div
+            aria-hidden
+            className="hero-candy pointer-events-none absolute inset-x-0 bottom-0 h-2"
+          />
         </>
       ) : null}
       {epicTheme ? (
         <div
           aria-hidden
           className="pointer-events-none absolute inset-0"
-          style={{ background: "radial-gradient(ellipse at 78% 18%, rgba(255,255,255,0.12), transparent 50%), linear-gradient(to bottom, transparent 65%, rgba(0,0,0,0.55))" }}
+          style={{
+            background:
+              "radial-gradient(ellipse at 78% 18%, rgba(255,255,255,0.12), transparent 50%), linear-gradient(to bottom, transparent 65%, rgba(0,0,0,0.55))",
+          }}
         />
       ) : null}
       {epicTheme ? (
@@ -289,14 +457,39 @@ function HeroFrame({ slide, active }: { slide: HeroSlideView; active: boolean })
       ) : null}
       {brand ? (
         <>
-          <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: brand.glow }} />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0"
+            style={{ background: brand.glow }}
+          />
           {/* The service's logo, scattered at different sizes and angles behind everything. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img aria-hidden src={brand.logo} alt="" className={`pointer-events-none absolute -right-16 -bottom-20 max-w-none rotate-[-8deg] opacity-[0.08] ${brand.whiten ? "brightness-0 invert" : ""} ${brand.marks[0]}`} />
+          {brand.logo ? (
+            <img
+              aria-hidden
+              src={brand.logo}
+              alt=""
+              className={`pointer-events-none absolute -right-16 -bottom-20 max-w-none rotate-[-8deg] opacity-[0.08] ${brand.whiten ? "brightness-0 invert" : ""} ${brand.marks[0]}`}
+            />
+          ) : null}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img aria-hidden src={brand.logo} alt="" className={`pointer-events-none absolute top-10 left-[44%] hidden max-w-none rotate-[14deg] opacity-[0.06] md:block ${brand.whiten ? "brightness-0 invert" : ""} ${brand.marks[1]}`} />
+          {brand.logo ? (
+            <img
+              aria-hidden
+              src={brand.logo}
+              alt=""
+              className={`pointer-events-none absolute top-10 left-[44%] hidden max-w-none rotate-[14deg] opacity-[0.06] md:block ${brand.whiten ? "brightness-0 invert" : ""} ${brand.marks[1]}`}
+            />
+          ) : null}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img aria-hidden src={brand.logo} alt="" className={`pointer-events-none absolute -bottom-6 left-[-2rem] hidden max-w-none rotate-[-18deg] opacity-[0.05] md:block ${brand.whiten ? "brightness-0 invert" : ""} ${brand.marks[2]}`} />
+          {brand.logo ? (
+            <img
+              aria-hidden
+              src={brand.logo}
+              alt=""
+              className={`pointer-events-none absolute -bottom-6 left-[-2rem] hidden max-w-none rotate-[-18deg] opacity-[0.05] md:block ${brand.whiten ? "brightness-0 invert" : ""} ${brand.marks[2]}`}
+            />
+          ) : null}
         </>
       ) : null}
       {celebration ? (
@@ -304,9 +497,15 @@ function HeroFrame({ slide, active }: { slide: HeroSlideView; active: boolean })
           <div
             aria-hidden
             className="pointer-events-none absolute inset-0"
-            style={{ background: "radial-gradient(ellipse at 50% -10%, rgba(245,196,81,0.35), transparent 60%)" }}
+            style={{
+              background:
+                "radial-gradient(ellipse at 50% -10%, rgba(245,196,81,0.35), transparent 60%)",
+            }}
           />
-          <div aria-hidden className="hero-confetti pointer-events-none absolute inset-0 opacity-80" />
+          <div
+            aria-hidden
+            className="hero-confetti pointer-events-none absolute inset-0 opacity-80"
+          />
         </>
       ) : null}
       <div
@@ -331,14 +530,27 @@ function HeroFrame({ slide, active }: { slide: HeroSlideView; active: boolean })
         ) : slide.lineup.length ? (
           <div className="grid w-full grid-cols-4 gap-2 [grid-area:art] md:w-[21.15rem] md:grid-cols-2 md:gap-x-4 md:gap-y-3 md:justify-self-center">
             {slide.lineup.map((item, itemIndex) => (
-              <LineupCard key={`${item.slug ?? item.title}-${itemIndex}`} item={item} rank={slide.type === "service-month" ? itemIndex + 1 : null} gift={christmas} />
+              <LineupCard
+                key={`${item.slug ?? item.title}-${itemIndex}`}
+                item={item}
+                rank={slide.type === "service-month" ? itemIndex + 1 : null}
+                gift={christmas}
+              />
             ))}
           </div>
         ) : (
           <div className="flex w-full max-w-72 flex-col justify-center gap-2 [grid-area:art] md:w-72 md:justify-self-center">
             {shownMarks.map((mark) => (
-              <Link key={mark.slug} href={`/studios/${mark.slug}`} className="block w-full min-w-0">
-                <StudioMark slug={mark.slug} name={mark.name} className={markClass} />
+              <Link
+                key={mark.slug}
+                href={`/studios/${mark.slug}`}
+                className="block w-full min-w-0"
+              >
+                <StudioMark
+                  slug={mark.slug}
+                  name={mark.name}
+                  className={markClass}
+                />
               </Link>
             ))}
           </div>
@@ -353,15 +565,27 @@ function HeroFrame({ slide, active }: { slide: HeroSlideView; active: boolean })
           {epicTheme ? (
             <p className="mb-3 inline-flex items-center gap-2.5 rounded-full bg-white py-1.5 pr-3.5 pl-2 text-[10px] font-extrabold tracking-[0.18em] text-black uppercase shadow-[0_0_24px_rgba(255,255,255,0.25)] md:text-[11px]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={EPIC_LOGO_DARK} alt="Epic Games" className="h-5 w-auto md:h-6" />
+              <img
+                src={EPIC_LOGO_DARK}
+                alt="Epic Games"
+                className="h-5 w-auto md:h-6"
+              />
               <span className="h-4 w-px bg-black/20" aria-hidden />
-              Free to keep
+              {slide.type === "store-sale" ? "Store sale" : "Free to keep"}
             </p>
           ) : null}
           {brand ? (
-            <p className={`mb-3 inline-flex items-center gap-2 rounded-full py-1.5 pr-3.5 pl-2.5 text-[10px] font-extrabold tracking-[0.18em] uppercase md:text-[11px] ${brand.pill}`}>
+            <p
+              className={`mb-3 inline-flex items-center gap-2 rounded-full py-1.5 pr-3.5 pl-2.5 text-[10px] font-extrabold tracking-[0.18em] uppercase md:text-[11px] ${brand.pill}`}
+            >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={brand.logo} alt={brand.label ? "" : "Xbox Game Pass"} className={`w-auto ${brand.pillLogo}`} />
+              {brand.logo ? (
+                <img
+                  src={brand.logo}
+                  alt={brand.label ? "" : "Xbox Game Pass"}
+                  className={`w-auto ${brand.pillLogo}`}
+                />
+              ) : null}
               {brand.label}
             </p>
           ) : null}
@@ -370,16 +594,28 @@ function HeroFrame({ slide, active }: { slide: HeroSlideView; active: boolean })
               <span aria-hidden>🎉</span> Final score day
             </p>
           ) : null}
-          <p className={`text-[10px] font-semibold tracking-[0.18em] uppercase md:text-[11px] ${kickerClass}`}>{slide.kicker}</p>
+          <p
+            className={`text-[10px] font-semibold tracking-[0.18em] uppercase md:text-[11px] ${kickerClass}`}
+          >
+            {slide.kicker}
+          </p>
           {slide.studioSlug && (slide.marks.length === 0 || hasArt) ? (
             <Link
               href={`/studios/${slide.studioSlug}`}
               className="mt-2 inline-flex max-w-full items-center gap-2 text-xs text-white/80 hover:text-white md:mt-4 md:text-sm"
             >
-              <StudioMark slug={slide.studioSlug} name={slide.studioName} className="h-4 max-w-full md:h-5" />
+              <StudioMark
+                slug={slide.studioSlug}
+                name={slide.studioName}
+                className="h-4 max-w-full md:h-5"
+              />
             </Link>
           ) : null}
-          {active ? <h1 className={titleClass}>{slideTitle}</h1> : <p className={titleClass}>{slideTitle}</p>}
+          {active ? (
+            <h1 className={titleClass}>{slideTitle}</h1>
+          ) : (
+            <p className={titleClass}>{slideTitle}</p>
+          )}
           {christmas ? (
             <p className="mt-3 inline-block -rotate-2 rounded-sm border border-dashed border-[#f5c451]/70 bg-[#fdf6e3] px-3 py-1.5 font-mono text-xs text-[#7a1020] shadow-lg">
               To: your gamer · From: you (we won&apos;t tell)
@@ -391,7 +627,10 @@ function HeroFrame({ slide, active }: { slide: HeroSlideView; active: boolean })
               {extraStudios > 0 ? (
                 <>
                   {", "}
-                  <Link href="/#studios" className="font-semibold text-[#5ee08a] hover:underline">
+                  <Link
+                    href="/#studios"
+                    className="font-semibold text-[#5ee08a] hover:underline"
+                  >
                     and {extraStudios} more
                   </Link>
                 </>
@@ -401,7 +640,10 @@ function HeroFrame({ slide, active }: { slide: HeroSlideView; active: boolean })
           {slide.platforms.length || slide.releaseWindow ? (
             <div className="mt-2 flex flex-wrap gap-1.5 md:mt-3 md:gap-2">
               {slide.platforms.slice(0, 4).map((platform) => (
-                <span key={platform} className="rounded-sm bg-white/10 px-1.5 py-0.5 text-[11px] text-white/80 md:px-2 md:py-1 md:text-xs">
+                <span
+                  key={platform}
+                  className="rounded-sm bg-white/10 px-1.5 py-0.5 text-[11px] text-white/80 md:px-2 md:py-1 md:text-xs"
+                >
                   {platform}
                 </span>
               ))}
@@ -415,31 +657,50 @@ function HeroFrame({ slide, active }: { slide: HeroSlideView; active: boolean })
         </div>
 
         <div className="[grid-area:stats] md:mt-6">
-          {slide.statLabel === "Flop Risk" || slide.statLabel === "Final Flop Score" ? (
+          {slide.statLabel === "Flop Risk" ||
+          slide.statLabel === "Final Flop Score" ? (
             <div className="flex flex-wrap items-center gap-4 md:items-end md:gap-6">
               <div className="shrink-0 [&>div]:size-28 md:[&>div]:size-36">
                 <ScoreRing
-                  value={Number.isFinite(Number(slide.stat)) ? Number(slide.stat) : null}
-                  caption={slide.statLabel === "Flop Risk" ? "FLOP RISK" : "FINAL SCORE"}
+                  value={
+                    Number.isFinite(Number(slide.stat))
+                      ? Number(slide.stat)
+                      : null
+                  }
+                  caption={
+                    slide.statLabel === "Flop Risk"
+                      ? "FLOP RISK"
+                      : "FINAL SCORE"
+                  }
                   band={slide.statBand}
                 />
               </div>
               {secondary}
-              <p className="min-w-0 flex-1 basis-40 text-sm text-white/85 md:hidden">{slide.line}</p>
+              <p className="min-w-0 flex-1 basis-40 text-sm text-white/85 md:hidden">
+                {slide.line}
+              </p>
             </div>
           ) : slide.stat ? (
             <div className="flex flex-wrap items-end gap-4 md:gap-6">
               <div>
                 <div
                   className="text-5xl font-extrabold tabular-nums text-white sm:text-6xl md:text-7xl"
-                  style={slide.secondaryColor && !slide.secondary ? { color: slide.secondaryColor } : undefined}
+                  style={
+                    slide.secondaryColor && !slide.secondary
+                      ? { color: slide.secondaryColor }
+                      : undefined
+                  }
                 >
                   {slide.stat}
                 </div>
-                <div className="text-[10px] font-semibold tracking-[0.16em] text-white/70 uppercase md:text-[11px]">{slide.statLabel}</div>
+                <div className="text-[10px] font-semibold tracking-[0.16em] text-white/70 uppercase md:text-[11px]">
+                  {slide.statLabel}
+                </div>
               </div>
               {secondary}
-              <p className="min-w-0 flex-1 basis-40 text-sm text-white/85 md:hidden">{slide.line}</p>
+              <p className="min-w-0 flex-1 basis-40 text-sm text-white/85 md:hidden">
+                {slide.line}
+              </p>
             </div>
           ) : null}
         </div>
@@ -447,7 +708,11 @@ function HeroFrame({ slide, active }: { slide: HeroSlideView; active: boolean })
         {/* On phones the line sits beside the score (above); it gets its own row only when there's no score. */}
         <p
           className={`max-w-xl text-sm text-white/85 [grid-area:line] md:mt-4 md:block md:text-base ${
-            slide.statLabel === "Flop Risk" || slide.statLabel === "Final Flop Score" || slide.stat ? "hidden" : ""
+            slide.statLabel === "Flop Risk" ||
+            slide.statLabel === "Final Flop Score" ||
+            slide.stat
+              ? "hidden"
+              : ""
           }`}
         >
           {slide.line}
@@ -455,25 +720,34 @@ function HeroFrame({ slide, active }: { slide: HeroSlideView; active: boolean })
 
         {slide.href && slide.cta ? (
           <div className="[grid-area:cta] md:mt-6">
-            <Link
+            <CtaLink
               href={slide.href}
+              external={slide.external === true}
               className={`group inline-flex w-full items-center justify-center gap-2 rounded-sm px-5 py-2.5 text-sm font-extrabold transition sm:w-auto ${
                 christmas
                   ? "bg-[#c8102e] text-white shadow-[0_0_24px_rgba(200,16,46,0.5)] hover:bg-[#e01a3a]"
                   : epicTheme
                     ? "bg-white text-black shadow-[0_0_24px_rgba(255,255,255,0.25)] hover:bg-white/85"
                     : brand
-                    ? brand.cta
-                    : celebration
-                    ? "bg-[#f5c451] text-black shadow-[0_0_24px_rgba(245,196,81,0.45)] hover:bg-[#ffd36b]"
-                    : "bg-[#5ee08a] text-black shadow-[0_0_24px_rgba(94,224,138,0.35)] hover:bg-[#7cf0a3] hover:shadow-[0_0_32px_rgba(94,224,138,0.55)]"
+                      ? brand.cta
+                      : celebration
+                        ? "bg-[#f5c451] text-black shadow-[0_0_24px_rgba(245,196,81,0.45)] hover:bg-[#ffd36b]"
+                        : "bg-[#5ee08a] text-black shadow-[0_0_24px_rgba(94,224,138,0.35)] hover:bg-[#7cf0a3] hover:shadow-[0_0_32px_rgba(94,224,138,0.55)]"
               }`}
             >
               {slide.cta}
-              <span aria-hidden className="transition-transform group-hover:translate-x-1">
-                &rarr;
+              <span
+                aria-hidden
+                className="transition-transform group-hover:translate-x-1"
+              >
+                {slide.external ? <>&#8599;</> : <>&rarr;</>}
               </span>
-            </Link>
+            </CtaLink>
+            {slide.ctaNote ? (
+              <p className="mt-2 text-center text-xs text-white/70 sm:text-left">
+                {slide.ctaNote}
+              </p>
+            ) : null}
           </div>
         ) : null}
       </div>
