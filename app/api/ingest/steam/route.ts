@@ -26,6 +26,8 @@ import {
   scanResearchQueue,
 } from "@/ingest/deep-research";
 import { ARTICLES } from "@/content/articles";
+import { APPROVED_FACT_REVIEWS } from "@/content/fact-reviews";
+import { syncArticleFacts } from "@/ingest/article-facts";
 import { measureBacklog } from "@/ingest/cadence";
 import { HOURLY_BACKLOG } from "@/ingest/caps";
 import { runLocks } from "@/ingest/lifecycle";
@@ -201,9 +203,19 @@ export async function POST(request: Request) {
           error:
             error instanceof Error ? error.message : "backlog batch failed",
         }));
+        // Articles to data: each article's facts become (or link to) highlights, with the article's sources.
+        const articleFacts = await syncArticleFacts(
+          client,
+          ARTICLES,
+          APPROVED_FACT_REVIEWS,
+        ).catch((error: unknown) => ({
+          error:
+            error instanceof Error ? error.message : "article facts failed",
+        }));
         return {
           ...saved,
           backfill,
+          articleFacts,
           breakouts,
           dossiers,
           platforms,
