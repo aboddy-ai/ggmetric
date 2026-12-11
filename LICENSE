@@ -1,21 +1,21 @@
-MIT License
+Copyright (c) 2026 Aaron Boddy. All rights reserved.
 
-Copyright (c) 2026 Aaron Boddy
+This repository is published so people can read it. It is not open source.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+You may view the source code and other files in this repository on GitHub, and GitHub's own
+features (such as viewing and forking within GitHub) work as GitHub's Terms of Service allow.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+You may NOT, without written permission from Aaron Boddy:
+  - copy, modify, merge or adapt any part of this repository, including its code, articles,
+    data, scoring methodology, designs, images and text;
+  - run, host, deploy or publish this software or any version or derivative of it;
+  - create a site, app, service or product based on it, commercial or not;
+  - distribute, sublicense or sell any part of it.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+"GGMetric", the GGMetric logo and ggmetric.com are Aaron Boddy's and may not be used to
+identify any other product or service.
+
+Copies of this repository made before December 11, 2026 were published under the MIT License,
+and that license continues to apply to those earlier copies only.
+
+For permission requests: https://ggmetric.com
