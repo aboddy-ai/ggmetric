@@ -81,7 +81,7 @@ export function gameFaq(input: {
   topRisks: string[];
   released: boolean;
   /** Out and inside the grading window: the early read and our call. */
-  landing?: { band: string | null; basis: string | null; callBand: string | null; lockLabel: string | null } | null;
+  landing?: { band: string | null; basis: string | null; callBand: string | null; lockLabel: string | null; missing?: string[] } | null;
   /** Fact and fun questions from lib/game-trivia, placed after the two headline questions. */
   trivia?: FaqItem[];
   releaseLabel: string | null;
@@ -123,7 +123,7 @@ export function gameFaq(input: {
       ? `Too early to say for sure. So far ${t} is landing as a ${l.band}, from ${l.basis ?? "reviews"}.` +
         (l.callBand ? ` We called it a ${l.callBand} before launch.` : "") +
         (l.lockLabel ? ` We grade it for good on ${l.lockLabel}, once sales and the studio's next moves are in.` : "")
-      : `Too early to say: reviews aren't in yet.${l.lockLabel ? ` We grade it on ${l.lockLabel}.` : ""}`;
+      : `Too early to say: we still need ${l.missing?.length ? joinList(l.missing) : "enough reviews"}.${l.lockLabel ? ` We grade it on ${l.lockLabel}.` : ""}`;
   }
   const releasedNow = input.released && !input.cancelled;
   return [
@@ -326,4 +326,9 @@ export function datasetStructuredData(input: {
 
 export function crumbGraph(origin: string, items: { name: string; path: string }[], extra?: Json): Json {
   return jsonGraph([breadcrumbList(origin, items), ...(extra ? [extra] : [])]);
+}
+
+/** "a", "a and b", "a, b and c". */
+function joinList(items: string[]): string {
+  return items.length <= 1 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 }
