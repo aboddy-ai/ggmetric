@@ -1,0 +1,121 @@
+/**
+ * Site search ranking: keyword match first, then context and popularity.
+ * Games and studios lead, unless the query reads like it's after news (then articles lead).
+ * Pure functions, so the ranking can be tested without a database.
+ */
+
+export type SearchKind = "game" | "studio" | "article";
+
+export type SearchDoc = {
+  kind: SearchKind;
+  slug: string;
+  title: string;
+  /** Other text that should match: studio name, dek, tags, aliases. */
+  extra: string;
+  /** 0-1: how well-known it is on the site (player peak, games tracked, recency). */
+  popularity: number;
+  href: string;
+  /** A short line under the title. */
+  meta: string;
+  image?: string | null;
+};
+
+export type SearchHit = SearchDoc & { score: number };
+
+const NEWS_WORDS = new Set([
+  "news",
+  "why",
+  "article",
+  "articles",
+  "report",
+  "closed",
+  "closes",
+  "closing",
+  "closure",
+  "shut",
+  "shutdown",
+  "layoff",
+  "layoffs",
+  "laid",
+  "drama",
+  "breakout",
+  "fired",
+  "lawsuit",
+  "acquired",
+  "acquisition",
+  "bankrupt",
+  "boycott",
+  "delay",
+  "delayed",
+  "announced",
+  "reveal",
+  "revealed",
+  "what",
+  "happened",
+  "explained",
+]);
+
+export function normalize(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+export function tokens(text: string): string[] {
+  return normalize(text).split(" ").filter(Boolean);
+}
+
+/** True when the words or shape of the query suggest the person wants an article, not a game page. */
+export function wantsNews(query: string): boolean {
+  const words = tokens(query);
+  if (words.some((word) => NEWS_WORDS.has(word))) return true;
+  // "2026" or "dec 2026" style dates read like a news lookup.
+  return words.some((word) => /^(19|20)\d\d$/.test(word)) && words.length > 1;
+}
+
+/** How well the text matches the query, 0-100. */
+export function matchScore(query: string, title: string, extra = ""): number {
+  const q = normalize(query);
+  if (!q) return 0;
+  const t = normalize(title);
+  const qWords = q.split(" ");
+  const tWords = t.split(" ");
+  if (t === q) return 100;
+  if (t.startsWith(q)) return 90;
+  if (tWords.some((word, i) => tWords.slice(i).join(" ").startsWith(q))) return 80;
+  const inTitle = qWords.filter((word) => tWords.some((tw) => tw.startsWith(word))).length;
+  if (inTitle === qWords.length) return 70;
+  const e = normalize(extra);
+  const eWords = e.split(" ");
+  const inExtra = qWords.filter((word) => tWords.some((tw) => tw.startsWith(word)) || eWords.some((ew) => ew.startsWith(word))).length;
+  if (inExtra === qWords.length) return inTitle > 0 ? 55 : 40;
+  // Some of the words match: partial credit, enough to show but not to lead.
+  const share = inExtra / qWords.length;
+  return share >= 0.5 ? Math.round(30 * share) : 0;
+}
+
+/** Rank documents for a query. Kind order (games and studios first) is a tiebreak boost, not a hard sort. */
+export function rankSearch(query: string, docs: SearchDoc[], limit = 50): SearchHit[] {
+  const news = wantsNews(query);
+  const boost: Record<SearchKind, number> = news
+    ? { article: 12, game: 0, studio: 0 }
+    : { game: 8, studio: 6, article: 0 };
+  return docs
+    .map((doc) => {
+      const match = matchScore(query, doc.title, doc.extra);
+      if (match === 0) return null;
+      return { ...doc, score: match + boost[doc.kind] + doc.popularity * 10 };
+    })
+    .filter((hit): hit is SearchHit => hit !== null)
+    .sort((a, b) => b.score - a.score || a.title.localeCompare(b.title))
+    .slice(0, limit);
+}
+
+/** For the dropdown: games and studios first (articles first when it reads like news), a few of each. */
+export function groupForDropdown(hits: SearchHit[], query: string, perKind = 4): SearchHit[] {
+  const order: SearchKind[] = wantsNews(query) ? ["article", "game", "studio"] : ["game", "studio", "article"];
+  return order.flatMap((kind) => hits.filter((hit) => hit.kind === kind).slice(0, perKind));
+}
