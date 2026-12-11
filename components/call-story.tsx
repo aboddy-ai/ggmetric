@@ -162,7 +162,7 @@ export function CallStory(props: CallStoryProps) {
           {stage === "landing" ? (
             <p className="mt-3 text-xs leading-5 text-white/50">
               {read?.band ? `Early read from ${read.basis}` : "No early read yet: reviews alone don't make a call"}
-              {props.steamPeak ? `; Steam peak ${props.steamPeak.toLocaleString("en-US")} players` : ""}. The final grade on{" "}
+              {props.steamPeak && !read?.basis.includes("Steam peak") ? `; Steam peak ${props.steamPeak.toLocaleString("en-US")} players` : ""}. The final grade on{" "}
               {props.lockLabel ?? "lock day"} adds sales and what happens to the studio, so it can still move.
             </p>
           ) : null}

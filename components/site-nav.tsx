@@ -183,7 +183,7 @@ export function SiteNav() {
       {open ? (
         <div
           role="menu"
-          className="absolute top-full right-0 z-40 mt-3 w-[min(92vw,44rem)] rounded-lg bg-[#141414] p-2 shadow-2xl ring-1 ring-white/10"
+          className="absolute top-full right-0 z-40 mt-3 max-h-[calc(100dvh-5rem)] w-[min(92vw,44rem)] overflow-y-auto overscroll-contain rounded-lg bg-[#141414] p-2 shadow-2xl ring-1 ring-white/10"
         >
           <ul className="grid grid-cols-2 gap-1 sm:grid-cols-3">
             {MENU.map((item) => {
