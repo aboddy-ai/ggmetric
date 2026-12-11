@@ -45,7 +45,7 @@ const article: Article = {
     },
     {
       type: "quote",
-      text: "I have reached the limits of how far I can continue to fund this journey",
+      text: "Reached the limits of how far I can continue to fund this journey",
       who: "Brendan Greene, June 2026",
       url: "https://pcgamer.com/games/survival-crafting/playerunknowns-survival-game-is-shutting-down-6-months-after-launch-i-have-reached-the-limits-of-how-far-i-can-continue-to-fund-this-journey",
     },
