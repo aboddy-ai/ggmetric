@@ -36,7 +36,7 @@ export function Expansions({
             item.release_date.slice(0, 10) <= today;
           const reviews = [
             item.critic != null
-              ? `Critics ${Math.round(item.critic)}/100${item.critic_outlet ? ` (${item.critic_outlet})` : ""}`
+              ? `Critics ${Math.round(item.critic)}/100${item.critic_outlet && !/case file/i.test(item.critic_outlet) ? ` (${item.critic_outlet})` : ""}`
               : null,
             item.steam_pct != null
               ? `Steam ${Math.round(item.steam_pct)}% positive${
