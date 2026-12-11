@@ -88,7 +88,26 @@ export type EarlyRead = {
   playersFrom: "Steam" | "IGDB" | null;
   /** What's still needed before we call it, in plain words. */
   missing: string[];
+  /** The five Success Score measures and where each stands. */
+  measures: Measure[];
+  /** Share of the final grade's weight the early read is built on (0-1). */
+  coverage: number;
 };
+
+export type MeasureState = "in" | "thin" | "later" | "missing";
+export type Measure = {
+  key: "critic_reception" | "owner_reviews" | "commercial_performance" | "player_retention" | "studio_aftermath";
+  label: string;
+  weight: number;
+  /** 0-100 when it counts toward the read. */
+  value: number | null;
+  /** Where it comes from, or why it isn't in. */
+  note: string;
+  state: MeasureState;
+};
+
+/** A call needs this much of the grade's weight measured, including one measure that isn't a review. */
+export const MIN_COVERAGE = 0.5;
 
 /**
  * How many people are actually playing, from the Steam peak, on the Success Score's 0-100 scale.
@@ -119,24 +138,79 @@ export function earlyRead(input: ReceptionInput): EarlyRead | null {
   let players: number | null = null;
   let playersFrom: EarlyRead["playersFrom"] = null;
   let playersOk = false;
+  let playersNote = "No player reviews yet";
   if (input.steam) {
     players = input.steam.pct;
     playersFrom = "Steam";
     playersOk = (input.steam.count ?? 0) >= MIN_STEAM_REVIEWS;
+    playersNote =
+      input.steam.count == null
+        ? "Steam reviews, % positive"
+        : `Steam, ${input.steam.count.toLocaleString("en-US")} reviews${playersOk ? "" : ` (need ${MIN_STEAM_REVIEWS})`}`;
   } else if (input.players && input.players.count >= MIN_PLAYER_RATINGS) {
     players = Math.round(input.players.value);
     playersFrom = "IGDB";
     playersOk = input.players.count >= MIN_GRADE_RATINGS;
+    playersNote = `IGDB, ${input.players.count} player ratings${playersOk ? "" : ` (need ${MIN_GRADE_RATINGS})`}`;
   }
   const peak = input.steamPeak ?? null;
+  if (!input.ended && critics == null && players == null && peak == null) return null;
+
+  const W = SUCCESS_WEIGHTS;
+  const measures: Measure[] = [
+    {
+      key: "critic_reception",
+      label: "Critics",
+      weight: W.critic_reception,
+      value: criticOk ? critics : null,
+      note: input.critic
+        ? `${input.critic.outlet ?? "Critic average"}${input.critic.count != null ? `, ${input.critic.count} reviews` : ""}${criticOk ? "" : ` (need ${MIN_CRITIC_REVIEWS})`}`
+        : "No critic score yet",
+      state: criticOk ? "in" : input.critic ? "thin" : "missing",
+    },
+    {
+      key: "owner_reviews",
+      label: "Player reviews",
+      weight: W.owner_reviews,
+      value: playersOk ? players : null,
+      note: playersNote,
+      state: playersOk ? "in" : players != null ? "thin" : "missing",
+    },
+    {
+      key: "commercial_performance",
+      label: "Sales",
+      weight: W.commercial_performance,
+      value: null,
+      note: "No sales figures yet; checked again at the final grade",
+      state: "later",
+    },
+    {
+      key: "player_retention",
+      label: "Players",
+      weight: W.player_retention,
+      value: peak != null ? engagementScore(peak) : null,
+      note: peak != null ? `Steam peak ${peak.toLocaleString("en-US")} at once` : "No player count yet (console players aren't public)",
+      state: peak != null ? "in" : "missing",
+    },
+    {
+      key: "studio_aftermath",
+      label: "Studio aftermath",
+      weight: W.studio_aftermath,
+      value: input.ended ? 0 : null,
+      note: input.ended ? input.ended.label : "What happens to the studio counts at the final grade",
+      state: input.ended ? "in" : "later",
+    },
+  ];
+  const coverage = Math.round(measures.filter((m) => m.state === "in").reduce((sum, m) => sum + m.weight, 0) * 100) / 100;
 
   if (input.ended) {
-    return { score: 10, band: "Flop", basis: input.ended.label, critics, players, playersFrom, missing: [] };
+    return { score: 10, band: "Flop", basis: input.ended.label, critics, players, playersFrom, missing: [], measures, coverage };
   }
-  if (critics == null && players == null && peak == null) return null;
 
   const missing: string[] = [];
-  if (!criticOk && !playersOk) {
+  const reviewsOk = criticOk || playersOk;
+  const reach = peak != null;
+  if (!reviewsOk) {
     if (input.steam && !playersOk) {
       missing.push(
         input.steam.count == null
@@ -147,24 +221,18 @@ export function earlyRead(input: ReceptionInput): EarlyRead | null {
       missing.push("enough reviews");
     }
   }
-  if (peak == null) missing.push("player numbers");
-  // Reviews from a real sample are the floor of any call.
-  if (!criticOk && !playersOk) {
-    return { score: null, band: null, basis: "not enough data yet", critics, players, playersFrom, missing };
+  if (!reach) missing.push("player numbers");
+  // A call needs half the grade's weight measured, and at least one measure that isn't a review.
+  if (!reviewsOk || !reach || coverage < MIN_COVERAGE) {
+    if (reviewsOk && reach && coverage < MIN_COVERAGE) missing.push(`more of the grade measured (${Math.round(coverage * 100)}% so far, need ${MIN_COVERAGE * 100}%)`);
+    return { score: null, band: null, basis: "not enough data yet", critics, players, playersFrom, missing, measures, coverage };
   }
 
-  const wc = criticOk ? SUCCESS_WEIGHTS.critic_reception : 0;
-  const wp = playersOk ? SUCCESS_WEIGHTS.owner_reviews : 0;
+  const wc = criticOk ? W.critic_reception : 0;
+  const wp = playersOk ? W.owner_reviews : 0;
   const reception = ((criticOk ? critics! : 0) * wc + (playersOk ? players! : 0) * wp) / (wc + wp);
   const reviewWords = criticOk && playersOk ? "critic and player reviews" : criticOk ? "critic reviews" : "player reviews";
-
-  if (peak == null) {
-    // No player numbers (console-only, or not fetched yet): reviews can say Solid at most.
-    const score = Math.round(Math.min(reception, BAND_FLOOR.Hit - 1));
-    return { score, band: bandFromSuccess(score), basis: `${reviewWords}; no player numbers yet, so Solid at most`, critics, players, playersFrom, missing };
-  }
-
-  const engagement = engagementScore(peak);
+  const engagement = engagementScore(peak!);
   const ceiling = BAND_ORDER[Math.max(0, BAND_ORDER.indexOf(bandFromSuccess(engagement)) - 1)];
   const blended = Math.round(reception * 0.6 + engagement * 0.4);
   const capAt = ceiling === "Hit" ? 100 : BAND_FLOOR[BAND_ORDER[BAND_ORDER.indexOf(ceiling) - 1]] - 1;
@@ -173,11 +241,13 @@ export function earlyRead(input: ReceptionInput): EarlyRead | null {
   return {
     score,
     band: bandFromSuccess(score),
-    basis: `${reviewWords} and a Steam peak of ${peak.toLocaleString("en-US")}${capped ? ", held down by the player count" : ""}`,
+    basis: `${reviewWords} and a Steam peak of ${peak!.toLocaleString("en-US")}${capped ? ", held down by the player count" : ""}`,
     critics,
     players,
     playersFrom,
     missing,
+    measures,
+    coverage,
   };
 }
 
