@@ -94,7 +94,6 @@ const MENU: Item[] = [
     blurb: "How we score and grade",
     mark: { icon: BookOpen },
     subs: [
-      { href: "/methodology#try-it", label: "Try the Sandbox" },
       { href: "/methodology#corrections", label: "Corrections" },
       { href: "/data-health", label: "Data Health" },
       { href: "/about", label: "About GGMetric" },
