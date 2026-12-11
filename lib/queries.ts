@@ -18,7 +18,14 @@ import { query } from "./db";
 import { applyOpenFlagPoints, openFlagAdditions } from "./flag-scores";
 import { listedCall } from "./format";
 import { highlightOutletAllowed } from "./outlets";
-import type { DecidedAward, HeroEvent, HeroFacts, HeroGame, HeroMove, HeroStudio } from "./hero-slides";
+import type {
+  DecidedAward,
+  HeroEvent,
+  HeroFacts,
+  HeroGame,
+  HeroMove,
+  HeroStudio,
+} from "./hero-slides";
 import type { WeightDocument } from "./scoring";
 
 export type SourceView = {
@@ -54,7 +61,11 @@ const eventDateKey = `CASE e.date_precision
   ELSE e.date::timestamp
 END`;
 
-type SourceRow = SourceView & { event_id?: string; signal?: string; group_key?: string };
+type SourceRow = SourceView & {
+  event_id?: string;
+  signal?: string;
+  group_key?: string;
+};
 
 function sourceView(row: SourceRow): SourceView {
   return {
@@ -98,8 +109,8 @@ export async function listStudios() {
   }>(
     `SELECT s.slug, s.name, s.location, s.founded::text,
             p.name AS owner_name,
-            (SELECT count(*)::int FROM games g WHERE g.studio_id = s.id) AS game_count,
-            (SELECT count(*)::int FROM games g WHERE g.studio_id = s.id AND g.phase = 'locked') AS locked_count,
+            (SELECT count(*)::int FROM (SELECT * FROM games WHERE NOT is_dlc) g WHERE g.studio_id = s.id) AS game_count,
+            (SELECT count(*)::int FROM (SELECT * FROM games WHERE NOT is_dlc) g WHERE g.studio_id = s.id AND g.phase = 'locked') AS locked_count,
             ss.low_sample,
             ss.success_score::float8 AS success_score
      FROM studios s
@@ -112,7 +123,7 @@ export async function listStudios() {
        LIMIT 1
      ) ss ON true
      WHERE EXISTS (
-       SELECT 1 FROM games g
+       SELECT 1 FROM (SELECT * FROM games WHERE NOT is_dlc) g
        JOIN score_snapshots snap ON snap.game_id = g.id AND snap.is_official_prediction
        WHERE g.studio_id = s.id
      )
@@ -160,7 +171,7 @@ export async function listGames() {
             prev.flop_risk::float8 AS previous_risk,
             latest.created_at::text AS moved_at,
             latest.change_note AS latest_note
-     FROM games g
+     FROM (SELECT * FROM games WHERE NOT is_dlc) g
      JOIN studios s ON s.id = g.studio_id
      LEFT JOIN LATERAL (
        SELECT flop_risk, band FROM score_snapshots
@@ -200,7 +211,9 @@ export async function listGames() {
        g.release_date NULLS LAST,
        g.title`,
   );
-  const additions = await openFlagAdditions(new Date().toISOString().slice(0, 10));
+  const additions = await openFlagAdditions(
+    new Date().toISOString().slice(0, 10),
+  );
   if (applyOpenFlagPoints(rows, additions)) {
     rows.sort((a, b) => {
       if (a.flop_risk == null && b.flop_risk == null) return 0;
@@ -293,9 +306,10 @@ export async function getGamePage(slug: string) {
     studio_location: string | null;
     publisher_name: string | null;
     publisher_slug: string | null;
+    is_dlc: boolean;
   }>(
     `SELECT g.id, g.slug, g.title, g.platforms, g.co_developers, g.genre,
-            g.dev_start::text, g.release_date::text, g.release_window, g.phase,
+            g.dev_start::text, g.release_date::text, g.release_window, g.phase, g.is_dlc,
             s.slug AS studio_slug, s.name AS studio_name, s.location AS studio_location,
             p.name AS publisher_name, p.slug AS publisher_slug
      FROM games g
@@ -429,7 +443,11 @@ export async function getGamePage(slug: string) {
     [game.id],
   );
 
-  const rankRows = await query<{ slug: string; risk_rank: number; scored_count: number }>(
+  const rankRows = await query<{
+    slug: string;
+    risk_rank: number;
+    scored_count: number;
+  }>(
     `SELECT g.slug,
             RANK() OVER (
               ORDER BY CASE
@@ -438,7 +456,7 @@ export async function getGamePage(slug: string) {
               END DESC
             )::int AS risk_rank,
             COUNT(*) OVER ()::int AS scored_count
-     FROM games g
+     FROM (SELECT * FROM games WHERE NOT is_dlc) g
      JOIN LATERAL (
        SELECT flop_risk FROM score_snapshots
        WHERE game_id = g.id AND is_official_prediction
@@ -460,9 +478,16 @@ export async function getGamePage(slug: string) {
   );
 
   const versions = await listWeightVersions();
-  const prediction = [...snapshots].reverse().find((snapshot) => snapshot.is_official_prediction) ?? null;
-  const lock = [...snapshots].reverse().find((snapshot) => snapshot.kind === "lock") ?? null;
-  const latest = [...snapshots].reverse().find((snapshot) => snapshot.flop_risk != null) ?? null;
+  const prediction =
+    [...snapshots]
+      .reverse()
+      .find((snapshot) => snapshot.is_official_prediction) ?? null;
+  const lock =
+    [...snapshots].reverse().find((snapshot) => snapshot.kind === "lock") ??
+    null;
+  const latest =
+    [...snapshots].reverse().find((snapshot) => snapshot.flop_risk != null) ??
+    null;
   const locked = game.phase === "locked" || lock != null;
   const shown = locked ? prediction : (latest ?? prediction);
   const usedVersion =
@@ -483,7 +508,11 @@ export async function getGamePage(slug: string) {
         label: signal.signal,
         sources: dedupe(
           signalSources
-            .filter((source) => source.signal === signal.signal && source.group_key === signal.snapshot_id)
+            .filter(
+              (source) =>
+                source.signal === signal.signal &&
+                source.group_key === signal.snapshot_id,
+            )
             .map(sourceView),
         ),
       })),
@@ -511,7 +540,9 @@ export async function getGamePage(slug: string) {
   return {
     game,
     snapshots,
-    signals: signals.filter((signal) => !shown || signal.snapshot_id === shown.id),
+    signals: signals.filter(
+      (signal) => !shown || signal.snapshot_id === shown.id,
+    ),
     shown,
     events: events.map((event) => ({
       ...event,
@@ -579,7 +610,7 @@ export async function getStudioPage(slug: string) {
             call.success_score::float8 AS success_score,
             call.created_at::text AS prediction_at,
             lock.band AS outcome_band
-     FROM games g
+     FROM (SELECT * FROM games WHERE NOT is_dlc) g
      LEFT JOIN LATERAL (
        SELECT flop_risk, band, success_score, created_at FROM score_snapshots
        WHERE game_id = g.id AND is_official_prediction
@@ -615,7 +646,7 @@ export async function getStudioPage(slug: string) {
             (SELECT m.value::float8 FROM metrics m
              WHERE m.game_id = g.id AND m.metric = 'critic_avg'
              ORDER BY m.as_of NULLS LAST LIMIT 1) AS metacritic
-     FROM games g
+     FROM (SELECT * FROM games WHERE NOT is_dlc) g
      WHERE g.id IN (
        SELECT e.game_id FROM events e
        WHERE e.studio_id = $1 AND e.type = 'baseline' AND e.game_id IS NOT NULL
@@ -625,19 +656,29 @@ export async function getStudioPage(slug: string) {
     [studio.id],
   );
 
-  const eras = await query<{ name: string; start_date: string | null; end_date: string | null }>(
+  const eras = await query<{
+    name: string;
+    start_date: string | null;
+    end_date: string | null;
+  }>(
     `SELECT name, start_date::text, end_date::text
      FROM eras WHERE studio_id = $1 ORDER BY start_date NULLS LAST`,
     [studio.id],
   );
 
-  const headcount = await query<{ as_of: string | null; value: number | null; label: string }>(
+  const headcount = await query<{
+    as_of: string | null;
+    value: number | null;
+    label: string;
+  }>(
     `SELECT as_of::text, value::float8 AS value, label
      FROM studio_headcount WHERE studio_id = $1 ORDER BY as_of NULLS LAST`,
     [studio.id],
   );
 
-  const people = await query<{ name: string }>(`SELECT name FROM people ORDER BY name`);
+  const people = await query<{ name: string }>(
+    `SELECT name FROM people ORDER BY name`,
+  );
 
   const roles = await query<{
     title: string;
@@ -740,12 +781,14 @@ export async function getStudioPage(slug: string) {
   }
 
   const versions = await listWeightVersions();
-  const additions = await openFlagAdditions(new Date().toISOString().slice(0, 10));
+  const additions = await openFlagAdditions(
+    new Date().toISOString().slice(0, 10),
+  );
   applyOpenFlagPoints(games, additions);
 
   const graded = games.filter((game) => game.outcome_band);
-  const solidOrBetter = graded.filter((game) =>
-    game.outcome_band === "Hit" || game.outcome_band === "Solid",
+  const solidOrBetter = graded.filter(
+    (game) => game.outcome_band === "Hit" || game.outcome_band === "Solid",
   ).length;
 
   return {
@@ -783,8 +826,12 @@ export async function listHighlights(filters: {
 }) {
   const type = filters.type && filters.type !== "all" ? filters.type : null;
   const game = filters.game && filters.game !== "all" ? filters.game : null;
-  const studio = filters.studio && filters.studio !== "all" ? filters.studio : null;
-  const impact = filters.impact === "scored" || filters.impact === "unscored" ? filters.impact : null;
+  const studio =
+    filters.studio && filters.studio !== "all" ? filters.studio : null;
+  const impact =
+    filters.impact === "scored" || filters.impact === "unscored"
+      ? filters.impact
+      : null;
   const sort = filters.sort === "impact" ? "impact" : "date";
   const order =
     sort === "impact"
@@ -848,7 +895,9 @@ export async function listHighlights(filters: {
     byEvent.set(row.event_id ?? "", list);
   }
 
-  const types = await query<{ type: string }>(`SELECT DISTINCT type FROM events ORDER BY type`);
+  const types = await query<{ type: string }>(
+    `SELECT DISTINCT type FROM events ORDER BY type`,
+  );
   const games = await query<{ slug: string; title: string }>(
     `SELECT slug, title FROM games ORDER BY title`,
   );
@@ -866,7 +915,13 @@ export async function listHighlights(filters: {
     types: types.map((row) => row.type),
     games,
     studios,
-    filters: { type: type ?? "all", game: game ?? "all", studio: studio ?? "all", impact: impact ?? "all", sort },
+    filters: {
+      type: type ?? "all",
+      game: game ?? "all",
+      studio: studio ?? "all",
+      impact: impact ?? "all",
+      sort,
+    },
   };
 }
 
@@ -926,7 +981,7 @@ export async function getDataHealth() {
                 ORDER BY snap.created_at DESC
                 LIMIT 1
               ) AS outcome
-       FROM games g
+       FROM (SELECT * FROM games WHERE NOT is_dlc) g
      )
      SELECT
        (SELECT count(*)::int FROM studios s
@@ -957,8 +1012,12 @@ export async function getDataHealth() {
      LIMIT 1`,
   );
   // The adaptive cadence (ingest/cadence.ts) records the next expected pass; fall back to the old 3-day beat.
-  const cadence = await query<{ next_run_at: string }>("SELECT next_run_at::text FROM ingest_cadence WHERE id = 1").catch(() => []);
-  const nextRun = cadence[0] ? new Date(cadence[0].next_run_at) : nextScheduledRun();
+  const cadence = await query<{ next_run_at: string }>(
+    "SELECT next_run_at::text FROM ingest_cadence WHERE id = 1",
+  ).catch(() => []);
+  const nextRun = cadence[0]
+    ? new Date(cadence[0].next_run_at)
+    : nextScheduledRun();
   return { ...counts, run: runs[0] ?? null, nextRunAt: nextRun.toISOString() };
 }
 
@@ -1019,7 +1078,7 @@ export async function loadHeroFacts(): Promise<HeroFacts> {
               lock.band AS outcome_band,
               lock.success_score::float8 AS success_score,
               lock.created_at::date::text AS graded_at
-       FROM games g
+       FROM (SELECT * FROM games WHERE NOT is_dlc) g
        JOIN studios s ON s.id = g.studio_id
        LEFT JOIN LATERAL (
          SELECT flop_risk, band FROM score_snapshots
@@ -1204,7 +1263,8 @@ type AwardRow = {
 };
 
 function asWinner(payload: unknown): AwardWinner | null {
-  if (!payload || typeof payload !== "object" || !("slug" in payload)) return null;
+  if (!payload || typeof payload !== "object" || !("slug" in payload))
+    return null;
   const winner = payload as AwardWinner;
   return winner.slug ? winner : null;
 }
@@ -1236,17 +1296,22 @@ async function ensureAwardTables(): Promise<void> {
        created_at timestamptz NOT NULL DEFAULT now()
      )`,
   );
-  await query(`CREATE INDEX IF NOT EXISTS award_changes_period_idx ON award_changes (period_kind, period_key, category, created_at)`);
+  await query(
+    `CREATE INDEX IF NOT EXISTS award_changes_period_idx ON award_changes (period_kind, period_key, category, created_at)`,
+  );
 }
 
-async function loadAwardGames(): Promise<{ games: AwardGame[]; rows: AwardRow[] }> {
+async function loadAwardGames(): Promise<{
+  games: AwardGame[];
+  rows: AwardRow[];
+}> {
   const rows = await query<AwardRow>(
     `SELECT g.slug, g.title, s.slug AS studio_slug, s.name AS studio_name,
             g.release_date::text AS release_date, g.release_window, COALESCE(g.platforms, '{}') AS platforms, g.phase,
             launch.flop_risk::float8 AS launch_flop_risk,
             launch.created_at::date::text AS launch_recorded,
             lock.band AS outcome_band
-     FROM games g
+     FROM (SELECT * FROM games WHERE NOT is_dlc) g
      JOIN studios s ON s.id = g.studio_id
      JOIN LATERAL (
        SELECT flop_risk, created_at FROM score_snapshots
@@ -1271,12 +1336,18 @@ async function loadAwardGames(): Promise<{ games: AwardGame[]; rows: AwardRow[] 
     releaseDate: row.release_date,
     launchFlopRisk: row.launch_flop_risk,
     outcomeBand: row.outcome_band,
-    hindsight: !row.release_date || !row.launch_recorded || row.launch_recorded > row.release_date,
+    hindsight:
+      !row.release_date ||
+      !row.launch_recorded ||
+      row.launch_recorded > row.release_date,
   }));
   return { games, rows };
 }
 
-async function freezeClosedAwards(games: AwardGame[], today: string): Promise<void> {
+async function freezeClosedAwards(
+  games: AwardGame[],
+  today: string,
+): Promise<void> {
   const frozen = closedPeriodKeys(today).flatMap((period) => {
     const bounds = periodBounds(period.kind, period.key);
     return [
@@ -1302,11 +1373,22 @@ async function freezeClosedAwards(games: AwardGame[], today: string): Promise<vo
        period_kind text, period_key text, category text, payload jsonb
      )
      ON CONFLICT (period_kind, period_key, category) DO NOTHING`,
-    [JSON.stringify(frozen.map((row) => ({ ...row, payload: row.payload ?? { empty: true } })))],
+    [
+      JSON.stringify(
+        frozen.map((row) => ({
+          ...row,
+          payload: row.payload ?? { empty: true },
+        })),
+      ),
+    ],
   );
 }
 
-async function recordOpenChange(period: AwardPeriod, category: AwardCategory, winner: AwardWinner | null): Promise<void> {
+async function recordOpenChange(
+  period: AwardPeriod,
+  category: AwardCategory,
+  winner: AwardWinner | null,
+): Promise<void> {
   await query(
     `INSERT INTO award_changes (period_kind, period_key, category, slug, payload)
      SELECT $1, $2, $3, $4, $5::jsonb
@@ -1319,13 +1401,27 @@ async function recordOpenChange(period: AwardPeriod, category: AwardCategory, wi
        ) latest
        WHERE latest.slug IS NOT DISTINCT FROM $4
      )`,
-    [period.kind, period.key, category, winner?.slug ?? null, JSON.stringify(winner ?? { empty: true })],
+    [
+      period.kind,
+      period.key,
+      category,
+      winner?.slug ?? null,
+      JSON.stringify(winner ?? { empty: true }),
+    ],
   );
 }
 
-function withHindsight(winner: AwardWinner | null, games: AwardGame[], period: AwardPeriod, asOf: string): AwardWinner | null {
+function withHindsight(
+  winner: AwardWinner | null,
+  games: AwardGame[],
+  period: AwardPeriod,
+  asOf: string,
+): AwardWinner | null {
   if (!winner || winner.category !== "biggest_flop") return winner;
-  return { ...winner, hindsight: lockedSetIsHindsight(games, period.start, period.end, asOf) };
+  return {
+    ...winner,
+    hindsight: lockedSetIsHindsight(games, period.start, period.end, asOf),
+  };
 }
 
 export async function recentDecidedAwards(): Promise<DecidedAward[]> {
@@ -1341,7 +1437,12 @@ export async function recentDecidedAwards(): Promise<DecidedAward[]> {
     })
     .filter((period) => awardHeroIsLive(period.end, today));
   if (!live.length) return [];
-  const stored = await query<{ period_kind: "season" | "year"; period_key: string; category: AwardCategory; payload: unknown }>(
+  const stored = await query<{
+    period_kind: "season" | "year";
+    period_key: string;
+    category: AwardCategory;
+    payload: unknown;
+  }>(
     `SELECT period_kind, period_key, category, payload
      FROM award_snapshots
      WHERE period_key = ANY($1::text[])`,
@@ -1350,8 +1451,18 @@ export async function recentDecidedAwards(): Promise<DecidedAward[]> {
   const slides: DecidedAward[] = [];
   for (const period of live) {
     for (const category of ["biggest_flop", "safest_bet"] as const) {
-      const row = stored.find((item) => item.period_kind === period.kind && item.period_key === period.key && item.category === category);
-      const winner = withHindsight(asWinner(row?.payload), games, period, period.end);
+      const row = stored.find(
+        (item) =>
+          item.period_kind === period.kind &&
+          item.period_key === period.key &&
+          item.category === category,
+      );
+      const winner = withHindsight(
+        asWinner(row?.payload),
+        games,
+        period,
+        period.end,
+      );
       if (!winner) continue;
       const game = bySlug.get(winner.slug);
       slides.push({
@@ -1388,10 +1499,30 @@ export async function loadAwards(): Promise<AwardBoard> {
   const { games, rows } = await loadAwardGames();
   await freezeClosedAwards(games, today);
   const current = currentPeriods(today);
-  const seasonFlop = biggestFlop(games, current.season.start, current.season.end, today);
-  const seasonSafe = safestBet(games, current.season.start, current.season.end, today);
-  const yearFlop = biggestFlop(games, current.year.start, current.year.end, today);
-  const yearSafe = safestBet(games, current.year.start, current.year.end, today);
+  const seasonFlop = biggestFlop(
+    games,
+    current.season.start,
+    current.season.end,
+    today,
+  );
+  const seasonSafe = safestBet(
+    games,
+    current.season.start,
+    current.season.end,
+    today,
+  );
+  const yearFlop = biggestFlop(
+    games,
+    current.year.start,
+    current.year.end,
+    today,
+  );
+  const yearSafe = safestBet(
+    games,
+    current.year.start,
+    current.year.end,
+    today,
+  );
   await recordOpenChange(current.season, "biggest_flop", seasonFlop);
   await recordOpenChange(current.season, "safest_bet", seasonSafe);
   await recordOpenChange(current.year, "biggest_flop", yearFlop);
@@ -1411,20 +1542,40 @@ export async function loadAwards(): Promise<AwardBoard> {
      ORDER BY created_at ASC, id ASC`,
     [current.season.key, current.year.key],
   );
-  const stored = await query<{ period_kind: "season" | "year"; period_key: string; category: AwardCategory; payload: unknown }>(
-    `SELECT period_kind, period_key, category, payload FROM award_snapshots`,
-  );
+  const stored = await query<{
+    period_kind: "season" | "year";
+    period_key: string;
+    category: AwardCategory;
+    payload: unknown;
+  }>(`SELECT period_kind, period_key, category, payload FROM award_snapshots`);
   const closed = closedPeriodKeys(today).map((period) => {
     const bounds = periodBounds(period.kind, period.key);
-    const awardPeriod: AwardPeriod = { kind: period.kind, key: period.key, ...bounds, live: false };
+    const awardPeriod: AwardPeriod = {
+      kind: period.kind,
+      key: period.key,
+      ...bounds,
+      live: false,
+    };
     const flop = withHindsight(
-      asWinner(stored.find((row) => row.period_kind === period.kind && row.period_key === period.key && row.category === "biggest_flop")?.payload),
+      asWinner(
+        stored.find(
+          (row) =>
+            row.period_kind === period.kind &&
+            row.period_key === period.key &&
+            row.category === "biggest_flop",
+        )?.payload,
+      ),
       games,
       awardPeriod,
       bounds.end,
     );
     const safe = asWinner(
-      stored.find((row) => row.period_kind === period.kind && row.period_key === period.key && row.category === "safest_bet")?.payload,
+      stored.find(
+        (row) =>
+          row.period_kind === period.kind &&
+          row.period_key === period.key &&
+          row.category === "safest_bet",
+      )?.payload,
     );
     return { period: awardPeriod, biggestFlop: flop, safestBet: safe };
   });
@@ -1438,18 +1589,46 @@ export async function loadAwards(): Promise<AwardBoard> {
   }));
   return {
     today,
-    season: { period: current.season, biggestFlop: seasonFlop, safestBet: seasonSafe, changes: log.filter((row) => row.periodKind === "season") },
-    year: { period: current.year, biggestFlop: yearFlop, safestBet: yearSafe, changes: log.filter((row) => row.periodKind === "year") },
-    archive: closed.sort((a, b) => b.period.end.localeCompare(a.period.end) || a.period.kind.localeCompare(b.period.kind)),
-    cancelledSlugs: rows.filter((row) => row.phase === "cancelled").map((row) => row.slug),
+    season: {
+      period: current.season,
+      biggestFlop: seasonFlop,
+      safestBet: seasonSafe,
+      changes: log.filter((row) => row.periodKind === "season"),
+    },
+    year: {
+      period: current.year,
+      biggestFlop: yearFlop,
+      safestBet: yearSafe,
+      changes: log.filter((row) => row.periodKind === "year"),
+    },
+    archive: closed.sort(
+      (a, b) =>
+        b.period.end.localeCompare(a.period.end) ||
+        a.period.kind.localeCompare(b.period.kind),
+    ),
+    cancelledSlugs: rows
+      .filter((row) => row.phase === "cancelled")
+      .map((row) => row.slug),
   };
 }
 
-export type CancellationReason = { headline: string; date: string | null; href: string };
+export type CancellationReason = {
+  headline: string;
+  date: string | null;
+  href: string;
+};
 
 /** The highlight that explains a cancellation: the game's own cancellation news, else its studio's closure. */
-export async function getCancellationReason(gameSlug: string): Promise<CancellationReason | null> {
-  const rows = await query<{ id: string; headline: string; date: string | null; on_game: boolean; studio_slug: string }>(
+export async function getCancellationReason(
+  gameSlug: string,
+): Promise<CancellationReason | null> {
+  const rows = await query<{
+    id: string;
+    headline: string;
+    date: string | null;
+    on_game: boolean;
+    studio_slug: string;
+  }>(
     `SELECT e.id, e.headline, e.date::text, (e.game_id IS NOT NULL) AS on_game, s.slug AS studio_slug
      FROM games g
      JOIN studios s ON s.id = g.studio_id
@@ -1470,10 +1649,17 @@ export async function getCancellationReason(gameSlug: string): Promise<Cancellat
   return { headline: row.headline, date: row.date, href };
 }
 
-export type SuccessComponentRow = { component: string; value: number; basis: "measured" | "judged"; reason: string | null };
+export type SuccessComponentRow = {
+  component: string;
+  value: number;
+  basis: "measured" | "judged";
+  reason: string | null;
+};
 
 /** The Success Score parts stored when a game locked (empty for case-file locks graded by hand). */
-export async function getSuccessBreakdown(lockSnapshotId: string): Promise<SuccessComponentRow[]> {
+export async function getSuccessBreakdown(
+  lockSnapshotId: string,
+): Promise<SuccessComponentRow[]> {
   try {
     return await query<SuccessComponentRow>(
       `SELECT component, value::float8 AS value, basis, reason FROM success_components WHERE snapshot_id = $1`,
@@ -1486,14 +1672,18 @@ export async function getSuccessBreakdown(lockSnapshotId: string): Promise<Succe
 }
 
 /** Official trailers IGDB lists for a game (YouTube ids). Empty until the first IGDB media run. */
-export async function getGameVideos(gameSlug: string): Promise<{ id: string; name: string }[]> {
+export async function getGameVideos(
+  gameSlug: string,
+): Promise<{ id: string; name: string }[]> {
   try {
     const rows = await query<{ videos: { id: string; name: string }[] | null }>(
       "SELECT videos FROM games WHERE slug = $1",
       [gameSlug],
     );
     const videos = rows[0]?.videos ?? [];
-    return Array.isArray(videos) ? videos.filter((video) => /^[A-Za-z0-9_-]{11}$/.test(video?.id ?? "")) : [];
+    return Array.isArray(videos)
+      ? videos.filter((video) => /^[A-Za-z0-9_-]{11}$/.test(video?.id ?? ""))
+      : [];
   } catch {
     return [];
   }
@@ -1536,7 +1726,11 @@ export async function getGameTrivia(gameId: string): Promise<GameTriviaFacts> {
       [gameId],
     )
   )[0];
-  const graded = await query<{ title: string; release_date: string | null; band: string }>(
+  const graded = await query<{
+    title: string;
+    release_date: string | null;
+    band: string;
+  }>(
     `SELECT o.title, o.release_date::text, lock.band
      FROM games o
      JOIN LATERAL (
@@ -1549,20 +1743,31 @@ export async function getGameTrivia(gameId: string): Promise<GameTriviaFacts> {
   );
   const counts = { Hit: 0, Solid: 0, Mixed: 0, Flop: 0 };
   for (const row of graded) counts[row.band as keyof typeof counts] += 1;
-  const gamePass = await query<{ n: number }>("SELECT count(*)::int AS n FROM gp_titles WHERE game_id = $1", [gameId])
+  const gamePass = await query<{ n: number }>(
+    "SELECT count(*)::int AS n FROM gp_titles WHERE game_id = $1",
+    [gameId],
+  )
     .then((rows) => (rows[0]?.n ?? 0) > 0)
     .catch(() => false);
   const psPlus = await query<{ tier: string; available_from: string | null }>(
     "SELECT tier, available_from::text FROM ps_entries WHERE game_id = $1 ORDER BY available_from DESC NULLS LAST LIMIT 1",
     [gameId],
   )
-    .then((rows) => (rows[0] ? { tier: rows[0].tier, month: rows[0].available_from } : null))
+    .then((rows) =>
+      rows[0] ? { tier: rows[0].tier, month: rows[0].available_from } : null,
+    )
     .catch(() => null);
   return {
     founded: studio?.founded ?? null,
     location: studio?.location ?? null,
     graded: counts,
-    last: graded[0] ? { title: graded[0].title, band: graded[0].band, year: graded[0].release_date?.slice(0, 4) ?? null } : null,
+    last: graded[0]
+      ? {
+          title: graded[0].title,
+          band: graded[0].band,
+          year: graded[0].release_date?.slice(0, 4) ?? null,
+        }
+      : null,
     gamePass,
     psPlus,
   };

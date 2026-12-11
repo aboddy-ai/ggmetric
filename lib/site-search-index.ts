@@ -25,10 +25,10 @@ export async function searchDocs(): Promise<SearchDoc[]> {
               (SELECT max(m.value)::float8 FROM metrics m WHERE m.game_id = g.id AND m.metric = 'steam_peak') AS peak,
               EXISTS (SELECT 1 FROM score_snapshots snap WHERE snap.game_id = g.id) AS scored,
               g.phase = 'cancelled' AS cancelled
-       FROM games g JOIN studios s ON s.id = g.studio_id`,
+       FROM (SELECT * FROM games WHERE NOT is_dlc) g JOIN studios s ON s.id = g.studio_id`,
     ),
     query<{ slug: string; name: string; games: number }>(
-      `SELECT s.slug, s.name, (SELECT count(*)::int FROM games g WHERE g.studio_id = s.id) AS games FROM studios s`,
+      `SELECT s.slug, s.name, (SELECT count(*)::int FROM (SELECT * FROM games WHERE NOT is_dlc) g WHERE g.studio_id = s.id) AS games FROM studios s`,
     ),
   ]);
   const today = new Date().toISOString().slice(0, 10);
@@ -36,7 +36,10 @@ export async function searchDocs(): Promise<SearchDoc[]> {
     ...games.map((game): SearchDoc => {
       const peak = game.peak ?? 0;
       const soon = game.release_date && game.release_date >= today ? 0.2 : 0;
-      const popularity = Math.min(1, (peak > 0 ? Math.log10(peak) / 6 : 0) + (game.scored ? 0.3 : 0) + soon);
+      const popularity = Math.min(
+        1,
+        (peak > 0 ? Math.log10(peak) / 6 : 0) + (game.scored ? 0.3 : 0) + soon,
+      );
       const when = game.release_date ?? game.release_window ?? "No date";
       return {
         kind: "game",
@@ -49,32 +52,33 @@ export async function searchDocs(): Promise<SearchDoc[]> {
         image: GAME_ART[game.slug]?.cover ?? null,
       };
     }),
-    ...studios.map(
-      (studio): SearchDoc => ({
-        kind: "studio",
-        slug: studio.slug,
-        title: studio.name,
-        extra: studio.slug.replace(/-/g, " "),
-        popularity: Math.min(1, studio.games / 10),
-        href: `/studios/${studio.slug}`,
-        meta: `Studio · ${studio.games} ${studio.games === 1 ? "game" : "games"} tracked`,
-      }),
-    ),
-    ...ARTICLES.map(
-      (article): SearchDoc => ({
-        kind: "article",
-        slug: article.slug,
-        title: article.title,
-        extra: `${article.dek} ${article.tags.join(" ")} ${article.gameSlugs.join(" ").replace(/-/g, " ")} ${article.studioSlugs
-          .join(" ")
-          .replace(/-/g, " ")}`,
-        // Newer articles rank a little higher.
-        popularity: Math.max(0, 1 - (Date.now() - Date.parse(article.published)) / (180 * 86_400_000)),
-        href: articleHref(article.slug),
-        meta: `${PURPOSE_LABEL[article.purpose]} · ${article.published.slice(0, 10)}`,
-        image: article.heroGame ? (GAME_ART[article.heroGame]?.cover ?? null) : (article.heroImage ?? null),
-      }),
-    ),
+    ...studios.map((studio): SearchDoc => ({
+      kind: "studio",
+      slug: studio.slug,
+      title: studio.name,
+      extra: studio.slug.replace(/-/g, " "),
+      popularity: Math.min(1, studio.games / 10),
+      href: `/studios/${studio.slug}`,
+      meta: `Studio · ${studio.games} ${studio.games === 1 ? "game" : "games"} tracked`,
+    })),
+    ...ARTICLES.map((article): SearchDoc => ({
+      kind: "article",
+      slug: article.slug,
+      title: article.title,
+      extra: `${article.dek} ${article.tags.join(" ")} ${article.gameSlugs.join(" ").replace(/-/g, " ")} ${article.studioSlugs
+        .join(" ")
+        .replace(/-/g, " ")}`,
+      // Newer articles rank a little higher.
+      popularity: Math.max(
+        0,
+        1 - (Date.now() - Date.parse(article.published)) / (180 * 86_400_000),
+      ),
+      href: articleHref(article.slug),
+      meta: `${PURPOSE_LABEL[article.purpose]} · ${article.published.slice(0, 10)}`,
+      image: article.heroGame
+        ? (GAME_ART[article.heroGame]?.cover ?? null)
+        : (article.heroImage ?? null),
+    })),
   ];
   cached = { at: Date.now(), docs };
   return docs;

@@ -28,17 +28,27 @@ let ensured = false;
 export async function ensureCrowd() {
   if (ensured) return;
   await query(ENSURE);
-  await query("CREATE INDEX IF NOT EXISTS crowd_votes_net ON crowd_votes (game_id, net)");
+  await query(
+    "CREATE INDEX IF NOT EXISTS crowd_votes_net ON crowd_votes (game_id, net)",
+  );
   ensured = true;
 }
 
-export type Tally = { counts: Record<Band, number>; total: number; crowdBand: Band | null };
+export type Tally = {
+  counts: Record<Band, number>;
+  total: number;
+  crowdBand: Band | null;
+};
 
 /** The crowd's call is the band with the most votes; a tie goes to the more hopeful band. */
-export function crowdBand(counts: Record<Band, number>, total: number): Band | null {
+export function crowdBand(
+  counts: Record<Band, number>,
+  total: number,
+): Band | null {
   if (total < MIN_CROWD) return null;
   let best: Band | null = null;
-  for (const band of BANDS) if (best == null || counts[band] > counts[best]) best = band;
+  for (const band of BANDS)
+    if (best == null || counts[band] > counts[best]) best = band;
   return best;
 }
 
@@ -69,7 +79,10 @@ export async function voteGame(slug: string): Promise<VoteGame | null> {
   return rows[0] ?? null;
 }
 
-export function votingOpen(game: Pick<VoteGame, "phase" | "release_date">, today: string): boolean {
+export function votingOpen(
+  game: Pick<VoteGame, "phase" | "release_date">,
+  today: string,
+): boolean {
   if (["post_launch", "locked", "cancelled"].includes(game.phase)) return false;
   return game.release_date == null || game.release_date.slice(0, 10) > today;
 }
@@ -85,48 +98,68 @@ export async function tally(gameId: string): Promise<Tally> {
   return { counts, total, crowdBand: crowdBand(counts, total) };
 }
 
-export async function myPick(gameId: string, voter: string | null): Promise<Band | null> {
+export async function myPick(
+  gameId: string,
+  voter: string | null,
+): Promise<Band | null> {
   if (!voter) return null;
-  const rows = await query<{ pick: Band }>("SELECT pick FROM crowd_votes WHERE game_id = $1 AND voter = $2", [gameId, voter]);
+  const rows = await query<{ pick: Band }>(
+    "SELECT pick FROM crowd_votes WHERE game_id = $1 AND voter = $2",
+    [gameId, voter],
+  );
   return rows[0]?.pick ?? null;
 }
 
 export type CastResult = { ok: true } | { ok: false; reason: string };
 
-export async function castVote(input: { gameId: string; voter: string; net: string; pick: Band }): Promise<CastResult> {
-  const existing = await query<{ pick: string }>("SELECT pick FROM crowd_votes WHERE game_id = $1 AND voter = $2", [
-    input.gameId,
-    input.voter,
-  ]);
+export async function castVote(input: {
+  gameId: string;
+  voter: string;
+  net: string;
+  pick: Band;
+}): Promise<CastResult> {
+  const existing = await query<{ pick: string }>(
+    "SELECT pick FROM crowd_votes WHERE game_id = $1 AND voter = $2",
+    [input.gameId, input.voter],
+  );
   if (existing[0]) {
-    await query("UPDATE crowd_votes SET pick = $3, updated_at = now() WHERE game_id = $1 AND voter = $2", [
-      input.gameId,
-      input.voter,
-      input.pick,
-    ]);
+    await query(
+      "UPDATE crowd_votes SET pick = $3, updated_at = now() WHERE game_id = $1 AND voter = $2",
+      [input.gameId, input.voter, input.pick],
+    );
     return { ok: true };
   }
-  const fromNet = await query<{ n: number }>("SELECT count(*)::int AS n FROM crowd_votes WHERE game_id = $1 AND net = $2", [
-    input.gameId,
-    input.net,
-  ]);
+  const fromNet = await query<{ n: number }>(
+    "SELECT count(*)::int AS n FROM crowd_votes WHERE game_id = $1 AND net = $2",
+    [input.gameId, input.net],
+  );
   if ((fromNet[0]?.n ?? 0) >= MAX_VOTERS_PER_NETWORK) {
-    return { ok: false, reason: "Too many votes from this network for this game." };
+    return {
+      ok: false,
+      reason: "Too many votes from this network for this game.",
+    };
   }
-  await query("INSERT INTO crowd_votes (game_id, voter, pick, net) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING", [
-    input.gameId,
-    input.voter,
-    input.pick,
-    input.net,
-  ]);
+  await query(
+    "INSERT INTO crowd_votes (game_id, voter, pick, net) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING",
+    [input.gameId, input.voter, input.pick, input.net],
+  );
   return { ok: true };
 }
 
-export type VoterRecord = { graded: number; right: number; picks: { slug: string; title: string; pick: Band; outcome: string | null }[] };
+export type VoterRecord = {
+  graded: number;
+  right: number;
+  picks: { slug: string; title: string; pick: Band; outcome: string | null }[];
+};
 
 /** One reader's picks, newest first, with the result where the game is graded. */
 export async function voterRecord(voter: string): Promise<VoterRecord> {
-  const rows = await query<{ slug: string; title: string; pick: Band; outcome: string | null }>(
+  const rows = await query<{
+    slug: string;
+    title: string;
+    pick: Band;
+    outcome: string | null;
+  }>(
     `SELECT g.slug, g.title, v.pick,
             (SELECT band FROM score_snapshots WHERE game_id = g.id AND kind = 'lock' ORDER BY created_at DESC LIMIT 1) AS outcome
      FROM crowd_votes v JOIN games g ON g.id = v.game_id
@@ -134,7 +167,12 @@ export async function voterRecord(voter: string): Promise<VoterRecord> {
     [voter],
   );
   const graded = rows.filter((row) => BANDS.includes(row.outcome as Band));
-  return { graded: graded.length, right: graded.filter((row) => bandShift(row.pick, row.outcome) === 0).length, picks: rows };
+  return {
+    graded: graded.length,
+    right: graded.filter((row) => bandShift(row.pick, row.outcome) === 0)
+      .length,
+    picks: rows,
+  };
 }
 
 export type CrowdLedgerRow = {
@@ -149,37 +187,58 @@ export type CrowdLedgerRow = {
 /** Graded games with enough votes, for Us vs. the Crowd. */
 export async function crowdLedger(): Promise<CrowdLedgerRow[]> {
   await ensureCrowd();
-  const rows = await query<{ slug: string; title: string; call: string | null; outcome: string; pick: Band; n: number }>(
+  const rows = await query<{
+    slug: string;
+    title: string;
+    call: string | null;
+    outcome: string;
+    pick: Band;
+    n: number;
+  }>(
     `WITH graded AS (
        SELECT g.id, g.slug, g.title, g.release_date,
               (SELECT band FROM score_snapshots WHERE game_id = g.id AND kind = 'lock' ORDER BY created_at DESC LIMIT 1) AS outcome,
               (SELECT band FROM score_snapshots WHERE game_id = g.id AND is_official_prediction
                  AND (g.release_date IS NULL OR created_at < g.release_date + 1)
                ORDER BY created_at DESC LIMIT 1) AS call
-       FROM games g WHERE EXISTS (SELECT 1 FROM crowd_votes v WHERE v.game_id = g.id)
+       FROM (SELECT * FROM games WHERE NOT is_dlc) g WHERE EXISTS (SELECT 1 FROM crowd_votes v WHERE v.game_id = g.id)
      )
      SELECT gr.slug, gr.title, gr.call, gr.outcome, v.pick, count(*)::int AS n
      FROM graded gr JOIN crowd_votes v ON v.game_id = gr.id
      WHERE gr.outcome IN ('Hit', 'Solid', 'Mixed', 'Flop')
      GROUP BY gr.slug, gr.title, gr.call, gr.outcome, v.pick`,
   );
-  const bySlug = new Map<string, CrowdLedgerRow & { counts: Record<Band, number> }>();
+  const bySlug = new Map<
+    string,
+    CrowdLedgerRow & { counts: Record<Band, number> }
+  >();
   for (const row of rows) {
-    const entry =
-      bySlug.get(row.slug) ??
-      { slug: row.slug, title: row.title, votes: 0, crowd: null, call: row.call, outcome: row.outcome, counts: emptyCounts() };
+    const entry = bySlug.get(row.slug) ?? {
+      slug: row.slug,
+      title: row.title,
+      votes: 0,
+      crowd: null,
+      call: row.call,
+      outcome: row.outcome,
+      counts: emptyCounts(),
+    };
     entry.counts[row.pick] += row.n;
     entry.votes += row.n;
     bySlug.set(row.slug, entry);
   }
   return [...bySlug.values()]
-    .map(({ counts, ...entry }) => ({ ...entry, crowd: crowdBand(counts, entry.votes) }))
+    .map(({ counts, ...entry }) => ({
+      ...entry,
+      crowd: crowdBand(counts, entry.votes),
+    }))
     .filter((entry) => entry.crowd != null)
     .sort((a, b) => a.title.localeCompare(b.title));
 }
 
 /** Open games (voting still on) with at least MIN_CROWD votes and a clear crowd pick. */
-export async function openCrowdSplits(): Promise<{ slug: string; votes: number; crowd: Band }[]> {
+export async function openCrowdSplits(): Promise<
+  { slug: string; votes: number; crowd: Band }[]
+> {
   await ensureCrowd();
   const rows = await query<{ slug: string; pick: Band; n: number }>(
     `SELECT g.slug, v.pick, count(*)::int AS n

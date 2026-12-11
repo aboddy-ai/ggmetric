@@ -10,7 +10,7 @@ export async function listSitemapRows(): Promise<SitemapRow[]> {
   const [games, studios, publishers, people] = await Promise.all([
     query<{ slug: string; updated: string | null }>(
       `SELECT g.slug, GREATEST(MAX(s.created_at), MAX(e.date::timestamptz))::text AS updated
-       FROM games g
+       FROM (SELECT * FROM games WHERE NOT is_dlc) g
        LEFT JOIN score_snapshots s ON s.game_id = g.id
        LEFT JOIN events e ON e.game_id = g.id AND e.status = 'confirmed'
        GROUP BY g.id, g.slug
@@ -24,9 +24,18 @@ export async function listSitemapRows(): Promise<SitemapRow[]> {
     query<{ slug: string }>(`SELECT slug FROM people`),
   ]);
   return [
-    ...games.map((row) => ({ path: `/games/${row.slug}`, updated: row.updated })),
-    ...studios.map((row) => ({ path: `/studios/${row.slug}`, updated: row.updated })),
-    ...publishers.map((row) => ({ path: `/publishers/${row.slug}`, updated: null })),
+    ...games.map((row) => ({
+      path: `/games/${row.slug}`,
+      updated: row.updated,
+    })),
+    ...studios.map((row) => ({
+      path: `/studios/${row.slug}`,
+      updated: row.updated,
+    })),
+    ...publishers.map((row) => ({
+      path: `/publishers/${row.slug}`,
+      updated: null,
+    })),
     ...people.map((row) => ({ path: `/people/${row.slug}`, updated: null })),
   ];
 }
@@ -48,7 +57,11 @@ export type ScoreMove = {
  * Score entries with their change from the entry before, newest first. `key` is the snapshot permalink key
  * (YYYY-MM-DD, or YYYY-MM-DD-2 for a second entry that day), so every row links to a dated receipt.
  */
-export async function listScoreMoves(input: { days: number; minDelta: number; limit: number }): Promise<ScoreMove[]> {
+export async function listScoreMoves(input: {
+  days: number;
+  minDelta: number;
+  limit: number;
+}): Promise<ScoreMove[]> {
   const rows = await query<{
     slug: string;
     title: string;
@@ -127,7 +140,7 @@ export async function listLiveCalls(): Promise<LiveCall[]> {
   }>(
     `SELECT g.slug, g.title, st.name AS studio, call.created_at::text AS called_at, g.release_date::text,
             call.flop_risk::float8 AS flop_risk, call.band AS called_band, lock.band AS outcome
-     FROM games g
+     FROM (SELECT * FROM games WHERE NOT is_dlc) g
      JOIN studios st ON st.id = g.studio_id
      JOIN LATERAL (
        SELECT band FROM score_snapshots WHERE game_id = g.id AND kind = 'lock' AND band IS NOT NULL

@@ -19,7 +19,7 @@ export async function listCalendar(): Promise<CalendarGame[]> {
     `SELECT g.slug, g.title, g.release_date::text, g.release_window,
             s.slug AS studio_slug, s.name AS studio_name, g.phase,
             latest.flop_risk, latest.band, locked.outcome_band
-     FROM games g
+     FROM (SELECT * FROM games WHERE NOT is_dlc) g
      JOIN studios s ON s.id = g.studio_id
      LEFT JOIN LATERAL (
        SELECT snap.flop_risk::float8 AS flop_risk, snap.band
@@ -110,12 +110,24 @@ export async function getPersonNote(slug: string): Promise<PersonNote | null> {
 export type PublisherNote = {
   slug: string;
   name: string;
-  studios: { slug: string; name: string; location: string | null; founded: string | null }[];
-  ownership: { slug: string; name: string; start_date: string | null; end_date: string | null }[];
+  studios: {
+    slug: string;
+    name: string;
+    location: string | null;
+    founded: string | null;
+  }[];
+  ownership: {
+    slug: string;
+    name: string;
+    start_date: string | null;
+    end_date: string | null;
+  }[];
   games: CalendarGame[];
 };
 
-export async function getPublisherNote(slug: string): Promise<PublisherNote | null> {
+export async function getPublisherNote(
+  slug: string,
+): Promise<PublisherNote | null> {
   const publishers = await query<{ slug: string; name: string }>(
     `SELECT slug, name FROM publishers WHERE slug = $1`,
     [slug],
@@ -142,7 +154,7 @@ export async function getPublisherNote(slug: string): Promise<PublisherNote | nu
   const games = await query<CalendarGame>(
     `SELECT g.slug, g.title, g.release_date::text, g.release_window,
             s.slug AS studio_slug, s.name AS studio_name
-     FROM games g
+     FROM (SELECT * FROM games WHERE NOT is_dlc) g
      JOIN studios s ON s.id = g.studio_id
      JOIN publishers p ON p.id = g.publisher_id
      WHERE p.slug = $1
@@ -156,7 +168,7 @@ export async function listUnscoredLocked(): Promise<CalendarGame[]> {
   return query<CalendarGame>(
     `SELECT g.slug, g.title, g.release_date::text, g.release_window,
             s.slug AS studio_slug, s.name AS studio_name
-     FROM games g
+     FROM (SELECT * FROM games WHERE NOT is_dlc) g
      JOIN studios s ON s.id = g.studio_id
      WHERE g.phase = 'locked'
        AND NOT EXISTS (
@@ -180,7 +192,8 @@ export async function listDelays(): Promise<DelayRow[]> {
   );
 }
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const UUID =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 const STORE_HOST = `substring(src.url from '^https?://([^/]+)') ~* '^(store\\.steampowered\\.com|store\\.playstation\\.com|(www\\.)?xbox\\.com|store\\.epicgames\\.com|(www\\.)?gog\\.com|(www\\.)?nintendo\\.com)$'`;
 
@@ -241,7 +254,10 @@ export type SnapshotPermalink = {
   key: string;
 };
 
-export async function getSnapshotPermalink(slug: string, id: string): Promise<SnapshotPermalink | null> {
+export async function getSnapshotPermalink(
+  slug: string,
+  id: string,
+): Promise<SnapshotPermalink | null> {
   const rows = await query<Omit<SnapshotPermalink, "key">>(
     `SELECT g.slug, g.title, s.id, s.created_at::text, s.kind,
             s.flop_risk::float8 AS flop_risk, s.band, s.change_note, s.is_official_prediction,
@@ -254,7 +270,9 @@ export async function getSnapshotPermalink(slug: string, id: string): Promise<Sn
   );
   if (rows.length === 0) return null;
   const keys = snapshotDateKeys(rows.map((row) => row.created_at));
-  const index = UUID.test(id) ? rows.findIndex((row) => row.id === id) : keys.indexOf(id);
+  const index = UUID.test(id)
+    ? rows.findIndex((row) => row.id === id)
+    : keys.indexOf(id);
   if (index < 0) return null;
   return { ...rows[index], key: keys[index] };
 }
