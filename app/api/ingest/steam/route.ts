@@ -1,14 +1,30 @@
 import pg from "pg";
 import { saveSteam, steamJobs, type SteamPayload } from "@/ingest/lifecycle";
+import {
+  saveSteamBackfill,
+  steamBackfillJobs,
+  type SteamBackfillPayload,
+} from "@/ingest/backfill";
 import { runGamePassSync } from "@/ingest/gamepass";
 import { runPsPlusSync } from "@/ingest/psplus";
 import { runEpicSync } from "@/ingest/epic";
 import { runXboxStoreLinks } from "@/ingest/xbox-store";
 import { recordSteamRun } from "@/ingest/status";
-import { breakoutJobs, runBreakouts, saveChart, type ChartRow, type SteamApp } from "@/ingest/breakouts";
+import {
+  breakoutJobs,
+  runBreakouts,
+  saveChart,
+  type ChartRow,
+  type SteamApp,
+} from "@/ingest/breakouts";
 import { runDossierPass } from "@/ingest/dossier";
 import { refreshPlatforms } from "@/ingest/platform-refresh";
-import { applyFactDecisions, applyScoreDecisions, runDeepResearch, scanResearchQueue } from "@/ingest/deep-research";
+import {
+  applyFactDecisions,
+  applyScoreDecisions,
+  runDeepResearch,
+  scanResearchQueue,
+} from "@/ingest/deep-research";
 import { ARTICLES } from "@/content/articles";
 import { measureBacklog } from "@/ingest/cadence";
 import { HOURLY_BACKLOG } from "@/ingest/caps";
@@ -21,8 +37,12 @@ export const runtime = "nodejs";
 
 const today = () => new Date().toISOString().slice(0, 10);
 
-async function withClient<T>(run: (client: pg.Client) => Promise<T>): Promise<T> {
-  const client = new pg.Client({ connectionString: hyperdriveUrl() ?? process.env.DATABASE_URL });
+async function withClient<T>(
+  run: (client: pg.Client) => Promise<T>,
+): Promise<T> {
+  const client = new pg.Client({
+    connectionString: hyperdriveUrl() ?? process.env.DATABASE_URL,
+  });
   await client.connect();
   try {
     return await run(client);
@@ -41,6 +61,12 @@ export async function GET() {
       ...(await steamJobs(client, today())),
       // Breakout watch: Steam store details for most-played apps we haven't looked up yet.
       chartApps: await breakoutJobs(client).catch(() => []),
+      // Backfill: older games' app ids, review summaries and SteamCharts launch history.
+      backfill: await steamBackfillJobs(client, today()).catch(() => ({
+        lookups: [],
+        reviews: [],
+        history: [],
+      })),
     })),
   );
 }
@@ -53,53 +79,103 @@ function authorized(request: Request): boolean {
 
 /** POST: what the GitHub job found on Steam. */
 export async function POST(request: Request) {
-  if (!authorized(request)) return Response.json({ error: "unauthorized" }, { status: 401 });
-  const payload = (await request.json().catch(() => ({}))) as SteamPayload & { chart?: ChartRow[]; apps?: SteamApp[] };
+  if (!authorized(request))
+    return Response.json({ error: "unauthorized" }, { status: 401 });
+  const payload = (await request.json().catch(() => ({}))) as SteamPayload & {
+    chart?: ChartRow[];
+    apps?: SteamApp[];
+    backfill?: SteamBackfillPayload;
+  };
   try {
     return Response.json(
       await withClient(async (client) => {
         const saved = await saveSteam(client, today(), payload);
+        const backfill = payload.backfill
+          ? await saveSteamBackfill(client, today(), payload.backfill).catch(
+              (error: unknown) => ({
+                error:
+                  error instanceof Error
+                    ? error.message
+                    : "backfill save failed",
+              }),
+            )
+          : null;
         // Breakout watch: store Steam's most-played chart, then add any new breakout hit.
-        const breakouts = await saveChart(client, today(), payload.chart, payload.apps)
+        const breakouts = await saveChart(
+          client,
+          today(),
+          payload.chart,
+          payload.apps,
+        )
           .then(() => runBreakouts(client, today()))
-          .catch((error: unknown) => ({ checked: 0, added: [], error: error instanceof Error ? error.message : "breakout check failed" }));
+          .catch((error: unknown) => ({
+            checked: 0,
+            added: [],
+            error:
+              error instanceof Error ? error.message : "breakout check failed",
+          }));
         await recordSteamRun(client, true, saved).catch(() => undefined);
         // The Game Pass lists ride along with the hourly job; the sync itself only runs once a day.
-        const gamePass = await runGamePassSync(client, today()).catch((error: unknown) => ({
-          ok: false,
-          error: error instanceof Error ? error.message : "Game Pass sync failed",
-        }));
-        const psPlus = await runPsPlusSync(client, today()).catch((error: unknown) => ({
-          ok: false,
-          error: error instanceof Error ? error.message : "PS Plus sync failed",
-        }));
+        const gamePass = await runGamePassSync(client, today()).catch(
+          (error: unknown) => ({
+            ok: false,
+            error:
+              error instanceof Error ? error.message : "Game Pass sync failed",
+          }),
+        );
+        const psPlus = await runPsPlusSync(client, today()).catch(
+          (error: unknown) => ({
+            ok: false,
+            error:
+              error instanceof Error ? error.message : "PS Plus sync failed",
+          }),
+        );
         // Epic free games: every 6 hours, and within the hour after a giveaway ends (Thursdays).
         const epic = await runEpicSync(client).catch((error: unknown) => ({
           ok: false,
           error: error instanceof Error ? error.message : "Epic sync failed",
         }));
         // Xbox store buttons: link a few more games to their Standard Edition each hour.
-        const xboxStore = await runXboxStoreLinks(client).catch((error: unknown) => ({
-          ok: false,
-          error: error instanceof Error ? error.message : "Xbox store links failed",
-        }));
+        const xboxStore = await runXboxStoreLinks(client).catch(
+          (error: unknown) => ({
+            ok: false,
+            error:
+              error instanceof Error
+                ? error.message
+                : "Xbox store links failed",
+          }),
+        );
         // Backfill: one studio profile (history, people, owners, back catalog) and platform lists, every hour,
         // so studios the data pull adds get the same depth as the hand-built ones within days, not years.
-        const dossiers = await runDossierPass(client, today(), 1).catch((error: unknown) => ({
-          ok: false,
-          error: error instanceof Error ? error.message : "dossier failed",
-        }));
-        const platforms = await refreshPlatforms(client).catch((error: unknown) => ({
-          updated: [],
-          error: error instanceof Error ? error.message : "platform refresh failed",
-        }));
+        const dossiers = await runDossierPass(client, today(), 1).catch(
+          (error: unknown) => ({
+            ok: false,
+            error: error instanceof Error ? error.message : "dossier failed",
+          }),
+        );
+        const platforms = await refreshPlatforms(client).catch(
+          (error: unknown) => ({
+            updated: [],
+            error:
+              error instanceof Error
+                ? error.message
+                : "platform refresh failed",
+          }),
+        );
         // Deep research: apply Aaron's score decisions, re-rank which studios need research, then research one.
         const research = await (async () => {
-          const decisions = { scores: await applyScoreDecisions(client), facts: await applyFactDecisions(client) };
-          const scan = await scanResearchQueue(client, today(), [...new Set(ARTICLES.flatMap((a) => a.studioSlugs))]);
+          const decisions = {
+            scores: await applyScoreDecisions(client),
+            facts: await applyFactDecisions(client),
+          };
+          const scan = await scanResearchQueue(client, today(), [
+            ...new Set(ARTICLES.flatMap((a) => a.studioSlugs)),
+          ]);
           const ran = await runDeepResearch(client);
           return { decisions, queuedNow: scan.queued, ran };
-        })().catch((error: unknown) => ({ error: error instanceof Error ? error.message : "research failed" }));
+        })().catch((error: unknown) => ({
+          error: error instanceof Error ? error.message : "research failed",
+        }));
         // Backlog: between full passes, keep grading and scoring in small batches every hour.
         const backlog = await (async () => {
           const size = await measureBacklog(client, today());
@@ -110,16 +186,43 @@ export async function POST(request: Request) {
             out.lockFailed = locks.lockFailed.length;
           }
           if (size.unscored > 0) {
-            const all = (await client.query<{ slug: string }>("SELECT slug FROM studios")).rows.map((row) => row.slug);
-            out.scored = (await runBaselinePass(client, { studios: all, limit: HOURLY_BACKLOG.baselines })).scored;
+            const all = (
+              await client.query<{ slug: string }>("SELECT slug FROM studios")
+            ).rows.map((row) => row.slug);
+            out.scored = (
+              await runBaselinePass(client, {
+                studios: all,
+                limit: HOURLY_BACKLOG.baselines,
+              })
+            ).scored;
           }
           return out;
-        })().catch((error: unknown) => ({ error: error instanceof Error ? error.message : "backlog batch failed" }));
-        return { ...saved, breakouts, dossiers, platforms, research, backlog, gamePass, psPlus, epic, xboxStore };
+        })().catch((error: unknown) => ({
+          error:
+            error instanceof Error ? error.message : "backlog batch failed",
+        }));
+        return {
+          ...saved,
+          backfill,
+          breakouts,
+          dossiers,
+          platforms,
+          research,
+          backlog,
+          gamePass,
+          psPlus,
+          epic,
+          xboxStore,
+        };
       }),
     );
   } catch (error) {
-    await withClient((client) => recordSteamRun(client, false, { error: "save failed" })).catch(() => undefined);
-    return Response.json({ error: error instanceof Error ? error.message : "save failed" }, { status: 500 });
+    await withClient((client) =>
+      recordSteamRun(client, false, { error: "save failed" }),
+    ).catch(() => undefined);
+    return Response.json(
+      { error: error instanceof Error ? error.message : "save failed" },
+      { status: 500 },
+    );
   }
 }
