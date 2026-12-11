@@ -1,0 +1,34 @@
+name: Editor check
+
+# Editor agent: on every push that changes an article, checks it against the house rules (headline case, quote
+# length, one quote per source, checklist icons, images, sources, facts) and comments the findings on the commit.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "content/articles/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Check changed articles
+        run: |
+          changed=$(git diff --name-only HEAD~1 HEAD -- content/articles | grep -v -e index.ts -e passed.ts || true)
+          npx tsx scripts/editor-check.ts $changed
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
