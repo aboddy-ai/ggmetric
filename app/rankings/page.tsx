@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { JsonLd } from "@/components/json-ld";
-import { RankedGames } from "@/components/ranked-games";
+import { GameExplorer } from "@/components/game-explorer";
+import { formatLongUtc } from "@/lib/format";
+import { isIndieStudio } from "@/lib/indie-studios";
 import { listGames } from "@/lib/queries";
 import { splitRankings } from "@/lib/rankings";
 import { datasetStructuredData, pageMeta, siteOrigin } from "@/lib/search";
 
-const RANKINGS_DESCRIPTION = "Every open game ranked by Flop Risk: the riskiest upcoming games and the safest bets.";
+const RANKINGS_DESCRIPTION =
+  "Every open game ranked by Flop Risk: the riskiest upcoming games and the safest bets.";
 
 export const metadata: Metadata = pageMeta({
   title: "Rankings · GGMetric",
@@ -14,11 +17,25 @@ export const metadata: Metadata = pageMeta({
   path: "/rankings",
 });
 
+export const dynamic = "force-dynamic";
+
 export default async function RankingsPage() {
   const split = splitRankings(await listGames());
+  const games = split.watchList.map((game) => ({
+    ...game,
+    indie: isIndieStudio(game.studio_slug),
+  }));
+  const lastScan = games.reduce<string | null>(
+    (max, game) =>
+      game.scanned_at && (!max || game.scanned_at > max)
+        ? game.scanned_at
+        : max,
+    null,
+  );
+  const now = Date.now();
 
   return (
-    <article className="mx-auto flex max-w-3xl flex-col gap-10">
+    <article className="mx-auto flex max-w-4xl flex-col gap-6">
       <JsonLd
         data={datasetStructuredData({
           origin: siteOrigin(),
@@ -31,24 +48,21 @@ export default async function RankingsPage() {
       <header>
         <h1 className="text-4xl font-extrabold tracking-tight">Rankings</h1>
         <p className="mt-3 text-base leading-7 text-white/85">
-          Every game we&apos;re still watching, ranked by its current Flop Risk. Games that have shipped and been graded,
-          including our best calls and biggest misses, are on{" "}
+          Every game we&apos;re still watching, by its current Flop Risk: 0 is
+          safest, 100 is riskiest. Filter by band, platform, release or studio.
+          Shipped and graded games, with our hits and misses, are on{" "}
           <Link href="/receipts" className="text-[#5ee08a] hover:underline">
             Receipts
           </Link>
           .
         </p>
+        <p className="mt-2 text-xs text-white/50">
+          {games.length} open games
+          {lastScan ? ` · data last updated ${formatLongUtc(lastScan)}` : ""}.
+          Each row shows when we last added anything for that game.
+        </p>
       </header>
-      <section>
-        <h2 className="text-2xl font-extrabold tracking-tight">Watch List</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Open games, highest Flop Risk first.</p>
-        <RankedGames games={split.watchList} empty="No open game has a Flop Risk." />
-      </section>
-      <section>
-        <h2 className="text-2xl font-extrabold tracking-tight">Safest Bets</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Open games, lowest Flop Risk first.</p>
-        <RankedGames games={split.safest} empty="No open game has a Flop Risk." />
-      </section>
+      <GameExplorer games={games} mode="open" now={now} />
     </article>
   );
 }
