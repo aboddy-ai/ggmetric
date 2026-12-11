@@ -106,12 +106,12 @@ const article: Article = {
       type: "checklist",
       title: "Before You Run It",
       items: [
-        { text: "Download it from GS-ZeroHook only", hit: true, note: "Not a mirror, not a lookalike, not a .7z from a stranger." },
-        { text: "Make a Windows restore point first", hit: true, note: "Restore Everything should cover you. A restore point covers you if it doesn't." },
-        { text: "Know it runs as admin and bypasses the script policy", hit: true, note: "The official install line runs PowerShell as Administrator with ExecutionPolicy Bypass. Open source means you can read it first." },
-        { text: "Keep overlays you actually use", hit: true, note: "Discord voice overlay, the Steam overlay, RivaTuner: you pick what stays." },
-        { text: "Expect a miracle on a GPU-bound PC", hit: false, note: "If your graphics card is maxed out, you'll free memory, not frames." },
-        { text: "Run it blind on a PC you play anti-cheat games on", hit: false, note: "The README warns that changing launcher or overlay DLL permissions can trigger anti-cheat or integrity warnings in some online games." },
+        { text: "Download it from GS-ZeroHook only", hit: false, note: "Not a mirror, not a lookalike, not a .7z from a stranger." },
+        { text: "Make a Windows restore point first", hit: false, note: "Restore Everything should cover you. A restore point covers you if it doesn't." },
+        { text: "Know it runs as admin and bypasses the script policy", hit: false, note: "The official install line runs PowerShell as Administrator with ExecutionPolicy Bypass. Open source means you can read it first." },
+        { text: "Keep overlays you actually use", hit: false, note: "Discord voice overlay, the Steam overlay, RivaTuner: you pick what stays." },
+        { text: "Expect a miracle on a GPU-bound PC", hit: true, note: "If your graphics card is maxed out, you'll free memory, not frames." },
+        { text: "Run it blind on a PC you play anti-cheat games on", hit: true, note: "The README warns that changing launcher or overlay DLL permissions can trigger anti-cheat or integrity warnings in some online games." },
       ],
     },
     {
