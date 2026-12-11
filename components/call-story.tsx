@@ -1,7 +1,7 @@
 import { Lock } from "lucide-react";
 import { YourCall } from "@/components/your-call";
 import { FINAL_SCORE_LABEL, finalFlopScore } from "@/lib/format";
-import { BAND_MEANING, CALL_LEAD_DAYS, shiftLabel, splitNote, type EarlyRead, type Stage } from "@/lib/reception";
+import { BAND_MEANING, CALL_LEAD_DAYS, MIN_COVERAGE, shiftLabel, splitNote, type EarlyRead, type Measure, type Stage } from "@/lib/reception";
 import type { Band } from "@/lib/scoring";
 
 const COLOR: Record<string, string> = { Hit: "var(--hit)", Solid: "var(--solid)", Mixed: "var(--mixed)", Flop: "var(--flop)" };
@@ -34,6 +34,64 @@ function BandWord({ band, dashed = false }: { band: string | null; dashed?: bool
       style={{ color: COLOR[band] ?? "white" }}
     >
       {band}
+    </div>
+  );
+}
+
+const STATE_TEXT: Record<Measure["state"], string> = {
+  in: "",
+  thin: "Not enough yet",
+  later: "At final grade",
+  missing: "Not in yet",
+};
+
+/** The five measures the grade is built from: what's in, what isn't, and how much of the grade that covers. */
+function Scorecard({ read, lockLabel }: { read: EarlyRead; lockLabel: string | null }) {
+  const pct = Math.round(read.coverage * 100);
+  const count = read.measures.filter((m) => m.state === "in").length;
+  const enough = read.band != null;
+  return (
+    <div className="mt-4">
+      <div className="flex items-baseline justify-between gap-2 text-[11px]">
+        <span className="font-semibold text-white/80">
+          {count} of 5 measures in · {pct}% of the grade
+        </span>
+        <span className={enough ? "text-[#5ee08a]" : "text-[var(--mixed)]"}>
+          {enough ? "Enough to call" : `Need ${MIN_COVERAGE * 100}% and a player count`}
+        </span>
+      </div>
+      <span className="mt-1 block h-1 overflow-hidden rounded-full bg-white/10" aria-hidden>
+        <span className="block h-full rounded-full bg-[#5ee08a]" style={{ width: `${pct}%` }} />
+      </span>
+      <ul className="mt-3 flex flex-col gap-2.5">
+        {read.measures.map((m) => (
+          <li key={m.key} className="text-xs">
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="font-semibold text-white/85">
+                {m.label} <span className="font-normal text-white/40">{Math.round(m.weight * 100)}%</span>
+              </span>
+              {m.state === "in" && m.value != null ? (
+                <span className="tabular-nums text-white">
+                  {Math.round(m.value)}
+                  <span className="text-white/45">/100</span>
+                </span>
+              ) : (
+                <span className="text-white/45">{STATE_TEXT[m.state]}</span>
+              )}
+            </div>
+            {m.state === "in" && m.value != null ? (
+              <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-white/10">
+                <span className="block h-full rounded-full bg-white/80" style={{ width: `${Math.max(2, Math.min(100, m.value))}%` }} />
+              </span>
+            ) : null}
+            <span className="mt-0.5 block text-[11px] text-white/50">{m.note}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 rounded-md bg-white/[0.05] px-3 py-2 text-xs text-white/80">
+        <span className="font-semibold text-white">Final grade: {lockLabel ?? "90 days after launch"}.</span> Every measure
+        we can find counts then, so this can still move.
+      </p>
     </div>
   );
 }
@@ -142,7 +200,8 @@ export function CallStory(props: CallStoryProps) {
               </p>
             </>
           )}
-          {stage !== "upcoming" && (props.critic || playerValue != null) ? (
+          {stage === "landing" && read ? <Scorecard read={read} lockLabel={props.lockLabel} /> : null}
+          {stage === "final" && (props.critic || playerValue != null) ? (
             <ul className="mt-4 flex flex-col gap-2.5">
               {props.critic ? (
                 <Bar
@@ -161,9 +220,8 @@ export function CallStory(props: CallStoryProps) {
           {split && stage !== "upcoming" ? <p className="mt-2 text-xs font-semibold text-[var(--mixed)]">{split}</p> : null}
           {stage === "landing" ? (
             <p className="mt-3 text-xs leading-5 text-white/50">
-              {read?.band ? `Early read from ${read.basis}` : "No early read yet: reviews alone don't make a call"}
-              {props.steamPeak && !read?.basis.includes("Steam peak") ? `; Steam peak ${props.steamPeak.toLocaleString("en-US")} players` : ""}. The final grade on{" "}
-              {props.lockLabel ?? "lock day"} adds sales and what happens to the studio, so it can still move.
+              {read?.band ? `Early read from ${read.basis}.` : "No early read yet: reviews alone don't make a call."}
+              {read ? "" : ` The final grade on ${props.lockLabel ?? "lock day"} counts reviews, players, sales and what happens to the studio.`}
             </p>
           ) : null}
         </div>
@@ -185,6 +243,7 @@ export function HeroSummary({
   flopRisk,
   resultBand,
   verdict,
+  lockLabel = null,
 }: {
   stage: Stage;
   callBand: string | null;
@@ -192,6 +251,8 @@ export function HeroSummary({
   flopRisk: number | null;
   resultBand: string | null;
   verdict: string | null;
+  /** The final grade's date, shown while a game is still landing. */
+  lockLabel?: string | null;
 }) {
   const resultLabel = stage === "final" ? "Final" : stage === "landing" ? "So Far" : null;
   return (
@@ -226,6 +287,12 @@ export function HeroSummary({
       <p className="mt-2 text-sm text-white/80">
         {flopRisk != null ? `Flop Risk ${flopRisk}/100 (lower is safer)` : "Not scored yet"}
         {verdict ? ` · ${verdict}` : ""}
+        {stage === "landing" && lockLabel ? (
+          <>
+            {" · "}
+            <span className="font-semibold text-white">Final grade {lockLabel}</span>
+          </>
+        ) : null}
       </p>
     </div>
   );
