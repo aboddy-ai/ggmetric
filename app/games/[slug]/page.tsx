@@ -339,6 +339,8 @@ export default async function GamePage({
                 86_400_000,
             )
           : null,
+        // Saved after release (back-catalog and late imports): a hindsight score, not a pre-launch call.
+        hindsight: Boolean(releaseDay && callSnap.created_at.slice(0, 10) > releaseDay),
       }
     : null;
   const currentView = shownBand
@@ -360,6 +362,7 @@ export default async function GamePage({
               band: callView.band,
               flopRisk: callView.flopRisk,
               dateLabel: callView.dateLabel,
+              hindsight: callView.hindsight,
             }
           : null,
         current: currentView,
@@ -463,7 +466,7 @@ export default async function GamePage({
         ? {
             band: read?.band ?? null,
             basis: read?.basis ?? null,
-            callBand: callView?.band ?? null,
+            callBand: callView?.hindsight ? null : (callView?.band ?? null),
             lockLabel,
             missing: read?.missing ?? [],
           }
@@ -553,7 +556,9 @@ export default async function GamePage({
               }
               callLabel={
                 callView
-                  ? "Our Call"
+                  ? callView.hindsight
+                    ? "Hindsight Score"
+                    : "Our Call"
                   : stage === "upcoming"
                     ? "Our Current Read"
                     : "No Call Made"
