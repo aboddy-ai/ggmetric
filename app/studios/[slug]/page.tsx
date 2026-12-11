@@ -1,11 +1,15 @@
 import { RelatedReading } from "@/components/related-reading";
+import { addReadMore } from "@/lib/article-read-more";
 import { articlesForStudio } from "@/lib/article-links";
 import { loadDbCovers } from "@/lib/db-covers";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { GameArt } from "@/components/game-art";
 import { JsonLd } from "@/components/json-ld";
-import { HighlightBoard, type HighlightRow } from "@/components/highlight-board";
+import {
+  HighlightBoard,
+  type HighlightRow,
+} from "@/components/highlight-board";
 import { MissingSlug } from "@/components/missing";
 import { PageTabs } from "@/components/page-tabs";
 import { SourceGroups } from "@/components/source-groups";
@@ -19,7 +23,12 @@ import { isUpcomingLaunch } from "@/lib/highlights";
 import { highlightOutletAllowed } from "@/lib/outlets";
 import { getStudioPage } from "@/lib/queries";
 import { isIndieStudio } from "@/lib/indie-studios";
-import { pageMeta, siteOrigin, studioStructuredData, studioTitle } from "@/lib/search";
+import {
+  pageMeta,
+  siteOrigin,
+  studioStructuredData,
+  studioTitle,
+} from "@/lib/search";
 
 export async function generateMetadata({
   params,
@@ -28,8 +37,14 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const data = await getStudioPage(slug);
-  if (!data) return { title: "Studio not found · GGMetric", robots: { index: false, follow: true } };
-  const asOf = data.score ? formatLongUtc(data.score.created_at) : "the latest entry";
+  if (!data)
+    return {
+      title: "Studio not found · GGMetric",
+      robots: { index: false, follow: true },
+    };
+  const asOf = data.score
+    ? formatLongUtc(data.score.created_at)
+    : "the latest entry";
   return pageMeta({
     title: studioTitle(data.studio.name),
     description: studioAnswer({
@@ -43,7 +58,11 @@ export async function generateMetadata({
   });
 }
 
-export default async function StudioPage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function StudioPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
   await loadDbCovers();
   const { slug } = await params;
   const data = await getStudioPage(slug);
@@ -58,7 +77,10 @@ export default async function StudioPage({ params }: { params: Promise<{ slug: s
     graded: data.graded,
     pending: data.pending,
   });
-  const sourceCount = data.sourceGroups.reduce((sum, group) => sum + group.sources.length, 0);
+  const sourceCount = data.sourceGroups.reduce(
+    (sum, group) => sum + group.sources.length,
+    0,
+  );
   const bars = [
     ...data.games.map((game) => ({
       slug: game.slug,
@@ -79,7 +101,10 @@ export default async function StudioPage({ params }: { params: Promise<{ slug: s
     })),
   ].sort((a, b) => (a.release_date ?? "").localeCompare(b.release_date ?? ""));
   const releaseBySlug = new Map(
-    [...data.games, ...data.baseline].map((game) => [game.slug, game.release_date]),
+    [...data.games, ...data.baseline].map((game) => [
+      game.slug,
+      game.release_date,
+    ]),
   );
   const leaders = leadershipBars(
     data.roles.map((role) => ({
@@ -87,26 +112,40 @@ export default async function StudioPage({ params }: { params: Promise<{ slug: s
       title: role.title,
       start: role.start_date,
       end: role.end_date,
-      gameRelease: role.game_slug ? releaseBySlug.get(role.game_slug) ?? null : null,
+      gameRelease: role.game_slug
+        ? (releaseBySlug.get(role.game_slug) ?? null)
+        : null,
     })),
-    data.events.map((event) => ({ type: event.type, date: event.date, headline: event.headline })),
+    data.events.map((event) => ({
+      type: event.type,
+      date: event.date,
+      headline: event.headline,
+    })),
     data.people,
   );
-  const incomplete = data.roles.filter((role) => !role.start_date || role.game_slug);
+  const incomplete = data.roles.filter(
+    (role) => !role.start_date || role.game_slug,
+  );
   const today = new Date().toISOString().slice(0, 10);
-  const highlightRows: HighlightRow[] = data.events
-    .filter((event) => !isUpcomingLaunch(event, today) && highlightOutletAllowed(event.headline))
-    .map((event) => ({
-    ...event,
-    event_studio_slug: event.studio_slug,
-    event_studio_name: event.studio_name,
-    game_studio_slug: event.game_slug ? null : event.studio_slug,
-    game_studio_name: event.game_slug ? null : event.studio_name,
-    game_cancelled: isCancelledPhase(
-      data.games.find((game) => game.slug === event.game_slug)?.phase
-        ?? data.baseline.find((game) => game.slug === event.game_slug)?.phase,
-    ),
-  }));
+  const highlightRows: HighlightRow[] = await addReadMore(
+    data.events
+      .filter(
+        (event) =>
+          !isUpcomingLaunch(event, today) &&
+          highlightOutletAllowed(event.headline),
+      )
+      .map((event) => ({
+        ...event,
+        event_studio_slug: event.studio_slug,
+        event_studio_name: event.studio_name,
+        game_studio_slug: event.game_slug ? null : event.studio_slug,
+        game_studio_name: event.game_slug ? null : event.studio_name,
+        game_cancelled: isCancelledPhase(
+          data.games.find((game) => game.slug === event.game_slug)?.phase ??
+            data.baseline.find((game) => game.slug === event.game_slug)?.phase,
+        ),
+      })),
+  );
 
   const catalog = [...data.games].reverse();
 
@@ -133,7 +172,9 @@ export default async function StudioPage({ params }: { params: Promise<{ slug: s
           Newest first. Bands are Hit, Solid, Mixed, and Flop.
         </p>
         {catalog.length === 0 ? (
-          <p className="mt-3 text-sm text-muted-foreground">No games are recorded for this studio.</p>
+          <p className="mt-3 text-sm text-muted-foreground">
+            No games are recorded for this studio.
+          </p>
         ) : (
           <StudioGames games={catalog} />
         )}
@@ -141,14 +182,26 @@ export default async function StudioPage({ params }: { params: Promise<{ slug: s
 
       {data.baseline.length ? (
         <section>
-          <h2 className="text-2xl font-extrabold tracking-tight">Earlier, not scored</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Cited by the case file. These games were not given a Flop Risk.</p>
+          <h2 className="text-2xl font-extrabold tracking-tight">
+            Earlier, not scored
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Cited by the case file. These games were not given a Flop Risk.
+          </p>
           <ul className="mt-4 flex max-w-full min-w-0 gap-3 overflow-x-auto">
             {data.baseline.map((game) => (
               <li key={game.slug} className="w-28 shrink-0">
                 <Link href={`/games/${game.slug}`} className="group block">
-                  <GameArt slug={game.slug} title={game.title} window={game.release_window} className="w-full shadow-none" cancelled={isCancelledPhase(game.phase)} />
-                  <div className="mt-2 text-sm font-semibold leading-snug group-hover:text-[#5ee08a]">{game.title}</div>
+                  <GameArt
+                    slug={game.slug}
+                    title={game.title}
+                    window={game.release_window}
+                    className="w-full shadow-none"
+                    cancelled={isCancelledPhase(game.phase)}
+                  />
+                  <div className="mt-2 text-sm font-semibold leading-snug group-hover:text-[#5ee08a]">
+                    {game.title}
+                  </div>
                   <div className="text-xs text-white/50">
                     {game.release_window ?? "Date not set"}
                     {game.metacritic != null ? ` · ${game.metacritic}` : ""}
@@ -163,16 +216,29 @@ export default async function StudioPage({ params }: { params: Promise<{ slug: s
       <RelatedReading articles={articlesForStudio(slug)} />
 
       <section>
-        <h2 className="mb-1 text-2xl font-extrabold tracking-tight">Highlights</h2>
+        <h2 className="mb-1 text-2xl font-extrabold tracking-tight">
+          Highlights
+        </h2>
         {highlightRows.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No studio events are on file.</p>
+          <p className="text-sm text-muted-foreground">
+            No studio events are on file.
+          </p>
         ) : (
           <HighlightBoard
             rows={highlightRows}
             types={[...new Set(highlightRows.map((row) => row.type))]}
-            games={data.games.map((game) => ({ slug: game.slug, title: game.title }))}
+            games={data.games.map((game) => ({
+              slug: game.slug,
+              title: game.title,
+            }))}
             studios={[{ slug: studio.slug, name: studio.name }]}
-            filters={{ type: "all", game: "all", studio: "all", impact: "all", sort: "date" }}
+            filters={{
+              type: "all",
+              game: "all",
+              studio: "all",
+              impact: "all",
+              sort: "date",
+            }}
             showFilters={false}
             context={{ hideStudioSlug: studio.slug }}
             showSummary
@@ -184,17 +250,25 @@ export default async function StudioPage({ params }: { params: Promise<{ slug: s
       <section>
         <h2 className="text-2xl font-extrabold tracking-tight">Timeline</h2>
         <p className="mt-1 mb-3 text-sm text-muted-foreground">
-          One year axis for eras, games, headcount, and leadership. Year-only dates sit on that year. A month named in a headcount label is used. Release dots use the stored date.
+          One year axis for eras, games, headcount, and leadership. Year-only
+          dates sit on that year. A month named in a headcount label is used.
+          Release dots use the stored date.
         </p>
         {bars.length === 0 && data.eras.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No timeline rows are stored for this studio.</p>
+          <p className="text-sm text-muted-foreground">
+            No timeline rows are stored for this studio.
+          </p>
         ) : (
           <StudioTimeline
             eras={data.eras}
             games={bars}
             headcount={data.headcount}
             leaders={leaders}
-            pins={data.events.map((event) => ({ id: event.id, date: event.date, headline: event.headline }))}
+            pins={data.events.map((event) => ({
+              id: event.id,
+              date: event.date,
+              headline: event.headline,
+            }))}
           />
         )}
         {incomplete.length ? (
@@ -204,12 +278,23 @@ export default async function StudioPage({ params }: { params: Promise<{ slug: s
             </summary>
             <ul className="mt-2 text-sm text-muted-foreground">
               {incomplete.map((role) => (
-                <li key={`${role.person_slug}-${role.title}-${role.game_slug ?? "studio"}`}>
-                  <Link href={`/people/${role.person_slug}`} className="hover:text-[#5ee08a]">{role.person_name}</Link>
+                <li
+                  key={`${role.person_slug}-${role.title}-${role.game_slug ?? "studio"}`}
+                >
+                  <Link
+                    href={`/people/${role.person_slug}`}
+                    className="hover:text-[#5ee08a]"
+                  >
+                    {role.person_name}
+                  </Link>
                   {`, ${role.title}`}
                   {role.game_title ? ` on ${role.game_title}` : ""}
-                  {role.end_date ? `, through ${role.end_date.slice(0, 4)}` : ""}
-                  {!role.start_date ? ". Start date is not in the case file." : ""}
+                  {role.end_date
+                    ? `, through ${role.end_date.slice(0, 4)}`
+                    : ""}
+                  {!role.start_date
+                    ? ". Start date is not in the case file."
+                    : ""}
                 </li>
               ))}
             </ul>
@@ -218,7 +303,9 @@ export default async function StudioPage({ params }: { params: Promise<{ slug: s
       </section>
 
       <details>
-        <summary className="cursor-pointer text-xs font-semibold text-[#5ee08a]">What is not scored</summary>
+        <summary className="cursor-pointer text-xs font-semibold text-[#5ee08a]">
+          What is not scored
+        </summary>
         <dl className="mt-3 grid max-w-xl grid-cols-[9rem_1fr] gap-y-2 text-sm">
           <dt className="text-muted-foreground">Studio score</dt>
           <dd>{score?.success_score ?? "Not scored"}</dd>
@@ -226,7 +313,9 @@ export default async function StudioPage({ params }: { params: Promise<{ slug: s
           <dd>{score?.studio_flop_risk ?? "Not scored"}</dd>
         </dl>
         <p className="mt-3 max-w-3xl text-sm text-muted-foreground">{answer}</p>
-        <p className="mt-2 max-w-3xl text-sm text-muted-foreground">{latestVersion?.weights.studioFlopRisk.gap}</p>
+        <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
+          {latestVersion?.weights.studioFlopRisk.gap}
+        </p>
       </details>
     </div>
   );
@@ -242,16 +331,24 @@ export default async function StudioPage({ params }: { params: Promise<{ slug: s
           location: studio.location,
           founded: studio.founded,
           ownerName: studio.owner_name,
-          ownerPath: studio.owner_slug ? `/publishers/${studio.owner_slug}` : null,
+          ownerPath: studio.owner_slug
+            ? `/publishers/${studio.owner_slug}`
+            : null,
           successScore: score?.success_score ?? null,
         })}
       />
       <p className="mb-4 text-xs text-muted-foreground">
-        <Link href="/" className="hover:text-[#5ee08a]">Scoreboard</Link>
+        <Link href="/" className="hover:text-[#5ee08a]">
+          Scoreboard
+        </Link>
         {" / "}
         {studio.name}
       </p>
-      <PageTabs overview={overview} sources={<SourceGroups groups={data.sourceGroups} />} sourceCount={sourceCount} />
+      <PageTabs
+        overview={overview}
+        sources={<SourceGroups groups={data.sourceGroups} />}
+        sourceCount={sourceCount}
+      />
     </div>
   );
 }
