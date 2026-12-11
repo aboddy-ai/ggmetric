@@ -4,13 +4,32 @@ import { Search, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
-type Hit = { kind: "game" | "studio" | "article"; title: string; href: string; meta: string; image: string | null };
+type Hit = {
+  kind: "game" | "studio" | "article";
+  title: string;
+  href: string;
+  meta: string;
+  image: string | null;
+};
 
-const KIND_LABEL: Record<Hit["kind"], string> = { game: "Game", studio: "Studio", article: "Article" };
+const KIND_LABEL: Record<Hit["kind"], string> = {
+  game: "Game",
+  studio: "Studio",
+  article: "Article",
+};
 
 /** A search field with a typeahead dropdown; Enter opens the full results page. */
-export function SearchBox({ initial = "", autoFocus = false, onDone }: { initial?: string; autoFocus?: boolean; onDone?: () => void }) {
+export function SearchBox({
+  initial = "",
+  autoFocus = false,
+  onDone,
+}: {
+  initial?: string;
+  autoFocus?: boolean;
+  onDone?: () => void;
+}) {
   const router = useRouter();
   const [q, setQ] = useState(initial);
   const [hits, setHits] = useState<Hit[]>([]);
@@ -30,7 +49,9 @@ export function SearchBox({ initial = "", autoFocus = false, onDone }: { initial
     }
     const controller = new AbortController();
     const timer = setTimeout(() => {
-      fetch(`/api/search?q=${encodeURIComponent(term)}`, { signal: controller.signal })
+      fetch(`/api/search?q=${encodeURIComponent(term)}`, {
+        signal: controller.signal,
+      })
         .then((response) => response.json() as Promise<{ hits: Hit[] }>)
         .then((data) => {
           setHits(data.hits);
@@ -91,7 +112,12 @@ export function SearchBox({ initial = "", autoFocus = false, onDone }: { initial
           className="h-full min-w-0 flex-1 bg-transparent text-base text-white outline-none placeholder:text-white/35"
         />
         {q ? (
-          <button type="button" onClick={() => setQ("")} aria-label="Clear search" className="text-white/50 hover:text-white">
+          <button
+            type="button"
+            onClick={() => setQ("")}
+            aria-label="Clear search"
+            className="text-white/50 hover:text-white"
+          >
             <X className="size-4" />
           </button>
         ) : null}
@@ -102,7 +128,11 @@ export function SearchBox({ initial = "", autoFocus = false, onDone }: { initial
           className="absolute inset-x-0 top-full z-50 mt-1 max-h-[60dvh] overflow-y-auto rounded-lg bg-[#141414] p-1 shadow-2xl ring-1 ring-white/10"
         >
           {hits.map((hit, index) => (
-            <li key={`${hit.kind}-${hit.href}`} role="option" aria-selected={index === active}>
+            <li
+              key={`${hit.kind}-${hit.href}`}
+              role="option"
+              aria-selected={index === active}
+            >
               <Link
                 href={hit.href}
                 onClick={() => {
@@ -113,16 +143,26 @@ export function SearchBox({ initial = "", autoFocus = false, onDone }: { initial
               >
                 {hit.image ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={hit.image} alt="" className="h-10 w-8 shrink-0 rounded object-cover" loading="lazy" />
+                  <img
+                    src={hit.image}
+                    alt=""
+                    className="h-10 w-8 shrink-0 rounded object-cover"
+                    loading="lazy"
+                  />
                 ) : (
                   <span className="grid h-10 w-8 shrink-0 place-items-center rounded bg-white/5 text-sm font-bold text-white/40">
                     {hit.title.slice(0, 1)}
                   </span>
                 )}
                 <span className="min-w-0">
-                  <span className="block truncate text-sm font-semibold text-white">{hit.title}</span>
+                  <span className="block truncate text-sm font-semibold text-white">
+                    {hit.title}
+                  </span>
                   <span className="block truncate text-xs text-white/50">
-                    <span className="font-semibold text-[#5ee08a]">{KIND_LABEL[hit.kind]}</span> · {hit.meta.replace(/^(Game|Studio) · /, "")}
+                    <span className="font-semibold text-[#5ee08a]">
+                      {KIND_LABEL[hit.kind]}
+                    </span>{" "}
+                    · {hit.meta.replace(/^(Game|Studio) · /, "")}
                   </span>
                 </span>
               </Link>
@@ -146,26 +186,69 @@ export function SearchBox({ initial = "", autoFocus = false, onDone }: { initial
 /** The magnifier in the nav: opens a search bar across the top of the page. */
 export function SearchButton() {
   const [open, setOpen] = useState(false);
+  // The panel drops in under the header so the nav stays visible and usable while searching.
+  const [top, setTop] = useState(56);
+  useEffect(() => {
+    if (!open) return;
+    const measure = () =>
+      setTop(
+        Math.round(
+          document.querySelector("header")?.getBoundingClientRect().bottom ??
+            56,
+        ),
+      );
+    measure();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("resize", measure);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("resize", measure);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
   return (
     <>
       <button
         type="button"
-        onClick={() => setOpen(true)}
-        aria-label="Search"
-        className="group relative grid h-9 place-items-center rounded-md px-2 text-white/70 transition hover:bg-white/10 hover:text-white"
+        onClick={() => setOpen((value) => !value)}
+        aria-label={open ? "Close search" : "Search"}
+        aria-expanded={open}
+        className={`group relative grid h-9 place-items-center rounded-md px-2 transition hover:bg-white/10 hover:text-white ${
+          open ? "bg-white/10 text-white" : "text-white/70"
+        }`}
       >
-        <Search className="size-5" aria-hidden />
+        {open ? (
+          <X className="size-5" aria-hidden />
+        ) : (
+          <Search className="size-5" aria-hidden />
+        )}
         <span className="pointer-events-none absolute top-full left-1/2 z-40 mt-2 -translate-x-1/2 rounded-sm bg-white px-2 py-1 text-[11px] font-semibold whitespace-nowrap text-black opacity-0 shadow-lg transition group-hover:opacity-100 group-focus-visible:opacity-100">
-          Search
+          {open ? "Close" : "Search"}
         </span>
       </button>
-      {open ? (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm" onClick={() => setOpen(false)}>
-          <div className="mx-auto mt-16 w-[min(94vw,40rem)]" onClick={(event) => event.stopPropagation()}>
-            <SearchBox autoFocus onDone={() => setOpen(false)} />
-          </div>
-        </div>
-      ) : null}
+      {/* Portal: the header's backdrop blur would otherwise trap these fixed layers inside it. */}
+      {open && typeof document !== "undefined"
+        ? createPortal(
+            <>
+              <div
+                className="fixed inset-x-0 bottom-0 z-40 bg-black/60 backdrop-blur-sm"
+                style={{ top }}
+                onClick={() => setOpen(false)}
+              />
+              <div
+                className="fixed inset-x-0 z-50 border-b border-white/10 bg-black/95 shadow-2xl"
+                style={{ top }}
+              >
+                <div className="mx-auto w-full max-w-3xl px-3 py-3 sm:px-4">
+                  <SearchBox autoFocus onDone={() => setOpen(false)} />
+                </div>
+              </div>
+            </>,
+            document.body,
+          )
+        : null}
     </>
   );
 }
