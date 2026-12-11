@@ -1,0 +1,31 @@
+name: Monitor
+
+# Hourly: checks ggmetric.com's health, key pages, the latest deploy and the scheduled jobs. Retries a failed job
+# once, and keeps one "Monitor: needs attention" issue open while anything is wrong (GitHub notifies the owner
+# when it opens; it closes itself once things are healthy). See scripts/monitor.mjs.
+
+on:
+  schedule:
+    - cron: "47 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+  actions: write
+  checks: read
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check the site, deploys and jobs
+        run: node scripts/monitor.mjs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SITE_URL: https://ggmetric.com
