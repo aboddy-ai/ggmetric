@@ -45,9 +45,9 @@ const article: Article = {
       type: "checklist",
       title: "BioWare's Last Three Calls",
       items: [
-        { text: "Mass Effect: Andromeda (2017), Flop Risk 61", hit: true, note: "We called Flop. It landed as a Flop." },
-        { text: "Anthem (2019), Flop Risk 58", hit: false, note: "We called Mixed. It landed as a Flop. We missed by one band, and we were too nice." },
-        { text: "Dragon Age: The Veilguard (2024), Flop Risk 82", hit: true, note: "We called Flop. It landed as a Flop." },
+        { text: "Mass Effect: Andromeda (2017), Flop Risk 61", hit: false, note: "We called Flop. It landed as a Flop." },
+        { text: "Anthem (2019), Flop Risk 58", hit: true, note: "We called Mixed. It landed as a Flop. We missed by one band, and we were too nice." },
+        { text: "Dragon Age: The Veilguard (2024), Flop Risk 82", hit: false, note: "We called Flop. It landed as a Flop." },
       ],
     },
     {
