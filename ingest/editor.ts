@@ -202,8 +202,7 @@ async function rewriteHeadlines(db: Db, summary: EditorSummary) {
        ORDER BY e.date DESC NULLS LAST LIMIT $1`,
       [HEADLINES_PER_RUN * 2],
     )
-  )// Highlights from outlets we don't show are hidden by their "X reports" wording; leave those as they are.
-  .rows
+  ).rows // Highlights from outlets we don't show are hidden by their "X reports" wording; leave those as they are.
     .filter(
       (row) =>
         splitReported(row.headline) && highlightOutletAllowed(row.headline),
@@ -234,16 +233,21 @@ async function rewriteHeadlines(db: Db, summary: EditorSummary) {
     body: JSON.stringify({
       model: process.env.ANTHROPIC_EXTRACTION_MODEL ?? "claude-haiku-5-5",
       max_tokens: 3000,
-      messages: [{ role: "user", content: prompt }],
+      // Start the answer with "[" so it comes back as the JSON array and nothing else.
+      messages: [
+        { role: "user", content: prompt },
+        { role: "assistant", content: "[" },
+      ],
     }),
   });
   if (!response.ok) throw new Error(`Claude ${response.status}`);
   const body = (await response.json()) as {
     content?: { type: string; text?: string }[];
   };
-  const text = body.content?.find((part) => part.type === "text")?.text ?? "";
-  const json = text.slice(text.indexOf("["), text.lastIndexOf("]") + 1);
-  if (!json) throw new Error("Claude returned no JSON array");
+  const text = `[${body.content?.find((part) => part.type === "text")?.text ?? ""}`;
+  const json = text.slice(0, text.lastIndexOf("]") + 1);
+  if (json.length < 2)
+    throw new Error(`Claude returned no JSON array: ${text.slice(0, 120)}`);
   const out = JSON.parse(json) as { i: number; headline: string }[];
   for (const item of out) {
     const row = rows[item.i];
