@@ -172,6 +172,30 @@ const article: Article = {
     { title: "GameSpot: Cyberpunk 2077 returns to PlayStation Store", url: "https://www.gamespot.com/articles/cyberpunk-2077-is-returning-to-playstation-store-on-june-21/1100-6492912/" },
     { title: "CD Projekt Red: Update 2.0 for Cyberpunk 2077", url: "https://press.cdprojektred.com/news/1393/update-2-0-for-cyberpunk-2077-is-now-available" },
   ],
+  facts: [
+    {
+      id: "reviews",
+      type: "review",
+      game: "grand-theft-auto-vi",
+      date: "2026-11-18",
+      headline: "Grand Theft Auto VI Reviews Land at 99 on Metacritic",
+      sources: [
+        "https://www.techpowerup.com/354998/gta-6-review-roundup-99-on-metacritic-and-118-perfect-scores",
+        "https://www.thenationalnews.com/arts-culture/pop-culture/2026/11/18/gta-6-reviews-metacritic/",
+      ],
+    },
+    {
+      id: "launch",
+      type: "launch",
+      game: "grand-theft-auto-vi",
+      date: "2026-11-19",
+      headline:
+        "Grand Theft Auto VI Launches as the Biggest Entertainment Launch Ever",
+      sources: [
+        "https://www.gamedeveloper.com/business/grand-theft-auto-vi-is-officially-the-biggest-video-game-launch-ever",
+      ],
+    },
+  ],
 };
 
 export default article;

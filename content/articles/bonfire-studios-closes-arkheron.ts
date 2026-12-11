@@ -138,6 +138,27 @@ const article: Article = {
     { title: "Fenwick: Bonfire Studios Series B funding and HYBE publishing agreement", url: FENWICK },
     { title: "Steam: Arkheron", url: STEAM },
   ],
+  facts: [
+    {
+      id: "early-access",
+      type: "launch",
+      game: "arkheron",
+      date: "2026-11-27",
+      headline: "Arkheron Enters Early Access",
+      sources: [FULLCLEARED],
+    },
+    {
+      id: "closure",
+      type: "shutdown",
+      studio: "bonfire-studios",
+      date: "2026-12-07",
+      headline:
+        "Bonfire Studios Is Closing; Arkheron Servers Go Dark December 31",
+      summary:
+        "Ten days after Arkheron's Early Access launch, CEO Rob Pardo said the launch fell well short and the studio is out of funding.",
+      sources: [FAREWELL, GAMESBEAT_CLOSE],
+    },
+  ],
 };
 
 export default article;

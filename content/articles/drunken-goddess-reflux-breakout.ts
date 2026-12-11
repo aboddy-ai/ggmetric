@@ -125,6 +125,22 @@ const article: Article = {
     { title: "Alliance Arts: Demo cancellation notice", url: "https://alliance-arts.co.jp/en/news-detail/3225/" },
     { title: "Alliance Arts: Company site", url: "https://alliance-arts.co.jp/en/" },
   ],
+  facts: [
+    {
+      id: "launch",
+      type: "launch",
+      game: "drunken-goddess-reflux",
+      date: "2026-12-08",
+      headline:
+        "Drunken Goddess Reflux Launches on Steam and Sells 500,000 on Day One",
+      summary:
+        "It peaked at about 128,000 concurrent players; Alliance Arts announced 500,000+ sales on December 9.",
+      sources: [
+        "https://steamdb.info/app/4150720/charts/",
+        "https://automaton-media.com/en/indie-games/drinking-survival-game-drunken-goddess-reflux-rises-to-top-of-steam-global-revenue-charts-sells-over-500000-copies-on-launch-day/",
+      ],
+    },
+  ],
 };
 
 export default article;

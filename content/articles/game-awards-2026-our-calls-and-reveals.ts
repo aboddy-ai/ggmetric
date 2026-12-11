@@ -187,6 +187,24 @@ const article: Article = {
     { title: "GGMetric: Grand Theft Auto VI", url: "https://ggmetric.com/games/grand-theft-auto-vi" },
     { title: "GGMetric: Marvel's Wolverine", url: "https://ggmetric.com/games/marvels-wolverine" },
   ],
+  facts: [
+    {
+      id: "exodus-date",
+      type: "reveal",
+      game: "exodus",
+      date: "2026-12-10",
+      headline: "Exodus Dated for April 7, 2027",
+      sources: [GR],
+    },
+    {
+      id: "duskbloods-date",
+      type: "reveal",
+      game: "the-duskbloods",
+      date: "2026-12-10",
+      headline: "The Duskbloods Dated for March 18, 2027",
+      sources: [GR],
+    },
+  ],
 };
 
 export default article;

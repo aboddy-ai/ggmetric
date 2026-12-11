@@ -133,6 +133,17 @@ const article: Article = {
     { title: "Wikipedia: Untitled Goose Game", url: GOOSE_WIKI },
     { title: "Wikipedia: ironSource", url: IRONSOURCE_WIKI },
   ],
+  facts: [
+    {
+      id: "game-awards-speech",
+      type: "controversy",
+      game: "big-walk",
+      date: "2026-12-10",
+      headline:
+        "House House Uses Its Game Awards Win to Call for a Game Pass Boycott",
+      sources: [KOTAKU],
+    },
+  ],
 };
 
 export default article;

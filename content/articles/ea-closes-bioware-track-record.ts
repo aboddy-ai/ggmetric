@@ -191,6 +191,29 @@ const article: Article = {
     { title: "Wccftech: Trent Oster on saving Mass Effect", url: "https://wccftech.com/trent-oster-saving-mass-effect-james-ohlen-bioware-reunion/" },
     { title: "GamesRadar: Mike Gamble on the BioWare closure", url: "https://www.gamesradar.com/games/mass-effect/mass-effect-5-lead-says-outpouring-of-support-following-bioware-closure-means-so-much-to-us-but-is-looking-on-the-bright-side-at-least-i-dont-have-to-call-in-sick-when-gta-6-comes-out/" },
   ],
+  facts: [
+    {
+      id: "closure",
+      type: "shutdown",
+      studio: "bioware",
+      date: "2026-10-21",
+      headline: "EA Closes BioWare and Cancels the Next Mass Effect",
+      sources: [
+        "https://www.videogameschronicle.com/news/ea-is-closing-bioware-and-cancelling-the-next-mass-effect/",
+        "https://massivelyop.com/2026/10/21/electronic-arts-officially-shuts-down-bioware-and-lays-of-400-workers-in-the-process/",
+      ],
+    },
+    {
+      id: "layoffs",
+      type: "layoffs",
+      studio: "bioware",
+      date: "2026-10-21",
+      headline: "About 400 Jobs Cut as BioWare Closes",
+      sources: [
+        "https://massivelyop.com/2026/10/21/electronic-arts-officially-shuts-down-bioware-and-lays-of-400-workers-in-the-process/",
+      ],
+    },
+  ],
 };
 
 export default article;

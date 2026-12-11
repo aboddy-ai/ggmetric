@@ -106,6 +106,19 @@ const article: Article = {
     { title: "GameRiv: Rob Run continues to be infested with cheaters despite over 200,000 bans", url: "https://gameriv.com/rob-run-cheaters-200000-bans/" },
     { title: "Game Rant: New game is like GTA 6 Online lite, but fans aren't happy", url: "https://gamerant.com/games-like-gta-6-rob-run-reviews/" },
   ],
+  facts: [
+    {
+      id: "launch",
+      type: "launch",
+      game: "rob-run",
+      date: "2026-11-04",
+      headline:
+        "Rob Run Launches Free on Steam and Climbs Past Half a Million Players",
+      sources: [
+        "https://www.thegamer.com/rob-run-gta-6-alternative-steam-mixed-reviews-ai-disclosure-600000-player-peak/",
+      ],
+    },
+  ],
 };
 
 export default article;

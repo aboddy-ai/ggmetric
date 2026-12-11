@@ -109,6 +109,20 @@ const article: Article = {
     { title: "GamesRadar: S-GAME CEO on making money for games", url: "https://www.gamesradar.com/games/action/many-people-are-making-games-for-money-but-we-make-money-for-games-ceo-says-all-the-studios-releases-were-stepping-stones-to-the-end-goal-of-its-big-kung-fu-action-rpg" },
     { title: "KrASIA: From Rainblood to Phantom Blade Zero", url: "https://kr-asia.com/from-rainblood-to-phantom-blade-zero-the-origins-and-rise-of-s-game" },
   ],
+  facts: [
+    {
+      id: "launch",
+      type: "launch",
+      game: "phantom-blade-zero",
+      date: "2026-10-29",
+      headline: "Phantom Blade Zero Sells 4 Million in 72 Hours",
+      summary: "It peaked at 833,921 concurrent players on Steam.",
+      sources: [
+        "https://www.tweaktown.com/news/114451/phantom-blade-zero-sells-4-million-copies-in-just-3-days-following-record-breaking-steam-launch/index.html",
+        "https://www.ghacks.net/2026/11/03/phantom-blade-zero-sells-4-million-copies-in-72-hours-peaking-at-833921-concurrent-steam-players/",
+      ],
+    },
+  ],
 };
 
 export default article;
