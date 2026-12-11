@@ -1,4 +1,5 @@
 import { RelatedReading } from "@/components/related-reading";
+import { addReadMore } from "@/lib/article-read-more";
 import { articlesForGame } from "@/lib/article-links";
 import { loadDbCovers } from "@/lib/db-covers";
 import type { Metadata } from "next";
@@ -10,7 +11,10 @@ import { CiteControl } from "@/components/cite-control";
 import { JsonLd } from "@/components/json-ld";
 import { EverywhereHub } from "@/components/everywhere-hub";
 import { GameHero } from "@/components/game-hero";
-import { HighlightBoard, type HighlightRow } from "@/components/highlight-board";
+import {
+  HighlightBoard,
+  type HighlightRow,
+} from "@/components/highlight-board";
 import { RedFlagList } from "@/components/red-flags";
 import { MissingSlug } from "@/components/missing";
 import { PageTabs } from "@/components/page-tabs";
@@ -22,8 +26,25 @@ import { isCancelledPhase } from "@/lib/cancelled";
 import { citationLine } from "@/lib/citation";
 import { isUpcomingLaunch } from "@/lib/highlights";
 import { highlightOutletAllowed } from "@/lib/outlets";
-import { bandsOff, bandsOffLabel, FINAL_SCORE_LABEL, finalFlopScore, formatLongUtc, formatNumber, formatPrecision, gameAnswer, isLaunchDayCall, snapshotKindLabel } from "@/lib/format";
-import { getCancellationReason, getGamePage, getGameTrivia, getGameVideos, getSuccessBreakdown } from "@/lib/queries";
+import {
+  bandsOff,
+  bandsOffLabel,
+  FINAL_SCORE_LABEL,
+  finalFlopScore,
+  formatLongUtc,
+  formatNumber,
+  formatPrecision,
+  gameAnswer,
+  isLaunchDayCall,
+  snapshotKindLabel,
+} from "@/lib/format";
+import {
+  getCancellationReason,
+  getGamePage,
+  getGameTrivia,
+  getGameVideos,
+  getSuccessBreakdown,
+} from "@/lib/queries";
 import { isIndieStudio } from "@/lib/indie-studios";
 import { gameTrivia } from "@/lib/game-trivia";
 import { TrailerStrip } from "@/components/trailer-strip";
@@ -36,7 +57,14 @@ import { storeButtons } from "@/lib/stores";
 import { StoreButtons } from "@/components/store-buttons";
 import { assessGame, confidenceRange } from "@/lib/red-flags";
 import { bandFromFlopRisk } from "@/lib/scoring";
-import { callDateFor, earlyRead, lockDateFor, shiftLabel, stageAnswer, stageFor } from "@/lib/reception";
+import {
+  callDateFor,
+  earlyRead,
+  lockDateFor,
+  shiftLabel,
+  stageAnswer,
+  stageFor,
+} from "@/lib/reception";
 import { LEGACY_GAME_SLUGS, snapshotKeyById } from "@/lib/snapshot-link";
 import { buildScoreTimeline } from "@/lib/score-timeline";
 import {
@@ -66,11 +94,17 @@ export async function generateMetadata({
   await loadDbCovers();
   const { slug } = await params;
   const data = await getGamePage(LEGACY_GAME_SLUGS[slug] ?? slug);
-  if (!data) return { title: "Game not found · GGMetric", robots: { index: false, follow: true } };
+  if (!data)
+    return {
+      title: "Game not found · GGMetric",
+      robots: { index: false, follow: true },
+    };
   const closed = data.lock?.band != null && CLOSED_BANDS.has(data.lock.band);
   const reading = closed ? data.prediction : data.shown;
   const metaToday = new Date().toISOString().slice(0, 10);
-  const metaReleased = data.game.release_date != null && data.game.release_date.slice(0, 10) <= metaToday;
+  const metaReleased =
+    data.game.release_date != null &&
+    data.game.release_date.slice(0, 10) <= metaToday;
   const description = gameAnswer({
     asOf: reading ? formatLongUtc(reading.created_at) : "the latest entry",
     title: data.game.title,
@@ -92,7 +126,10 @@ export async function generateMetadata({
     index: gameIsIndexable({
       signals: data.signals.filter((signal) => signal.value != null).length,
       highlights: confirmedGameHighlights(
-        data.events.map((event) => ({ status: event.status, gameSlug: event.game_slug })),
+        data.events.map((event) => ({
+          status: event.status,
+          gameSlug: event.game_slug,
+        })),
         data.game.slug,
       ),
       sources: uniqueSourceCount(data.sourceGroups),
@@ -102,7 +139,11 @@ export async function generateMetadata({
   });
 }
 
-export default async function GamePage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function GamePage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
   await loadDbCovers();
   const { slug } = await params;
   const nextSlug = LEGACY_GAME_SLUGS[slug];
@@ -114,35 +155,64 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
   const closed = lock?.band != null && CLOSED_BANDS.has(lock.band);
   const reading = closed ? prediction : shown;
   const gap = bandsOff(prediction?.band ?? null, lock?.band ?? null);
-  const sourceCount = data.sourceGroups.reduce((sum, group) => sum + group.sources.length, 0);
+  const sourceCount = data.sourceGroups.reduce(
+    (sum, group) => sum + group.sources.length,
+    0,
+  );
   const today = new Date().toISOString().slice(0, 10);
-  const highlightRows: HighlightRow[] = data.events
-    .filter((event) => !isUpcomingLaunch(event, today) && highlightOutletAllowed(event.headline))
-    .map((event) => ({
-    ...event,
-    event_studio_slug: event.studio_slug,
-    event_studio_name: event.studio_name,
-    game_studio_slug: game.studio_slug,
-    game_studio_name: game.studio_name,
-    game_cancelled: event.game_slug === game.slug && isCancelledPhase(game.phase),
-  }));
-  const aboutThisGame = highlightRows.filter((row) => row.game_slug === game.slug);
-  const studioRecord = aboutThisGame.length > 0 ? highlightRows.filter((row) => row.game_slug !== game.slug) : [];
-  const shownHighlights = aboutThisGame.length > 0 ? aboutThisGame : highlightRows;
+  const highlightRows: HighlightRow[] = await addReadMore(
+    data.events
+      .filter(
+        (event) =>
+          !isUpcomingLaunch(event, today) &&
+          highlightOutletAllowed(event.headline),
+      )
+      .map((event) => ({
+        ...event,
+        event_studio_slug: event.studio_slug,
+        event_studio_name: event.studio_name,
+        game_studio_slug: game.studio_slug,
+        game_studio_name: game.studio_name,
+        game_cancelled:
+          event.game_slug === game.slug && isCancelledPhase(game.phase),
+      })),
+  );
+  const aboutThisGame = highlightRows.filter(
+    (row) => row.game_slug === game.slug,
+  );
+  const studioRecord =
+    aboutThisGame.length > 0
+      ? highlightRows.filter((row) => row.game_slug !== game.slug)
+      : [];
+  const shownHighlights =
+    aboutThisGame.length > 0 ? aboutThisGame : highlightRows;
   const lockDate = lockDateFor(game.release_date);
-  const lockLabel = game.phase === "post_launch" && lockDate ? formatPrecision(lockDate, "day") : null;
+  const lockLabel =
+    game.phase === "post_launch" && lockDate
+      ? formatPrecision(lockDate, "day")
+      : null;
   // Our call: the last official prediction made before launch (or at launch, when there wasn't one).
   const releaseDay = game.release_date?.slice(0, 10) ?? null;
-  const officials = data.snapshots.filter((snapshot) => snapshot.is_official_prediction && snapshot.flop_risk != null);
+  const officials = data.snapshots.filter(
+    (snapshot) => snapshot.is_official_prediction && snapshot.flop_risk != null,
+  );
   const callSnap =
-    [...officials].reverse().find((snapshot) => !releaseDay || snapshot.created_at.slice(0, 10) <= releaseDay) ??
+    [...officials]
+      .reverse()
+      .find(
+        (snapshot) =>
+          !releaseDay || snapshot.created_at.slice(0, 10) <= releaseDay,
+      ) ??
     [...officials].reverse().find((snapshot) => snapshot.kind === "launch") ??
     null;
-  const isMadeCall = (snapshot: { change_note: string | null } | null) => (snapshot?.change_note ?? "").startsWith("Our call,");
+  const isMadeCall = (snapshot: { change_note: string | null } | null) =>
+    (snapshot?.change_note ?? "").startsWith("Our call,");
   // A made call already counts the red flags before it, so flags are counted from its date.
   const baselineDate =
     (isMadeCall(reading) ? reading?.created_at.slice(0, 10) : null) ??
-    data.snapshots.find((snapshot) => snapshot.flop_risk != null)?.created_at.slice(0, 10) ??
+    data.snapshots
+      .find((snapshot) => snapshot.flop_risk != null)
+      ?.created_at.slice(0, 10) ??
     null;
   const assessment = assessGame({
     game: {
@@ -168,30 +238,63 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
     baselineDate,
     sweepNote: closed ? null : (reading?.change_note ?? null),
   });
-  const shownRisk = reading?.flop_risk == null ? null : Math.min(100, reading.flop_risk + (closed ? 0 : assessment.added));
+  const shownRisk =
+    reading?.flop_risk == null
+      ? null
+      : Math.min(100, reading.flop_risk + (closed ? 0 : assessment.added));
   const shownBand = closed
     ? (prediction?.band ?? null)
     : assessment.added > 0 && shownRisk != null
       ? bandFromFlopRisk(shownRisk)
       : (reading?.band ?? null);
   const rangeLabel = assessment.range?.label ?? null;
-  const breakdown = lock?.success_score != null ? await getSuccessBreakdown(lock.id) : [];
+  const breakdown =
+    lock?.success_score != null ? await getSuccessBreakdown(lock.id) : [];
   const videos = await getGameVideos(game.slug);
-  const cancelReason = isCancelledPhase(game.phase) ? await getCancellationReason(game.slug) : null;
-  const stage = stageFor({ phase: game.phase, release: releaseDay, today, locked: closed });
+  const cancelReason = isCancelledPhase(game.phase)
+    ? await getCancellationReason(game.slug)
+    : null;
+  const stage = stageFor({
+    phase: game.phase,
+    release: releaseDay,
+    today,
+    locked: closed,
+  });
   const latestMetric = (name: string) =>
-    [...data.metrics].reverse().find((metric) => metric.metric === name && metric.as_of != null) ??
+    [...data.metrics]
+      .reverse()
+      .find((metric) => metric.metric === name && metric.as_of != null) ??
     [...data.metrics].reverse().find((metric) => metric.metric === name) ??
     null;
   const criticRow = latestMetric("critic_avg");
   const critic = criticRow
-    ? { value: criticRow.value, count: latestMetric("critic_reviews")?.value ?? null, outlet: criticRow.outlet }
+    ? {
+        value: criticRow.value,
+        count: latestMetric("critic_reviews")?.value ?? null,
+        outlet: criticRow.outlet,
+      }
     : null;
   const steamRow = latestMetric("owner_review_pct");
-  const steam = steamRow ? { pct: steamRow.value, count: latestMetric("owner_review_count")?.value ?? null } : null;
+  const steam = steamRow
+    ? {
+        pct: steamRow.value,
+        count: latestMetric("owner_review_count")?.value ?? null,
+      }
+    : null;
   const playerRow = latestMetric("player_rating");
-  const players = playerRow ? { value: playerRow.value, count: latestMetric("player_ratings")?.value ?? 0 } : null;
-  const steamPeak = Math.max(0, ...data.metrics.filter((metric) => metric.metric === "steam_peak").map((metric) => metric.value)) || null;
+  const players = playerRow
+    ? {
+        value: playerRow.value,
+        count: latestMetric("player_ratings")?.value ?? 0,
+      }
+    : null;
+  const steamPeak =
+    Math.max(
+      0,
+      ...data.metrics
+        .filter((metric) => metric.metric === "steam_peak")
+        .map((metric) => metric.value),
+    ) || null;
   // A shutdown since launch (the game's servers, or the studio itself) is a Flop whatever the reviews say.
   const ending = releaseDay
     ? data.events.find(
@@ -203,51 +306,85 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
           (event.game_slug === game.slug || event.game_slug == null),
       )
     : undefined;
-  const ended = ending ? { label: ending.game_slug === game.slug ? "the game shutting down" : "the studio closing" } : null;
-  const read = stage === "landing" ? earlyRead({ critic, steam, players, steamPeak, ended }) : null;
+  const ended = ending
+    ? {
+        label:
+          ending.game_slug === game.slug
+            ? "the game shutting down"
+            : "the studio closing",
+      }
+    : null;
+  const read =
+    stage === "landing"
+      ? earlyRead({ critic, steam, players, steamPeak, ended })
+      : null;
   const callView = callSnap?.band
     ? {
         band: callSnap.band,
-        flopRisk: callSnap.flop_risk == null ? null : Math.round(callSnap.flop_risk),
+        flopRisk:
+          callSnap.flop_risk == null ? null : Math.round(callSnap.flop_risk),
         dateLabel: formatPrecision(callSnap.created_at.slice(0, 10), "day"),
         daysBefore: releaseDay
-          ? Math.round((Date.parse(releaseDay) - Date.parse(callSnap.created_at.slice(0, 10))) / 86_400_000)
+          ? Math.round(
+              (Date.parse(releaseDay) -
+                Date.parse(callSnap.created_at.slice(0, 10))) /
+                86_400_000,
+            )
           : null,
       }
     : null;
-  const currentView = shownBand ? { band: shownBand, flopRisk: shownRisk } : null;
+  const currentView = shownBand
+    ? { band: shownBand, flopRisk: shownRisk }
+    : null;
   const callDate = callDateFor(releaseDay);
-  const callDateLabel = callDate && callDate > today ? formatPrecision(callDate, "day") : null;
-  const releaseLabel = releaseDay ? formatPrecision(releaseDay, "day") : (game.release_window ?? null);
+  const callDateLabel =
+    callDate && callDate > today ? formatPrecision(callDate, "day") : null;
+  const releaseLabel = releaseDay
+    ? formatPrecision(releaseDay, "day")
+    : (game.release_window ?? null);
   const answer = isCancelledPhase(game.phase)
     ? `${game.title} is cancelled.${cancelReason ? ` ${cancelReason.headline.replace(/\.$/, "")}.` : ""} GGMetric keeps its score history as the record${shownRisk != null && shownBand ? `; its last Flop Risk was ${shownRisk} (${shownBand})` : ""}.`
     : stageAnswer({
         title: game.title,
         stage,
-        call: callView ? { band: callView.band, flopRisk: callView.flopRisk, dateLabel: callView.dateLabel } : null,
+        call: callView
+          ? {
+              band: callView.band,
+              flopRisk: callView.flopRisk,
+              dateLabel: callView.dateLabel,
+            }
+          : null,
         current: currentView,
         read,
         outcome: lock?.band ?? null,
-        releaseLabel: releaseDay ? `on ${formatPrecision(releaseDay, "day")}` : null,
+        releaseLabel: releaseDay
+          ? `on ${formatPrecision(releaseDay, "day")}`
+          : null,
         keyDate: stage === "landing" ? lockLabel : callDateLabel,
       });
-  const signalNames = { ...data.usedVersion?.weights.signalMeta, ...data.latestVersion?.weights.signalMeta } as Record<
-    string,
-    { name: string } | undefined
-  >;
+  const signalNames = {
+    ...data.usedVersion?.weights.signalMeta,
+    ...data.latestVersion?.weights.signalMeta,
+  } as Record<string, { name: string } | undefined>;
   const topRisks = data.signals
     .filter((signal) => signal.value != null && signal.value >= 6)
     .sort((a, b) => (b.value ?? 0) - (a.value ?? 0))
     .slice(0, 2)
     .map((signal) => signalNames[signal.signal]?.name)
     .filter((name): name is string => Boolean(name));
-  const released = game.release_date != null && game.release_date.slice(0, 10) <= today;
+  const released =
+    game.release_date != null && game.release_date.slice(0, 10) <= today;
   const triviaFacts = await getGameTrivia(game.id).catch(() => null);
   const topSignal = data.signals
     .filter((signal) => signal.value != null)
     .sort((a, b) => (b.value ?? 0) - (a.value ?? 0))[0];
   const delayEvents = data.events
-    .filter((event) => event.type === "delay" && event.game_slug === game.slug && event.status === "confirmed")
+    .filter(
+      (event) =>
+        event.type === "delay" &&
+        event.game_slug === game.slug &&
+        event.status === "confirmed",
+    )
     .sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
   const trivia = triviaFacts
     ? gameTrivia({
@@ -259,21 +396,43 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
         band: shownBand,
         devStart: game.dev_start,
         releaseDate: releaseDay,
-        delays: { count: delayEvents.length, latest: delayEvents[0]?.headline ?? null },
-        directors: [...new Set(data.roles.filter((role) => /director/i.test(role.title)).map((role) => role.person_name))],
+        delays: {
+          count: delayEvents.length,
+          latest: delayEvents[0]?.headline ?? null,
+        },
+        directors: [
+          ...new Set(
+            data.roles
+              .filter((role) => /director/i.test(role.title))
+              .map((role) => role.person_name),
+          ),
+        ],
         topRisk: topSignal
-          ? { name: signalNames[topSignal.signal]?.name ?? topSignal.signal, value: topSignal.value ?? 0, reason: topSignal.reason }
+          ? {
+              name: signalNames[topSignal.signal]?.name ?? topSignal.signal,
+              value: topSignal.value ?? 0,
+              reason: topSignal.reason,
+            }
           : null,
-        rank: data.rank ? { rank: data.rank.risk_rank, of: data.rank.scored_count } : null,
+        rank: data.rank
+          ? { rank: data.rank.risk_rank, of: data.rank.scored_count }
+          : null,
         studio: {
           founded: triviaFacts.founded,
           location: triviaFacts.location ?? game.studio_location,
           graded: triviaFacts.graded,
           last: triviaFacts.last,
         },
-        services: { gamePass: triviaFacts.gamePass, psPlus: triviaFacts.psPlus },
+        services: {
+          gamePass: triviaFacts.gamePass,
+          psPlus: triviaFacts.psPlus,
+        },
         critic: critic?.value ?? null,
-        players: steam ? { value: steam.pct, from: "Steam" } : players && players.count >= 10 ? { value: players.value, from: "IGDB" } : null,
+        players: steam
+          ? { value: steam.pct, from: "Steam" }
+          : players && players.count >= 10
+            ? { value: players.value, from: "IGDB" }
+            : null,
         steamPeak,
         read: read?.band ?? null,
         lockLabel,
@@ -291,8 +450,18 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
     topRisks,
     released,
     trivia,
-    landing: stage === "landing" ? { band: read?.band ?? null, basis: read?.basis ?? null, callBand: callView?.band ?? null, lockLabel } : null,
-    releaseLabel: game.release_date ? formatPrecision(game.release_date, "day") : null,
+    landing:
+      stage === "landing"
+        ? {
+            band: read?.band ?? null,
+            basis: read?.basis ?? null,
+            callBand: callView?.band ?? null,
+            lockLabel,
+          }
+        : null,
+    releaseLabel: game.release_date
+      ? formatPrecision(game.release_date, "day")
+      : null,
     releaseWindow: game.release_window,
     asOf: formatPrecision(today, "day"),
     studioName: game.studio_name,
@@ -308,14 +477,19 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
           ? `${game.title} closed as ${lock.band}. GGMetric called ${prediction?.band ?? "it"} at Flop Risk ${prediction?.flop_risk ?? shownRisk}. Receipts: {url}`
           : `${game.title}: GGMetric Flop Risk ${shownRisk}/100 (${shownBand}) as of ${formatPrecision(today, "day")}.${topRisks.length ? ` Biggest risks: ${topRisks.join(", ")}.` : ""} Why: {url}`;
   const snapshotKeys = snapshotKeyById(
-    data.snapshots.map((snapshot) => ({ id: snapshot.id, createdAt: snapshot.created_at })),
+    data.snapshots.map((snapshot) => ({
+      id: snapshot.id,
+      createdAt: snapshot.created_at,
+    })),
   );
   const chartRange =
     reading?.flop_risk == null || !assessment.range
       ? null
       : confidenceRange(reading.flop_risk, assessment.range.halfWidth);
   const [storeInfo, viewerCounts] = await Promise.all([
-    isCancelledPhase(game.phase) ? Promise.resolve(null) : loadStoreInfo(game.slug).catch(() => null),
+    isCancelledPhase(game.phase)
+      ? Promise.resolve(null)
+      : loadStoreInfo(game.slug).catch(() => null),
     listViewerCounts(game.id),
   ]);
   const buyButtons = storeInfo ? storeButtons(storeInfo) : [];
@@ -324,8 +498,10 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
     .map((name) => latestMetric(name))
     .filter((metric): metric is NonNullable<typeof metric> => metric != null)
     .filter(
-    (metric) => !(metric.metric === "steam_peak" && metric.value <= 0) && !["player_ratings", "critic_reviews"].includes(metric.metric),
-  );
+      (metric) =>
+        !(metric.metric === "steam_peak" && metric.value <= 0) &&
+        !["player_ratings", "critic_reviews"].includes(metric.metric),
+    );
 
   const overview = (
     <div className="flex flex-col gap-8">
@@ -348,15 +524,35 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
         gapLabel={gap == null ? null : bandsOffLabel(gap)}
         cancelled={isCancelledPhase(game.phase)}
         cancelReason={cancelReason}
-        statusLabel={stage === "upcoming" ? "Upcoming" : stage === "landing" ? "Out now · Grading" : stage === "final" ? "Graded" : null}
+        statusLabel={
+          stage === "upcoming"
+            ? "Upcoming"
+            : stage === "landing"
+              ? "Out now · Grading"
+              : stage === "final"
+                ? "Graded"
+                : null
+        }
         summary={
           stage === "cancelled" ? null : (
             <HeroSummary
               stage={stage}
-              callBand={stage === "upcoming" ? (callView?.band ?? shownBand) : (callView?.band ?? null)}
-              callLabel={callView ? "Our Call" : stage === "upcoming" ? "Our Current Read" : "No Call Made"}
+              callBand={
+                stage === "upcoming"
+                  ? (callView?.band ?? shownBand)
+                  : (callView?.band ?? null)
+              }
+              callLabel={
+                callView
+                  ? "Our Call"
+                  : stage === "upcoming"
+                    ? "Our Current Read"
+                    : "No Call Made"
+              }
               flopRisk={callView?.flopRisk ?? shownRisk}
-              resultBand={stage === "final" ? (lock?.band ?? null) : (read?.band ?? null)}
+              resultBand={
+                stage === "final" ? (lock?.band ?? null) : (read?.band ?? null)
+              }
               lockLabel={lockLabel}
               verdict={
                 stage === "final"
@@ -374,7 +570,11 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
 
       <p className="max-w-3xl text-base leading-7 text-white/85">{answer}</p>
 
-      <StoreButtons buttons={buyButtons} title={game.title} released={released} />
+      <StoreButtons
+        buttons={buyButtons}
+        title={game.title}
+        released={released}
+      />
       <RelatedReading articles={articlesForGame(slug)} />
 
       <CallStory
@@ -386,7 +586,9 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
         read={read}
         outcome={lock?.band ?? null}
         successScore={lock?.success_score ?? null}
-        releaseLabel={releaseDay ? formatPrecision(releaseDay, "day") : releaseLabel}
+        releaseLabel={
+          releaseDay ? formatPrecision(releaseDay, "day") : releaseLabel
+        }
         callDateLabel={callDateLabel}
         lockLabel={lockDate ? formatPrecision(lockDate, "day") : null}
         critic={critic}
@@ -399,7 +601,9 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
 
       <RedFlagList
         flags={assessment.flags}
-        baselineLabel={baselineDate ? formatPrecision(baselineDate, "day") : null}
+        baselineLabel={
+          baselineDate ? formatPrecision(baselineDate, "day") : null
+        }
         added={closed ? 0 : assessment.added}
       />
 
@@ -411,7 +615,11 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
           today,
           releaseDate: game.release_date,
           confidence: chartRange
-            ? { low: chartRange.low, high: chartRange.high, label: chartRange.label }
+            ? {
+                low: chartRange.low,
+                high: chartRange.high,
+                label: chartRange.label,
+              }
             : null,
           // Only news shown on this page, so every pin links to its story here.
           events: highlightRows.map((event) => ({
@@ -435,7 +643,9 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
             return {
               id: snapshot.id,
               createdAt: snapshot.created_at,
-              kind: ours ? "Our call" : snapshotKindLabel(snapshot.kind, launchCall),
+              kind: ours
+                ? "Our call"
+                : snapshotKindLabel(snapshot.kind, launchCall),
               flopRisk: snapshot.flop_risk,
               band: snapshot.band,
               official: ours,
@@ -447,159 +657,242 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
       />
 
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,24rem)]">
-      <section className="min-w-0 max-lg:order-2">
-        <h2 className="mb-1 text-2xl font-extrabold tracking-tight">Highlights</h2>
-        {shownHighlights.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No events are linked to this game.</p>
-        ) : (
-          <HighlightBoard
-            rows={shownHighlights}
-            types={[...new Set(shownHighlights.map((row) => row.type))]}
-            games={[{ slug: game.slug, title: game.title }]}
-            studios={[{ slug: game.studio_slug, name: game.studio_name }]}
-            filters={{ type: "all", game: "all", studio: "all", impact: "all", sort: "date" }}
-            showFilters={false}
-            context={{ hideGameSlug: game.slug, hideStudioSlug: game.studio_slug }}
-            showSummary
-          />
-        )}
-        {studioRecord.length > 0 ? (
-          <details className="mt-3 border-t border-white/10 pt-3">
-            <summary className="cursor-pointer text-sm font-semibold text-[#5ee08a]">
-              Earlier studio events ({studioRecord.length})
-            </summary>
-            <div className="mt-2">
-              <HighlightBoard
-                rows={studioRecord}
-                types={[...new Set(studioRecord.map((row) => row.type))]}
-                games={[{ slug: game.slug, title: game.title }]}
-                studios={[{ slug: game.studio_slug, name: game.studio_name }]}
-                filters={{ type: "all", game: "all", studio: "all", impact: "all", sort: "date" }}
-                showFilters={false}
-                context={{ hideGameSlug: game.slug, hideStudioSlug: game.studio_slug }}
-                showSummary
-              />
-            </div>
-          </details>
-        ) : null}
-      </section>
-
-      <section id="score-status" className="min-w-0 max-lg:order-1 lg:sticky lg:top-16">
-        <h2 className="text-2xl font-extrabold tracking-tight">Score Details</h2>
-        <div className="mt-3 flex flex-wrap items-end justify-between gap-6 rounded-md bg-card px-5 py-5 ring-1 ring-white/10">
-          {closed && lock?.band ? (
-            <div>
-              <div className="flex items-center gap-3">
-                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white text-black">
-                  <Lock className="size-4" aria-hidden />
-                  <span className="sr-only">Closed</span>
-                </span>
-                <div
-                  className="text-5xl font-extrabold tracking-tight uppercase"
-                  style={{ color: BAND_COLOR[lock.band] ?? "white" }}
-                >
-                  {lock.band}
-                </div>
-              </div>
-              <p className="mt-2 text-sm text-muted-foreground">
-                {prediction?.band ? `Called ${prediction.band}` : "No call on file"}
-                {gap == null ? "" : ` · ${bandsOffLabel(gap)}`}
-              </p>
-            </div>
+        <section className="min-w-0 max-lg:order-2">
+          <h2 className="mb-1 text-2xl font-extrabold tracking-tight">
+            Highlights
+          </h2>
+          {shownHighlights.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              No events are linked to this game.
+            </p>
           ) : (
-            <div className="flex items-center gap-4">
-              <ScoreRing value={shownRisk} caption="FLOP RISK" band={shownBand} />
+            <HighlightBoard
+              rows={shownHighlights}
+              types={[...new Set(shownHighlights.map((row) => row.type))]}
+              games={[{ slug: game.slug, title: game.title }]}
+              studios={[{ slug: game.studio_slug, name: game.studio_name }]}
+              filters={{
+                type: "all",
+                game: "all",
+                studio: "all",
+                impact: "all",
+                sort: "date",
+              }}
+              showFilters={false}
+              context={{
+                hideGameSlug: game.slug,
+                hideStudioSlug: game.studio_slug,
+              }}
+              showSummary
+            />
+          )}
+          {studioRecord.length > 0 ? (
+            <details className="mt-3 border-t border-white/10 pt-3">
+              <summary className="cursor-pointer text-sm font-semibold text-[#5ee08a]">
+                Earlier studio events ({studioRecord.length})
+              </summary>
+              <div className="mt-2">
+                <HighlightBoard
+                  rows={studioRecord}
+                  types={[...new Set(studioRecord.map((row) => row.type))]}
+                  games={[{ slug: game.slug, title: game.title }]}
+                  studios={[{ slug: game.studio_slug, name: game.studio_name }]}
+                  filters={{
+                    type: "all",
+                    game: "all",
+                    studio: "all",
+                    impact: "all",
+                    sort: "date",
+                  }}
+                  showFilters={false}
+                  context={{
+                    hideGameSlug: game.slug,
+                    hideStudioSlug: game.studio_slug,
+                  }}
+                  showSummary
+                />
+              </div>
+            </details>
+          ) : null}
+        </section>
+
+        <section
+          id="score-status"
+          className="min-w-0 max-lg:order-1 lg:sticky lg:top-16"
+        >
+          <h2 className="text-2xl font-extrabold tracking-tight">
+            Score Details
+          </h2>
+          <div className="mt-3 flex flex-wrap items-end justify-between gap-6 rounded-md bg-card px-5 py-5 ring-1 ring-white/10">
+            {closed && lock?.band ? (
               <div>
-                {rangeLabel ? <p className="text-lg font-semibold tabular-nums">{rangeLabel}</p> : null}
-                <p className="max-w-xs text-sm text-muted-foreground">
-                  {shownBand
-                    ? `Still open. ${shownBand}.`
-                    : "Still open. This game was not given a Flop Risk."}
+                <div className="flex items-center gap-3">
+                  <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white text-black">
+                    <Lock className="size-4" aria-hidden />
+                    <span className="sr-only">Closed</span>
+                  </span>
+                  <div
+                    className="text-5xl font-extrabold tracking-tight uppercase"
+                    style={{ color: BAND_COLOR[lock.band] ?? "white" }}
+                  >
+                    {lock.band}
+                  </div>
+                </div>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  {prediction?.band
+                    ? `Called ${prediction.band}`
+                    : "No call on file"}
+                  {gap == null ? "" : ` · ${bandsOffLabel(gap)}`}
                 </p>
               </div>
-            </div>
-          )}
-          {closed ? (
-            <div className="border-l border-white/15 pl-6">
-              <ScoreRing value={prediction?.flop_risk ?? null} caption="FLOP RISK" band={prediction?.band ?? lock?.band ?? null} />
-              {rangeLabel ? <p className="mt-1 text-sm font-semibold tabular-nums">{rangeLabel}</p> : null}
-            </div>
-          ) : null}
-        </div>
-        {lock?.success_score != null && breakdown.length ? (
-          <SuccessBreakdown score={lock.success_score} band={lock.band} rows={breakdown} />
-        ) : null}
-        <CiteControl
-          path={`/games/${game.slug}`}
-          citation={citationLine({
-            subject: game.title,
-            detail: scoreCitation(
-              closed,
-              reading && shownRisk != null ? { ...reading, flop_risk: shownRisk, band: shownBand } : reading,
-              lock,
-              prediction,
-            ),
-          })}
-        />
-        {shownMetrics.length ? (
-          <ul className="mt-3 grid grid-cols-2 gap-3">
-            {shownMetrics.map((metric) => (
-              <li key={metric.id} className="rounded-md bg-card px-4 py-4 ring-1 ring-white/10">
-                <div className="text-3xl font-extrabold tabular-nums">{metricLabel(metric.metric, metric.value)}</div>
-                <div className="mt-1 text-[11px] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
-                  {metricName(metric.metric)}
+            ) : (
+              <div className="flex items-center gap-4">
+                <ScoreRing
+                  value={shownRisk}
+                  caption="FLOP RISK"
+                  band={shownBand}
+                />
+                <div>
+                  {rangeLabel ? (
+                    <p className="text-lg font-semibold tabular-nums">
+                      {rangeLabel}
+                    </p>
+                  ) : null}
+                  <p className="max-w-xs text-sm text-muted-foreground">
+                    {shownBand
+                      ? `Still open. ${shownBand}.`
+                      : "Still open. This game was not given a Flop Risk."}
+                  </p>
                 </div>
-                {metric.outlet ? <div className="mt-2 text-xs text-white/55">{metric.outlet}</div> : null}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="mt-3 text-sm text-muted-foreground">No public results were stored for this game.</p>
-        )}
-        {data.roles.length ? (
-          <p className="mt-3 text-sm text-muted-foreground">
-            {data.roles.map((role, index) => (
-              <span key={`${role.person_slug}-${role.title}`}>
-                {index > 0 ? " · " : ""}
-                {role.title}:{" "}
-                <Link href={`/people/${role.person_slug}`} className="text-[#5ee08a] hover:underline">
-                  {role.person_name}
-                </Link>
-              </span>
-            ))}
-          </p>
-        ) : null}
-        <details className="mt-3">
-          <summary className="cursor-pointer text-xs font-semibold text-[#5ee08a]">What is not scored</summary>
-          <dl className="mt-3 grid max-w-xl grid-cols-[9rem_1fr] gap-y-2 text-sm">
-            <dt className="text-muted-foreground">{FINAL_SCORE_LABEL}</dt>
-            <dd>
-              {(prediction?.success_score ?? lock?.success_score) != null
-                ? finalFlopScore(Number(prediction?.success_score ?? lock?.success_score))
-                : "Not scored"}
-            </dd>
-            <dt className="text-muted-foreground">Live Risk</dt>
-            <dd>{prediction?.live_risk ?? lock?.live_risk ?? "Not scored"}</dd>
-            <dt className="text-muted-foreground">Development</dt>
-            <dd>{game.dev_start ? `${game.dev_start.slice(0, 4)}, year only` : "Not in the case file"}</dd>
-            {lockLabel ? (
-              <>
-                <dt className="text-muted-foreground">Closes</dt>
-                <dd>{lockLabel}</dd>
-              </>
+              </div>
+            )}
+            {closed ? (
+              <div className="border-l border-white/15 pl-6">
+                <ScoreRing
+                  value={prediction?.flop_risk ?? null}
+                  caption="FLOP RISK"
+                  band={prediction?.band ?? lock?.band ?? null}
+                />
+                {rangeLabel ? (
+                  <p className="mt-1 text-sm font-semibold tabular-nums">
+                    {rangeLabel}
+                  </p>
+                ) : null}
+              </div>
             ) : null}
-          </dl>
-          <p className="mt-3 max-w-3xl text-sm text-muted-foreground">{data.latestVersion?.weights.successGap}</p>
-          {game.co_developers.length ? (
-            <p className="mt-2 text-sm text-muted-foreground">With {game.co_developers.join(", ")}</p>
+          </div>
+          {lock?.success_score != null && breakdown.length ? (
+            <SuccessBreakdown
+              score={lock.success_score}
+              band={lock.band}
+              rows={breakdown}
+            />
           ) : null}
-        </details>
-      </section>
+          <CiteControl
+            path={`/games/${game.slug}`}
+            citation={citationLine({
+              subject: game.title,
+              detail: scoreCitation(
+                closed,
+                reading && shownRisk != null
+                  ? { ...reading, flop_risk: shownRisk, band: shownBand }
+                  : reading,
+                lock,
+                prediction,
+              ),
+            })}
+          />
+          {shownMetrics.length ? (
+            <ul className="mt-3 grid grid-cols-2 gap-3">
+              {shownMetrics.map((metric) => (
+                <li
+                  key={metric.id}
+                  className="rounded-md bg-card px-4 py-4 ring-1 ring-white/10"
+                >
+                  <div className="text-3xl font-extrabold tabular-nums">
+                    {metricLabel(metric.metric, metric.value)}
+                  </div>
+                  <div className="mt-1 text-[11px] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
+                    {metricName(metric.metric)}
+                  </div>
+                  {metric.outlet ? (
+                    <div className="mt-2 text-xs text-white/55">
+                      {metric.outlet}
+                    </div>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-3 text-sm text-muted-foreground">
+              No public results were stored for this game.
+            </p>
+          )}
+          {data.roles.length ? (
+            <p className="mt-3 text-sm text-muted-foreground">
+              {data.roles.map((role, index) => (
+                <span key={`${role.person_slug}-${role.title}`}>
+                  {index > 0 ? " · " : ""}
+                  {role.title}:{" "}
+                  <Link
+                    href={`/people/${role.person_slug}`}
+                    className="text-[#5ee08a] hover:underline"
+                  >
+                    {role.person_name}
+                  </Link>
+                </span>
+              ))}
+            </p>
+          ) : null}
+          <details className="mt-3">
+            <summary className="cursor-pointer text-xs font-semibold text-[#5ee08a]">
+              What is not scored
+            </summary>
+            <dl className="mt-3 grid max-w-xl grid-cols-[9rem_1fr] gap-y-2 text-sm">
+              <dt className="text-muted-foreground">{FINAL_SCORE_LABEL}</dt>
+              <dd>
+                {(prediction?.success_score ?? lock?.success_score) != null
+                  ? finalFlopScore(
+                      Number(prediction?.success_score ?? lock?.success_score),
+                    )
+                  : "Not scored"}
+              </dd>
+              <dt className="text-muted-foreground">Live Risk</dt>
+              <dd>
+                {prediction?.live_risk ?? lock?.live_risk ?? "Not scored"}
+              </dd>
+              <dt className="text-muted-foreground">Development</dt>
+              <dd>
+                {game.dev_start
+                  ? `${game.dev_start.slice(0, 4)}, year only`
+                  : "Not in the case file"}
+              </dd>
+              {lockLabel ? (
+                <>
+                  <dt className="text-muted-foreground">Closes</dt>
+                  <dd>{lockLabel}</dd>
+                </>
+              ) : null}
+            </dl>
+            <p className="mt-3 max-w-3xl text-sm text-muted-foreground">
+              {data.latestVersion?.weights.successGap}
+            </p>
+            {game.co_developers.length ? (
+              <p className="mt-2 text-sm text-muted-foreground">
+                With {game.co_developers.join(", ")}
+              </p>
+            ) : null}
+          </details>
+        </section>
       </div>
 
       <section>
-        <h2 className="text-2xl font-extrabold tracking-tight">Metric ranking</h2>
-        <p className="mt-1 mb-3 text-sm text-muted-foreground">Highest risk first. 0 is safe, 10 is risk.</p>
+        <h2 className="text-2xl font-extrabold tracking-tight">
+          Metric ranking
+        </h2>
+        <p className="mt-1 mb-3 text-sm text-muted-foreground">
+          Highest risk first. 0 is safe, 10 is risk.
+        </p>
         <SignalPanel
           heading={null}
           ranked
@@ -613,11 +906,15 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
       <section>
         <h2 className="mb-2 text-lg font-bold">Score History</h2>
         {data.snapshots.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No snapshots. This game was not scored.</p>
+          <p className="text-sm text-muted-foreground">
+            No snapshots. This game was not scored.
+          </p>
         ) : (
           (() => {
             // Newest first. With 4 or more, the 3 latest show and the rest sit behind an expand.
-            const history = [...data.snapshots].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+            const history = [...data.snapshots].sort(
+              (a, b) => Date.parse(b.created_at) - Date.parse(a.created_at),
+            );
             const VISIBLE = 3;
             const row = (snapshot: (typeof history)[number]) => {
               const launchCall = isLaunchDayCall({
@@ -628,35 +925,58 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
                 today,
               });
               const ours = snapshot.id === callSnap?.id;
-              const kindLabel = ours ? "Our call" : snapshotKindLabel(snapshot.kind, launchCall);
+              const kindLabel = ours
+                ? "Our call"
+                : snapshotKindLabel(snapshot.kind, launchCall);
               return (
-              <li key={snapshot.id} className="border-b border-white/10 py-3 text-sm">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-muted-foreground">{formatLongUtc(snapshot.created_at)}</span>
-                  <span className="text-xs tracking-wide uppercase">{kindLabel}</span>
-                  {ours ? <span className="text-[#5ee08a]">Graded against this</span> : null}
-                  {snapshot.band ? <span>{snapshot.band}</span> : null}
-                  <span className="ml-auto">
-                    <ScoreRing size="compact" value={snapshot.flop_risk} caption="FLOP RISK" band={snapshot.band} />
-                  </span>
-                </div>
-                {snapshot.change_note ? (
-                  <details className="mt-1">
-                    <summary className="cursor-pointer text-xs font-semibold text-[#5ee08a]">More</summary>
-                    <p className="mt-2 text-muted-foreground">{snapshot.change_note}</p>
-                  </details>
-                ) : null}
-                <CiteControl
-                  path={`/games/${game.slug}/snapshots/${snapshotKeys.get(snapshot.id) ?? snapshot.id}`}
-                  citation={citationLine({
-                    subject: game.title,
-                    detail: `${snapshot.flop_risk == null ? "No Flop Risk stored" : `Flop Risk ${snapshot.flop_risk}`}${snapshot.band ? ` (${snapshot.band})` : ""}${ours ? ", our call" : ""}, ${kindLabel} snapshot, ${formatLongUtc(snapshot.created_at)}`,
-                  })}
-                />
-              </li>
+                <li
+                  key={snapshot.id}
+                  className="border-b border-white/10 py-3 text-sm"
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-muted-foreground">
+                      {formatLongUtc(snapshot.created_at)}
+                    </span>
+                    <span className="text-xs tracking-wide uppercase">
+                      {kindLabel}
+                    </span>
+                    {ours ? (
+                      <span className="text-[#5ee08a]">
+                        Graded against this
+                      </span>
+                    ) : null}
+                    {snapshot.band ? <span>{snapshot.band}</span> : null}
+                    <span className="ml-auto">
+                      <ScoreRing
+                        size="compact"
+                        value={snapshot.flop_risk}
+                        caption="FLOP RISK"
+                        band={snapshot.band}
+                      />
+                    </span>
+                  </div>
+                  {snapshot.change_note ? (
+                    <details className="mt-1">
+                      <summary className="cursor-pointer text-xs font-semibold text-[#5ee08a]">
+                        More
+                      </summary>
+                      <p className="mt-2 text-muted-foreground">
+                        {snapshot.change_note}
+                      </p>
+                    </details>
+                  ) : null}
+                  <CiteControl
+                    path={`/games/${game.slug}/snapshots/${snapshotKeys.get(snapshot.id) ?? snapshot.id}`}
+                    citation={citationLine({
+                      subject: game.title,
+                      detail: `${snapshot.flop_risk == null ? "No Flop Risk stored" : `Flop Risk ${snapshot.flop_risk}`}${snapshot.band ? ` (${snapshot.band})` : ""}${ours ? ", our call" : ""}, ${kindLabel} snapshot, ${formatLongUtc(snapshot.created_at)}`,
+                    })}
+                  />
+                </li>
               );
             };
-            const recent = history.length >= 4 ? history.slice(0, VISIBLE) : history;
+            const recent =
+              history.length >= 4 ? history.slice(0, VISIBLE) : history;
             const older = history.length >= 4 ? history.slice(VISIBLE) : [];
             return (
               <>
@@ -665,9 +985,12 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
                   <details className="group">
                     <summary className="cursor-pointer list-none py-3 text-sm font-semibold text-[#5ee08a] hover:underline">
                       <span className="group-open:hidden">
-                        Show {older.length} older score{older.length === 1 ? "" : "s"}
+                        Show {older.length} older score
+                        {older.length === 1 ? "" : "s"}
                       </span>
-                      <span className="hidden group-open:inline">Hide older scores</span>
+                      <span className="hidden group-open:inline">
+                        Hide older scores
+                      </span>
                     </summary>
                     <ol className="flex flex-col">{older.map(row)}</ol>
                   </details>
@@ -680,7 +1003,11 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
 
       <GameFaq items={faq} />
 
-      <ShareKit path={`/games/${game.slug}`} title={game.title} post={sharePost} />
+      <ShareKit
+        path={`/games/${game.slug}`}
+        title={game.title}
+        post={sharePost}
+      />
 
       <EverywhereHub buy={[]} viewers={viewerCounts} />
     </div>
@@ -708,7 +1035,9 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
           studioName: game.studio_name,
           studioPath: `/studios/${game.studio_slug}`,
           publisherName: game.publisher_name,
-          publisherPath: game.publisher_slug ? `/publishers/${game.publisher_slug}` : null,
+          publisherPath: game.publisher_slug
+            ? `/publishers/${game.publisher_slug}`
+            : null,
           releaseDate: game.release_date,
           today,
           flopRisk: reading?.flop_risk ?? null,
@@ -717,20 +1046,35 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
         })}
       />
       <p className="mb-4 text-xs text-muted-foreground">
-        <Link href="/" className="hover:text-[#5ee08a]">Scoreboard</Link>
+        <Link href="/" className="hover:text-[#5ee08a]">
+          Scoreboard
+        </Link>
         {" / "}
-        <Link href={`/studios/${game.studio_slug}`} className="hover:text-[#5ee08a]">{game.studio_name}</Link>
+        <Link
+          href={`/studios/${game.studio_slug}`}
+          className="hover:text-[#5ee08a]"
+        >
+          {game.studio_name}
+        </Link>
         {" / "}
         {game.title}
       </p>
-      <PageTabs overview={overview} sources={<SourceGroups groups={data.sourceGroups} />} sourceCount={sourceCount} />
+      <PageTabs
+        overview={overview}
+        sources={<SourceGroups groups={data.sourceGroups} />}
+        sourceCount={sourceCount}
+      />
     </div>
   );
 }
 
 function scoreCitation(
   closed: boolean,
-  reading: { flop_risk: number | null; band: string | null; created_at: string } | null,
+  reading: {
+    flop_risk: number | null;
+    band: string | null;
+    created_at: string;
+  } | null,
   lock: { band: string | null } | null,
   prediction: { band: string | null } | null,
 ) {
