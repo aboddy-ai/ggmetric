@@ -150,7 +150,7 @@ const article: Article = {
     {
       id: "closure",
       type: "shutdown",
-      studio: "bonfire-studios",
+      game: "arkheron",
       date: "2026-12-07",
       headline:
         "Bonfire Studios Is Closing; Arkheron Servers Go Dark December 31",
