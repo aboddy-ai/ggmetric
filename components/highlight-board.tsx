@@ -31,7 +31,11 @@ import { GameArt } from "@/components/game-art";
 import { StudioMark } from "@/components/studio-mark";
 import { buttonVariants } from "@/components/ui/button";
 import { HIGHLIGHT_ARTICLES } from "@/lib/article-highlight-map";
-import { articleHref, PURPOSE_LABEL, type ArticlePurpose } from "@/lib/articles";
+import {
+  articleHref,
+  PURPOSE_LABEL,
+  type ArticlePurpose,
+} from "@/lib/articles";
 import { citationLine } from "@/lib/citation";
 import { formatPrecision } from "@/lib/format";
 import { highlightBelongsToStudio, highlightSentence } from "@/lib/highlights";
@@ -138,6 +142,8 @@ export type HighlightRow = {
   sources: SourceView[];
   /** Set on article rows mixed into the feed (type "article"). */
   article?: { slug: string; purpose: ArticlePurpose; author: string };
+  /** An article whose facts created or linked this highlight (lib/article-read-more.ts). */
+  read_more?: { slug: string; title: string };
 };
 
 export type HighlightContext = {
@@ -154,7 +160,9 @@ function labelFor(type: string) {
 }
 
 function rowLabel(row: HighlightRow) {
-  return row.article ? `Article · ${PURPOSE_LABEL[row.article.purpose]}` : labelFor(row.type);
+  return row.article
+    ? `Article · ${PURPOSE_LABEL[row.article.purpose]}`
+    : labelFor(row.type);
 }
 
 function impactText(impact: number) {
@@ -164,7 +172,10 @@ function impactText(impact: number) {
 
 function studioOf(row: HighlightRow) {
   if (row.game_studio_slug && row.game_studio_slug !== row.event_studio_slug) {
-    return { slug: row.game_studio_slug, name: row.game_studio_name ?? row.game_studio_slug };
+    return {
+      slug: row.game_studio_slug,
+      name: row.game_studio_name ?? row.game_studio_slug,
+    };
   }
   return {
     slug: row.event_studio_slug,
@@ -188,7 +199,13 @@ export function HighlightBoard({
   types: string[];
   games: { slug: string; title: string }[];
   studios: { slug: string; name: string }[];
-  filters: { type: string; game: string; studio: string; impact: string; sort: string };
+  filters: {
+    type: string;
+    game: string;
+    studio: string;
+    impact: string;
+    sort: string;
+  };
   showFilters?: boolean;
   context?: HighlightContext;
   showSummary?: boolean;
@@ -202,10 +219,18 @@ export function HighlightBoard({
   useEffect(() => {
     setStudio(filters.studio);
   }, [filters.studio]);
-  const visible = showFilters ? rows.filter((row) => highlightBelongsToStudio(row, studio)) : rows;
-  const shown = preview != null && !expanded ? visible.slice(0, preview) : visible;
+  const visible = showFilters
+    ? rows.filter((row) => highlightBelongsToStudio(row, studio))
+    : rows;
+  const shown =
+    preview != null && !expanded ? visible.slice(0, preview) : visible;
   const hidden = visible.length - shown.length;
-  const typeOptions = [...new Set([...SPEC_TYPES, ...types.filter((type) => !type.startsWith("article"))])];
+  const typeOptions = [
+    ...new Set([
+      ...SPEC_TYPES,
+      ...types.filter((type) => !type.startsWith("article")),
+    ]),
+  ];
   const articleTypes = types.filter((type) => type.startsWith("article"));
   const groups: { label: string; rows: HighlightRow[] }[] = [];
   for (const row of shown) {
@@ -228,7 +253,8 @@ export function HighlightBoard({
     <div className="flex flex-col gap-4">
       {showCount ? (
         <p className="text-sm text-muted-foreground">
-          {visible.length} rows. Impact is blank where the case file did not assign a score change.
+          {visible.length} rows. Impact is blank where the case file did not
+          assign a score change.
         </p>
       ) : null}
       <form
@@ -240,26 +266,39 @@ export function HighlightBoard({
           {articleTypes.length ? (
             <optgroup label="Articles">
               {articleTypes.map((type) => (
-                <option key={type} value={type}>{type === "article" ? "All articles" : labelFor(type)}</option>
+                <option key={type} value={type}>
+                  {type === "article" ? "All articles" : labelFor(type)}
+                </option>
               ))}
             </optgroup>
           ) : null}
           <optgroup label="Events">
             {typeOptions.map((type) => (
-              <option key={type} value={type}>{labelFor(type)}</option>
+              <option key={type} value={type}>
+                {labelFor(type)}
+              </option>
             ))}
           </optgroup>
         </Filter>
         <Filter label="Game" name="game" value={filters.game}>
           <option value="all">All games</option>
           {games.map((game) => (
-            <option key={game.slug} value={game.slug}>{game.title}</option>
+            <option key={game.slug} value={game.slug}>
+              {game.title}
+            </option>
           ))}
         </Filter>
-        <Filter label="Studio" name="studio" value={studio} onChange={chooseStudio}>
+        <Filter
+          label="Studio"
+          name="studio"
+          value={studio}
+          onChange={chooseStudio}
+        >
           <option value="all">All studios</option>
           {studios.map((item) => (
-            <option key={item.slug} value={item.slug}>{item.name}</option>
+            <option key={item.slug} value={item.slug}>
+              {item.name}
+            </option>
           ))}
         </Filter>
         <Filter label="Impact" name="impact" value={filters.impact}>
@@ -272,8 +311,15 @@ export function HighlightBoard({
           <option value="impact">Impact</option>
         </Filter>
         <div className="flex items-end gap-2">
-          <button type="submit" className={buttonVariants()}>Filter</button>
-          <Link href="/highlights" className={buttonVariants({ variant: "outline" })}>Clear</Link>
+          <button type="submit" className={buttonVariants()}>
+            Filter
+          </button>
+          <Link
+            href="/highlights"
+            className={buttonVariants({ variant: "outline" })}
+          >
+            Clear
+          </Link>
         </div>
       </form>
 
@@ -285,7 +331,10 @@ export function HighlightBoard({
               ? "The case files did not attach a score delta to any event, so “Has a score impact” is empty on purpose."
               : "Nothing in the seeded case files matches this combination."}
           </p>
-          <Link href="/highlights" className={`${buttonVariants({ variant: "outline" })} mt-4`}>
+          <Link
+            href="/highlights"
+            className={`${buttonVariants({ variant: "outline" })} mt-4`}
+          >
             Show every highlight
           </Link>
         </div>
@@ -297,12 +346,21 @@ export function HighlightBoard({
                 {group.label}
               </h3>
               {group.rows.map((row) => (
-                <FeedItem key={row.id} row={row} context={context} showSummary={showSummary} />
+                <FeedItem
+                  key={row.id}
+                  row={row}
+                  context={context}
+                  showSummary={showSummary}
+                />
               ))}
             </section>
           ))}
           {hidden > 0 ? (
-            <button type="button" className={`${buttonVariants()} mt-4`} onClick={() => setExpanded(true)}>
+            <button
+              type="button"
+              className={`${buttonVariants()} mt-4`}
+              onClick={() => setExpanded(true)}
+            >
               View more
             </button>
           ) : null}
@@ -332,7 +390,12 @@ function Filter({
         name={name}
         value={onChange ? value : undefined}
         defaultValue={onChange ? undefined : value}
-        onChange={onChange ? (event: ChangeEvent<HTMLSelectElement>) => onChange(event.target.value) : undefined}
+        onChange={
+          onChange
+            ? (event: ChangeEvent<HTMLSelectElement>) =>
+                onChange(event.target.value)
+            : undefined
+        }
         className="h-8 rounded-sm border border-input bg-background px-2 text-sm text-foreground"
       >
         {children}
@@ -353,8 +416,12 @@ function FeedItem({
   const Icon = TYPE_ICON[row.type] ?? Flag;
   const tone = TYPE_CLASS[row.type] ?? "text-foreground";
   const studio = studioOf(row);
-  const showGame = Boolean(row.game_slug && row.game_slug !== context?.hideGameSlug);
-  const showStudio = Boolean(studio.slug && studio.slug !== context?.hideStudioSlug);
+  const showGame = Boolean(
+    row.game_slug && row.game_slug !== context?.hideGameSlug,
+  );
+  const showStudio = Boolean(
+    studio.slug && studio.slug !== context?.hideStudioSlug,
+  );
   const isArticle = Boolean(row.article);
   const href = row.article
     ? articleHref(row.article.slug)
@@ -368,19 +435,34 @@ function FeedItem({
     : row.game_slug
       ? `/games/${row.game_slug}#e-${row.id}`
       : `/highlights#e-${row.id}`;
-  const citeWhen = row.date ? formatPrecision(row.date, row.date_precision) : "date not set";
+  const citeWhen = row.date
+    ? formatPrecision(row.date, row.date_precision)
+    : "date not set";
   const sentence = highlightSentence(row.headline, row.summary);
-  const article = isArticle ? undefined : HIGHLIGHT_ARTICLES[row.id];
-  const showBody = (showSummary || isArticle) && sentence.length > 0 && sentence !== row.headline.trim();
+  const article = isArticle
+    ? undefined
+    : (row.read_more ?? HIGHLIGHT_ARTICLES[row.id]);
+  const showBody =
+    (showSummary || isArticle) &&
+    sentence.length > 0 &&
+    sentence !== row.headline.trim();
   const headline = href ? (
-    <Link href={href} className="font-semibold hover:text-[#5ee08a]">{row.headline}</Link>
+    <Link href={href} className="font-semibold hover:text-[#5ee08a]">
+      {row.headline}
+    </Link>
   ) : (
     <span className="font-semibold">{row.headline}</span>
   );
 
   return (
-    <article id={`e-${row.id}`} className="flex gap-3 border-b border-white/10 py-3">
-      <span className={`mt-0.5 grid size-9 shrink-0 place-items-center rounded-full ${isArticle ? "bg-[#5ee08a]/15" : "bg-white/5"} ${tone}`} title={rowLabel(row)}>
+    <article
+      id={`e-${row.id}`}
+      className="flex gap-3 border-b border-white/10 py-3"
+    >
+      <span
+        className={`mt-0.5 grid size-9 shrink-0 place-items-center rounded-full ${isArticle ? "bg-[#5ee08a]/15" : "bg-white/5"} ${tone}`}
+        title={rowLabel(row)}
+      >
         <Icon className="size-4" aria-hidden />
         <span className="sr-only">{rowLabel(row)}</span>
       </span>
@@ -388,20 +470,31 @@ function FeedItem({
         <div className="flex items-start justify-between gap-3">
           <p className="leading-snug">{headline}</p>
           {row.impact != null ? (
-            <span className={`shrink-0 font-mono text-xs ${row.impact > 0 ? "text-flop" : "text-hit"}`}>
+            <span
+              className={`shrink-0 font-mono text-xs ${row.impact > 0 ? "text-flop" : "text-hit"}`}
+            >
               {impactText(row.impact)}
             </span>
           ) : null}
         </div>
         <p className="mt-1 flex flex-wrap items-center gap-x-2 text-[11px] font-semibold tracking-wide uppercase">
-          <span className="text-white/45">{row.date ? formatPrecision(row.date, row.date_precision) : "Date not set"}</span>
+          <span className="text-white/45">
+            {row.date
+              ? formatPrecision(row.date, row.date_precision)
+              : "Date not set"}
+          </span>
           <span className={tone}>{rowLabel(row)}</span>
-          {row.article ? <span className="text-white/45">By {row.article.author}</span> : null}
+          {row.article ? (
+            <span className="text-white/45">By {row.article.author}</span>
+          ) : null}
         </p>
         {showGame || showStudio ? (
           <div className="mt-2 flex flex-wrap items-center gap-3">
             {showGame && row.game_slug ? (
-              <Link href={`/games/${row.game_slug}`} className="flex items-center gap-2 hover:text-[#5ee08a]">
+              <Link
+                href={`/games/${row.game_slug}`}
+                className="flex items-center gap-2 hover:text-[#5ee08a]"
+              >
                 <GameArt
                   slug={row.game_slug}
                   title={row.game_title ?? row.game_slug}
@@ -412,22 +505,37 @@ function FeedItem({
               </Link>
             ) : null}
             {showStudio && studio.slug ? (
-              <Link href={`/studios/${studio.slug}`} className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground hover:text-[#5ee08a]">
-                <StudioMark slug={studio.slug} name={studio.name} className="h-4 w-36 max-w-full" />
+              <Link
+                href={`/studios/${studio.slug}`}
+                className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground hover:text-[#5ee08a]"
+              >
+                <StudioMark
+                  slug={studio.slug}
+                  name={studio.name}
+                  className="h-4 w-36 max-w-full"
+                />
               </Link>
             ) : null}
           </div>
         ) : null}
         {showBody ? (
-          <p className="mt-2 max-w-3xl text-sm leading-relaxed text-white/70">{sentence}</p>
+          <p className="mt-2 max-w-3xl text-sm leading-relaxed text-white/70">
+            {sentence}
+          </p>
         ) : null}
         {isArticle && href ? (
-          <Link href={href} className="mt-1 inline-block text-xs font-bold text-[#5ee08a] hover:underline">
+          <Link
+            href={href}
+            className="mt-1 inline-block text-xs font-bold text-[#5ee08a] hover:underline"
+          >
             Read the Article →
           </Link>
         ) : null}
         {article ? (
-          <Link href={articleHref(article.slug)} className="mt-1 inline-block text-xs font-bold text-[#5ee08a] hover:underline">
+          <Link
+            href={articleHref(article.slug)}
+            className="mt-1 inline-block text-xs font-bold text-[#5ee08a] hover:underline"
+          >
             Read More: {article.title} →
           </Link>
         ) : null}
@@ -435,16 +543,24 @@ function FeedItem({
           path={citePath}
           citation={citationLine({ subject: row.headline, detail: citeWhen })}
         />
-        {row.summary || row.sources.length > 0 || (row.status && row.status !== "confirmed") ? (
+        {row.summary ||
+        row.sources.length > 0 ||
+        (row.status && row.status !== "confirmed") ? (
           <details className="mt-2">
             <summary className="cursor-pointer text-xs font-semibold text-[#5ee08a]">
-              {row.sources.length > 0 ? `Sources (${row.sources.length})` : "More"}
+              {row.sources.length > 0
+                ? `Sources (${row.sources.length})`
+                : "More"}
             </summary>
             {row.summary ? (
-              <p className="mt-2 max-w-3xl text-sm text-muted-foreground">{row.summary}</p>
+              <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
+                {row.summary}
+              </p>
             ) : null}
             {row.status && row.status !== "confirmed" ? (
-              <p className="mt-2 text-xs tracking-wide text-muted-foreground uppercase">{row.status}</p>
+              <p className="mt-2 text-xs tracking-wide text-muted-foreground uppercase">
+                {row.status}
+              </p>
             ) : null}
             {row.sources.length > 0 ? (
               <ul className="mt-2 max-w-md">
