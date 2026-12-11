@@ -118,13 +118,6 @@ export async function syncArticleFacts(
     for (const fact of article.facts) {
       const label = `${article.slug}/${fact.id}`;
       if (done.has(`${article.slug}:${fact.id}`)) continue;
-      if (
-        HELD_FACT_TYPES.includes(fact.type) &&
-        !ok.has(factKey(article.slug, fact))
-      ) {
-        summary.held.push(label);
-        continue;
-      }
       const game = fact.game
         ? (
             await db.query<{ id: string; studio_id: string | null }>(
@@ -156,6 +149,16 @@ export async function syncArticleFacts(
         )
       ).rows[0];
       let eventId = existing?.id;
+      // A new closure or cancellation changes what the site says the studio or game is: Aaron OKs it first.
+      // Linking one that's already on file changes nothing, so that goes ahead.
+      if (
+        !eventId &&
+        HELD_FACT_TYPES.includes(fact.type) &&
+        !ok.has(factKey(article.slug, fact))
+      ) {
+        summary.held.push(label);
+        continue;
+      }
       if (!eventId) {
         eventId = (
           await db.query<{ id: string }>(
