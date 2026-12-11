@@ -86,7 +86,12 @@ CREATE TABLE games (
       'cancelled'
     )
   ),
-  cover_url text
+  cover_url text,
+  -- DLC and expansions: kept for the studio's record but never scored, graded or listed.
+  is_dlc boolean NOT NULL DEFAULT false,
+  -- For DLC: the full game whose page lists it, and a short overview shown there.
+  parent_game_id uuid REFERENCES games (id),
+  dlc_overview text
 );
 
 CREATE TABLE roles (
