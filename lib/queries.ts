@@ -137,8 +137,15 @@ export async function listGames() {
     previous_risk: number | null;
     moved_at: string | null;
     latest_note: string | null;
+    scanned_at: string | null;
   }>(
     `SELECT g.slug, g.title, g.release_window, g.release_date::text, g.phase, g.platforms,
+            -- When our pipeline last added anything for this game: a score, a metric or an event.
+            GREATEST(
+              latest.created_at,
+              (SELECT max(m.as_of)::timestamptz FROM metrics m WHERE m.game_id = g.id),
+              (SELECT max(e.created_at) FROM events e WHERE e.game_id = g.id)
+            )::text AS scanned_at,
             s.slug AS studio_slug, s.name AS studio_name,
             CASE
               WHEN g.phase = 'locked' OR lock.band IS NOT NULL THEN call.flop_risk
