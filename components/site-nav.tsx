@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { SearchButton } from "@/components/site-search";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -143,6 +144,7 @@ export function SiteNav() {
   return (
     <div ref={root} className="relative flex items-center gap-0.5 sm:gap-1">
       <nav aria-label="Main" className="flex items-center gap-0.5 sm:gap-1">
+        <SearchButton />
         {pinned.map((item) => {
           const active = isActive(pathname, item.href);
           return (
