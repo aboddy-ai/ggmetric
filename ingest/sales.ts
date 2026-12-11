@@ -1,4 +1,5 @@
 import type { QueryResult, QueryResultRow } from "pg";
+import { outletAllowed } from "../lib/outlets";
 import { askForRows } from "./claude-json";
 
 /**
@@ -205,7 +206,10 @@ export async function runSalesPass(
       `SELECT url, title, outlet, published_at::date::text AS published FROM relay_items
        WHERE published_at > now() - interval '200 days'`,
     )
-  ).rows.filter((row) => SALES_PATTERN.test(row.title));
+  ).rows.filter(
+    // Established press and official studio or publisher posts only (the same list highlights use).
+    (row) => SALES_PATTERN.test(row.title) && outletAllowed(row.outlet),
+  );
   const seen = new Set(
     (
       await db.query<{ url: string }>(
