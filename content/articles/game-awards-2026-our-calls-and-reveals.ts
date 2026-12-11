@@ -82,12 +82,12 @@ const article: Article = {
     },
     {
       type: "checklist",
-      title: "Report card: where our calls missed",
+      title: "Report card: how our calls held up",
       items: [
-        { text: "Missed on GTA 6", hit: false, note: "Called Solid (30). Landing Solid so far. GOTY plus six more awards." },
-        { text: "Missed on Marvel's Wolverine", hit: true, note: "Called Mixed (47). Landing Solid so far, one band better. We were too harsh." },
-        { text: "Missed on Forza Horizon 6", hit: true, note: "Called Hit (16), graded Solid. Not an award winner, but its January 21 update was on stage." },
-        { text: "Big winners we never scored", hit: true, note: "Phantom Blade Zero, Control Resonant and Big Walk are tracked but were never given a Flop Risk." },
+        { text: "GTA 6: call held", hit: false, note: "Called Solid (30). Landing Solid so far. GOTY plus six more awards." },
+        { text: "Marvel's Wolverine: call missed", hit: true, note: "Called Mixed (47). Landing Solid so far, one band better. We were too harsh." },
+        { text: "Forza Horizon 6: call missed", hit: true, note: "Called Hit (16), graded Solid. Not an award winner, but its January 21 update was on stage." },
+        { text: "Big winners: never scored", hit: true, note: "Phantom Blade Zero, Control Resonant and Big Walk are tracked but were never given a Flop Risk." },
       ],
     },
     { type: "h2", text: "The Rest of the Winners" },
