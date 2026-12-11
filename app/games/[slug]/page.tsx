@@ -457,6 +457,7 @@ export default async function GamePage({
             basis: read?.basis ?? null,
             callBand: callView?.band ?? null,
             lockLabel,
+            missing: read?.missing ?? [],
           }
         : null,
     releaseLabel: game.release_date
