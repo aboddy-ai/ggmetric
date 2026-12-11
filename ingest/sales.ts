@@ -1,4 +1,5 @@
 import type { QueryResult, QueryResultRow } from "pg";
+import { askForRows } from "./claude-json";
 
 /**
  * Data collector, sales: once a day, scan the stored news headlines (relay_items, last 200 days) for reported copies
@@ -131,33 +132,23 @@ async function confirmWithClaude(
     `have been sold (or units shipped), as stated by the publisher, developer or official sales data. Give the number as a ` +
     `plain integer (e.g. "32.5 million" -> 32500000). Answer null when: it's a different game, a franchise total, wishlists, ` +
     `players or downloads of a free game, revenue in dollars, a prediction or estimate by analysts, or the number is unclear.\n\n` +
-    `Return only a JSON array: [{"i": number, "units": number or null}].\n\n${list}`;
-  const response = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: {
-      "x-api-key": key,
-      "anthropic-version": "2023-06-01",
-      "content-type": "application/json",
-    },
-    signal: AbortSignal.timeout(60_000),
-    body: JSON.stringify({
-      model: process.env.ANTHROPIC_EXTRACTION_MODEL ?? "claude-haiku-5-5",
-      max_tokens: 2000,
-      messages: [
-        { role: "user", content: prompt },
-        { role: "assistant", content: "[" },
-      ],
-    }),
-  });
-  if (!response.ok) throw new Error(`Claude ${response.status}`);
-  const body = (await response.json()) as {
-    content?: { type: string; text?: string }[];
-  };
-  const text = `[${body.content?.find((part) => part.type === "text")?.text ?? ""}`;
-  return JSON.parse(text.slice(0, text.lastIndexOf("]") + 1)) as {
-    i: number;
-    units: number | null;
-  }[];
+    `Answer with submit_rows, one row per numbered item (i is the item number).
+
+${list}`;
+  return (
+    (await askForRows<{ i: number; units: number | null }>({
+      prompt,
+      row: {
+        type: "object",
+        properties: {
+          i: { type: "integer" },
+          units: { type: ["integer", "null"] },
+        },
+        required: ["i", "units"],
+      },
+      maxTokens: 2000,
+    })) ?? []
+  );
 }
 
 async function sourceFor(db: Db, c: SalesCandidate): Promise<string> {
@@ -269,6 +260,8 @@ export async function runSalesPass(
     summary.error =
       error instanceof Error ? error.message : "sales check failed";
   }
+  // A failed run isn't recorded, so the next hourly job tries again.
+  if (summary.error) return summary;
   await db.query("INSERT INTO sales_runs (checked, saved) VALUES ($1, $2)", [
     summary.checked,
     JSON.stringify(summary.saved),

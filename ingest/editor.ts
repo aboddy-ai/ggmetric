@@ -1,5 +1,6 @@
 import type { QueryResult, QueryResultRow } from "pg";
 import { highlightOutletAllowed } from "../lib/outlets";
+import { askForRows } from "./claude-json";
 
 /**
  * Editor agent, highlight sweep (runs with the hourly Steam job).
@@ -221,34 +222,18 @@ async function rewriteHeadlines(db: Db, summary: EditorSummary) {
     `or studio; no outlet names; no hype, slang or opinion ("goes so hard", "massive", "finally"); no clickbait; keep ` +
     `every fact (names, numbers, dates) exactly as given and add none; no trailing period; no quotes around it. ` +
     `If a headline is a video title (e.g. "X - Official Trailer | Event"), turn it into a sentence ("X Gets an Official Trailer at Event").\n\n` +
-    `Return only a JSON array: [{"i": number, "headline": string}]. No other text.\n\n${list}`;
-  const response = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: {
-      "x-api-key": key,
-      "anthropic-version": "2023-06-01",
-      "content-type": "application/json",
-    },
-    signal: AbortSignal.timeout(60_000),
-    body: JSON.stringify({
-      model: process.env.ANTHROPIC_EXTRACTION_MODEL ?? "claude-haiku-5-5",
-      max_tokens: 3000,
-      // Start the answer with "[" so it comes back as the JSON array and nothing else.
-      messages: [
-        { role: "user", content: prompt },
-        { role: "assistant", content: "[" },
-      ],
-    }),
-  });
-  if (!response.ok) throw new Error(`Claude ${response.status}`);
-  const body = (await response.json()) as {
-    content?: { type: string; text?: string }[];
-  };
-  const text = `[${body.content?.find((part) => part.type === "text")?.text ?? ""}`;
-  const json = text.slice(0, text.lastIndexOf("]") + 1);
-  if (json.length < 2)
-    throw new Error(`Claude returned no JSON array: ${text.slice(0, 120)}`);
-  const out = JSON.parse(json) as { i: number; headline: string }[];
+    `Answer with submit_rows, one row per numbered item (i is the item number).
+
+${list}`;
+  const out =
+    (await askForRows<{ i: number; headline: string }>({
+      prompt,
+      row: {
+        type: "object",
+        properties: { i: { type: "integer" }, headline: { type: "string" } },
+        required: ["i", "headline"],
+      },
+    })) ?? [];
   for (const item of out) {
     const row = rows[item.i];
     const next =
