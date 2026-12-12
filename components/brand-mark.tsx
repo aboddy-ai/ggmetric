@@ -28,54 +28,38 @@ export function BrandMark({ heroes }: { heroes: string[] }) {
       loaded += 1;
       if (loaded < 2 || cancelled) return;
       try {
-        // Round, like the X profile picture: black circle, green ring, the GG letters filled with this load's game art.
+        // Round and full-bleed: the circle is filled with this load's game art and the GG sits on top in black, so
+        // the whole circle reads at tab size on light and dark browser tabs alike.
         const size = 64;
         const canvas = document.createElement("canvas");
         canvas.width = size;
         canvas.height = size;
         const ctx = canvas.getContext("2d");
         if (!ctx) return;
-        const inner = Math.round(size * 0.8);
-        const off = (size - inner) / 2;
-        const layer = document.createElement("canvas");
-        layer.width = size;
-        layer.height = size;
-        const art2 = layer.getContext("2d");
-        if (!art2) return;
-        art2.filter = "blur(2px) saturate(1.6) brightness(1.25)";
-        const scale = Math.max(size / art.width, size / art.height) * 1.6;
-        const w = art.width * scale;
-        const h = art.height * scale;
-        art2.drawImage(art, (size - w) / 2, (size - h) / 2, w, h);
-        art2.filter = "none";
-        art2.drawImage(mark, off, off, inner, inner);
-        art2.fillStyle = "#000";
-        art2.fillRect(0, 0, size, off);
-        art2.fillRect(0, size - off, size, off);
-        art2.fillRect(0, 0, off, size);
-        art2.fillRect(size - off, 0, off, size);
         ctx.beginPath();
         ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
         ctx.clip();
-        ctx.drawImage(layer, 0, 0);
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = "#107c10";
-        ctx.beginPath();
-        ctx.arc(size / 2, size / 2, size / 2 - 1, 0, Math.PI * 2);
-        ctx.stroke();
+        ctx.filter = "blur(2px) saturate(1.7) brightness(1.3)";
+        const scale = Math.max(size / art.width, size / art.height) * 1.4;
+        const w = art.width * scale;
+        const h = art.height * scale;
+        ctx.drawImage(art, (size - w) / 2, (size - h) / 2, w, h);
+        ctx.filter = "none";
+        const inner = Math.round(size * 0.74);
+        ctx.drawImage(mark, (size - inner) / 2, (size - inner) / 2 + 1, inner, inner);
         const url = canvas.toDataURL("image/png");
         for (const link of document.querySelectorAll<HTMLLinkElement>('link[rel~="icon"]')) {
           if (!link.dataset.static) link.dataset.static = link.href;
           link.href = url;
         }
       } catch {
-        // The image host didn't allow reading the pixels: keep the fixed green favicon.
+        // The image host didn't allow reading the pixels: keep the green favicon.
       }
     };
     art.onload = draw;
     mark.onload = draw;
     art.src = hero;
-    mark.src = "/brand/gg-mark-64.png";
+    mark.src = "/brand/gg-letters-128.png";
     return () => {
       cancelled = true;
     };
