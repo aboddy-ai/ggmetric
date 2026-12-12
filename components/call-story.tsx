@@ -73,8 +73,9 @@ const STATE_TEXT: Record<Measure["state"], string> = {
   missing: "Not in yet",
 };
 
-/** How many measures show before the "see all" toggle (critics and player reviews). */
-const SHOWN = 2;
+/** Long lists fold: past FOLD_AFTER rows, the first SHOWN stay open and the rest sit behind "See all". */
+const SHOWN = 3;
+const FOLD_AFTER = 4;
 
 function MeasureRow({ m }: { m: Measure }) {
   return (
@@ -143,11 +144,13 @@ function Scorecard({
         />
       </span>
       <ul className="mt-3 flex flex-col gap-2.5">
-        {read.measures.slice(0, SHOWN).map((m) => (
-          <MeasureRow key={m.key} m={m} />
-        ))}
+        {read.measures
+          .slice(0, read.measures.length > FOLD_AFTER ? SHOWN : undefined)
+          .map((m) => (
+            <MeasureRow key={m.key} m={m} />
+          ))}
       </ul>
-      {read.measures.length > SHOWN ? (
+      {read.measures.length > FOLD_AFTER ? (
         <details className="group mt-2.5">
           <summary className="flex cursor-pointer list-none items-center gap-1.5 py-1 text-xs font-semibold text-[#5ee08a] hover:text-white [&::-webkit-details-marker]:hidden">
             <ChevronDown
@@ -164,21 +167,14 @@ function Scorecard({
               <MeasureRow key={m.key} m={m} />
             ))}
           </ul>
-          <p className="mt-3 rounded-md bg-white/[0.05] px-3 py-2 text-xs text-white/80">
-            <span className="font-semibold text-white">
-              Final grade: {lockLabel ?? "90 days after launch"}.
-            </span>{" "}
-            Every measure we can find counts then, so this can still move.
-          </p>
         </details>
-      ) : (
-        <p className="mt-3 rounded-md bg-white/[0.05] px-3 py-2 text-xs text-white/80">
-          <span className="font-semibold text-white">
-            Final grade: {lockLabel ?? "90 days after launch"}.
-          </span>{" "}
-          Every measure we can find counts then, so this can still move.
-        </p>
-      )}
+      ) : null}
+      <p className="mt-3 rounded-md bg-white/[0.05] px-3 py-2 text-xs text-white/80">
+        <span className="font-semibold text-white">
+          Final grade: {lockLabel ?? "90 days after launch"}.
+        </span>{" "}
+        Every measure we can find counts then, so this can still move.
+      </p>
     </div>
   );
 }
