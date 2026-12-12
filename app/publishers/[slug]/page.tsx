@@ -1,4 +1,4 @@
-import { publisherSnippet } from "@/lib/snippets";
+import { publisherIndexable, publisherSnippet } from "@/lib/snippets";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { JsonLd } from "@/components/json-ld";
@@ -23,6 +23,7 @@ export async function generateMetadata({
     title: snippet.title,
     description: snippet.description,
     path: `/publishers/${publisher.slug}`,
+    index: publisherIndexable(publisher),
   });
 }
 
