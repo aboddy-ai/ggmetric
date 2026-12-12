@@ -2,4 +2,5 @@
 export const HIGHLIGHT_ARTICLES: Record<string, { slug: string; title: string }> = {
   "f07bcc01-81c4-4206-b569-31ff23774b82": { slug: "gta-vi-99-metacritic-angry-players", title: "GTA VI Got a 99 and Record Sales, so Why Are Players Mad?" },
   "bfda6d02-a531-431d-b8fd-e3df386bd349": { slug: "ea-closes-bioware-track-record", title: "EA Closes BioWare: The Track Record Called This One" },
+  "360ed345-0b03-443e-8c37-cd916473e60b": { slug: "bonfire-studios-closes-arkheron", title: "Bonfire Studios Shut Down 10 Days After Arkheron Launched. Ten Years, One Shot." },
 };
