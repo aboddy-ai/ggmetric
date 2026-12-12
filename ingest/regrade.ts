@@ -109,7 +109,7 @@ export async function regradePreview(
     if (only && !only.includes(candidate.slug)) continue;
     const game = (
       await db.query<{ id: string; studio_id: string; release_date: string }>(
-        "SELECT id, studio_id, release_date::text FROM games WHERE slug = $1",
+        "SELECT id, studio_id, release_date::text FROM games WHERE slug = $1 AND NOT is_dlc",
         [candidate.slug],
       )
     ).rows[0];
@@ -169,6 +169,8 @@ export async function regradePreview(
     const graded =
       weightedSuccess(components, { ended }) ??
       weightedSuccess(components, { ended, finalTry: true });
+    // Nothing to show if the data still can't grade it (hand-graded case files stay as they are).
+    if (!graded) continue;
     out.push({
       slug: candidate.slug,
       title: candidate.title,
