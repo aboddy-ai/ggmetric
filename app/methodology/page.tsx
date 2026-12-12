@@ -129,7 +129,7 @@ export default async function MethodologyPage() {
         <SectionTitle kicker="The life of a score">
           How a Game Is Called and Graded
         </SectionTitle>
-        <ol className="mt-4 grid gap-3 md:grid-cols-3 lg:grid-cols-5">
+        <ol className="mt-4 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
           {STEPS.map((step, index) => (
             <li
               key={step.title}
