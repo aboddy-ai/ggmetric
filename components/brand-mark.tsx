@@ -1,13 +1,22 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+
+/** Steam keeps a small pre-blurred copy (192px) next to each hero; perfect for a 32px tile. Other hosts as-is. */
+function smallArt(url: string): string {
+  return /steamstatic\.com\/.*\/library_hero\.jpg$/.test(url) ? url.replace(/library_hero\.jpg$/, "library_hero_blur.jpg") : url;
+}
 
 /**
- * The GG mark: a black tile with see-through letters, over a blurred hero image chosen at random on each uncached
- * render, so the letters take on that game's colors. The browser tab icon follows the same image when the image host
- * allows it (otherwise the fixed green favicon stays).
+ * The GG mark: a black tile with see-through letters, over a blurred game image picked at random in the browser on
+ * every page load (so it keeps changing even when the page itself comes from the edge cache). The letters take on
+ * that game's colors, and the browser tab icon follows when the image host allows it.
  */
-export function BrandMark({ hero }: { hero: string | null }) {
+export function BrandMark({ heroes }: { heroes: string[] }) {
+  const [hero, setHero] = useState<string | null>(null);
+  useEffect(() => {
+    if (heroes.length) setHero(smallArt(heroes[Math.floor(Math.random() * heroes.length)]));
+  }, [heroes]);
   useEffect(() => {
     if (!hero) return;
     let cancelled = false;
@@ -58,6 +67,13 @@ export function BrandMark({ hero }: { hero: string | null }) {
           src={hero}
           alt=""
           aria-hidden
+          width={32}
+          height={32}
+          onError={(event) => {
+            // No small version for this game: fall back to its full image.
+            const full = heroes.find((url) => smallArt(url) === hero);
+            if (full && event.currentTarget.src !== full) event.currentTarget.src = full;
+          }}
           className="absolute inset-0 size-full scale-150 object-cover blur-[2px] brightness-125 saturate-150"
         />
       ) : null}

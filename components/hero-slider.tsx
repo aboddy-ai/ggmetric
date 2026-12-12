@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import cloudflareLoader from "@/lib/image-loader";
 import { GameArt } from "@/components/game-art";
 import { ScoreRing } from "@/components/score-ring";
 import { StudioMark } from "@/components/studio-mark";
@@ -129,10 +130,13 @@ function LineupCard({
   item,
   rank,
   gift = false,
+  eager = false,
 }: {
   item: HeroLineupItem;
   rank: number | null;
   gift?: boolean;
+  /** Only the slide on screen loads its posters right away. */
+  eager?: boolean;
 }) {
   const [broken, setBroken] = useState(false);
   const scored = item.flopRisk != null || item.band != null;
@@ -143,8 +147,10 @@ function LineupCard({
         {item.poster && !broken ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={item.poster}
+            src={cloudflareLoader({ src: item.poster, width: 256 })}
             alt={`${item.title} cover`}
+            loading={eager ? "eager" : "lazy"}
+            decoding="async"
             onError={() => setBroken(true)}
             className="size-full object-cover transition group-hover:scale-[1.03]"
           />
@@ -318,6 +324,8 @@ export function HeroSlider({
               key={slide.id}
               className="w-full shrink-0"
               aria-hidden={slideIndex !== position}
+              // Off-screen slides can't be tabbed into or clicked (screen readers and AI agents skip them too).
+              inert={slideIndex !== position}
             >
               <HeroFrame slide={slide} active={slideIndex === position} />
             </div>
@@ -325,7 +333,7 @@ export function HeroSlider({
         </div>
       </div>
       {count > 1 ? (
-        <div className="pointer-events-none absolute inset-x-0 bottom-4 z-20 md:bottom-5 flex justify-center gap-2">
+        <div className="pointer-events-none absolute inset-x-0 bottom-1 z-20 md:bottom-2 flex justify-center">
           {slides.map((slide, slideIndex) => (
             <button
               key={slide.id}
@@ -333,8 +341,14 @@ export function HeroSlider({
               aria-label={`${slide.kicker}: ${slide.title}`}
               aria-current={slideIndex === position ? "true" : undefined}
               onClick={() => setIndex(slideIndex)}
-              className={`pointer-events-auto h-2 rounded-full transition ${slideIndex === position ? "w-6 bg-primary" : "w-2 bg-white/40 hover:bg-white/70"}`}
-            />
+              // 44px tap area around the small dot.
+              className="group pointer-events-auto grid h-11 min-w-6 place-items-center px-1"
+            >
+              <span
+                aria-hidden
+                className={`block h-2 rounded-full transition ${slideIndex === position ? "w-6 bg-primary" : "w-2 bg-white/40 group-hover:bg-white/70"}`}
+              />
+            </button>
           ))}
         </div>
       ) : null}
@@ -535,6 +549,7 @@ function HeroFrame({
                 item={item}
                 rank={slide.type === "service-month" ? itemIndex + 1 : null}
                 gift={christmas}
+                eager={active}
               />
             ))}
           </div>
