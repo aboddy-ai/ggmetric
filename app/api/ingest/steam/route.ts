@@ -29,6 +29,8 @@ import { ARTICLES } from "@/content/articles";
 import { APPROVED_FACT_REVIEWS } from "@/content/fact-reviews";
 import { syncArticleFacts } from "@/ingest/article-facts";
 import { runEditorPass } from "@/ingest/editor";
+import { applyHighlightFixes } from "@/ingest/highlight-fixes";
+import { HIGHLIGHT_FIXES } from "@/content/highlight-fixes";
 import { runSalesPass } from "@/ingest/sales";
 import { runSocialQueue } from "@/ingest/social";
 import { syncCorrections } from "@/lib/corrections";
@@ -225,6 +227,10 @@ export async function POST(request: Request) {
           error:
             error instanceof Error ? error.message : "article facts failed",
         }));
+        // Highlight fixes: merge misfiled highlights into the real ones (content/highlight-fixes.ts).
+        const highlightFixes = await applyHighlightFixes(client, HIGHLIGHT_FIXES).catch((error: unknown) => ({
+          error: error instanceof Error ? error.message : "highlight fixes failed",
+        }));
         // Editor: merge duplicate highlights and rewrite outlet-credit headlines (every change logged, undoable).
         const editor = await runEditorPass(client, [
           ...Object.keys(HIGHLIGHT_ARTICLES),
@@ -253,6 +259,7 @@ export async function POST(request: Request) {
           backfill,
           articleFacts,
           editor,
+          highlightFixes,
           sales,
           social,
           corrections,
