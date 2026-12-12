@@ -1,11 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { tinyArt } from "@/lib/tiny-art";
 
-/** Steam keeps a small pre-blurred copy (192px) next to each hero; perfect for a 32px tile. Other hosts as-is. */
-function smallArt(url: string): string {
-  return /steamstatic\.com\/.*\/library_hero\.jpg$/.test(url) ? url.replace(/library_hero\.jpg$/, "library_hero_blur.jpg") : url;
-}
 
 /**
  * The GG mark: a black tile with see-through letters, over a blurred game image picked at random in the browser on
@@ -15,7 +12,7 @@ function smallArt(url: string): string {
 export function BrandMark({ heroes }: { heroes: string[] }) {
   const [hero, setHero] = useState<string | null>(null);
   useEffect(() => {
-    if (heroes.length) setHero(smallArt(heroes[Math.floor(Math.random() * heroes.length)]));
+    if (heroes.length) setHero(tinyArt(heroes[Math.floor(Math.random() * heroes.length)]));
   }, [heroes]);
   useEffect(() => {
     if (!hero) return;
@@ -77,7 +74,7 @@ export function BrandMark({ heroes }: { heroes: string[] }) {
           height={32}
           onError={(event) => {
             // No small version for this game: fall back to its full image.
-            const full = heroes.find((url) => smallArt(url) === hero);
+            const full = heroes.find((url) => tinyArt(url) === hero);
             if (full && event.currentTarget.src !== full) event.currentTarget.src = full;
           }}
           className="absolute inset-0 size-full scale-150 object-cover blur-[2px] brightness-125 saturate-150"

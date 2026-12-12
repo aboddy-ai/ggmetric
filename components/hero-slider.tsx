@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import cloudflareLoader from "@/lib/image-loader";
+import { tinyArt } from "@/lib/tiny-art";
 import { GameArt } from "@/components/game-art";
 import { ScoreRing } from "@/components/score-ring";
 import { StudioMark } from "@/components/studio-mark";
@@ -418,7 +419,7 @@ function HeroFrame({
         <div
           aria-hidden
           className="pointer-events-none absolute -inset-24 scale-150 bg-cover bg-center blur-[18px] saturate-150"
-          style={{ backgroundImage: `url("${slide.cover}")` }}
+          style={{ backgroundImage: `url("${tinyArt(slide.cover)}")` }}
         />
       ) : null}
       <div
