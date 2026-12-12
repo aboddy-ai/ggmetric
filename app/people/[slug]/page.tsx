@@ -1,4 +1,4 @@
-import { personSnippet } from "@/lib/snippets";
+import { personIndexable, personSnippet } from "@/lib/snippets";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { JsonLd } from "@/components/json-ld";
@@ -24,6 +24,7 @@ export async function generateMetadata({
     title: snippet.title,
     description: snippet.description,
     path: `/people/${person.slug}`,
+    index: personIndexable(person),
   });
 }
 
