@@ -49,7 +49,7 @@ const STEPS = [
   {
     title: "Our Call",
     when: "90 days before release",
-    text: "The score that day, red flags included, is saved and dated as our call: Hit, Solid, Mixed or Flop. It's what the game is graded against. Readers make their own call on the game's page until launch.",
+    text: "The score that day, red flags included, is saved and dated as our call: Hit, Solid, Mixed or Flop. It's what the game is graded against. Readers make their own call on the game's page until the final grade.",
   },
   {
     title: "Landing So Far",
