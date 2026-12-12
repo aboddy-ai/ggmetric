@@ -33,6 +33,8 @@ import { runSalesPass } from "@/ingest/sales";
 import { runSocialQueue } from "@/ingest/social";
 import { syncCorrections } from "@/lib/corrections";
 import { MANUAL_CORRECTIONS } from "@/content/corrections";
+import { applyRegrades } from "@/ingest/regrade";
+import { APPROVED_REGRADES } from "@/content/regrades";
 import { siteOrigin } from "@/lib/search";
 import { HIGHLIGHT_ARTICLES } from "@/lib/article-highlight-map";
 import { PASSED_HIGHLIGHTS } from "@/content/articles/passed";
@@ -177,6 +179,9 @@ export async function POST(request: Request) {
           const decisions = {
             scores: await applyScoreDecisions(client),
             facts: await applyFactDecisions(client),
+            regrades: await applyRegrades(client, APPROVED_REGRADES).catch((error: unknown) => [
+              `failed: ${error instanceof Error ? error.message : "regrade"}`,
+            ]),
           };
           const scan = await scanResearchQueue(client, today(), [
             ...new Set(ARTICLES.flatMap((a) => a.studioSlugs)),
