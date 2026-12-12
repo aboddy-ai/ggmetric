@@ -1169,8 +1169,9 @@ export const GAME_ART: Record<string, GameArtSet> = {
     shots: [],
   },
   "battlefield-6": {
-    cover: "https://cdn.akamai.steamstatic.com/steam/apps/2807960/library_600x900.jpg",
-    hero: "https://cdn.akamai.steamstatic.com/steam/apps/2807960/header.jpg",
+    // Steam's unhashed library/header paths return a gray placeholder for this app.
+    cover: "https://images.igdb.com/igdb/image/upload/t_cover_big_2x/coa5zt.jpg",
+    hero: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2807960/c12d12ce3c7d217398d3fcad77427bfc9d57c570/header.jpg",
     shots: [],
   },
   "battlefield-bad-company-2": {
@@ -2437,8 +2438,8 @@ export const GAME_ART: Record<string, GameArtSet> = {
     fit: "contain",
   },
   "battlefield-6-ea-motive": {
-    cover: "https://cdn.akamai.steamstatic.com/steam/apps/2807960/library_600x900.jpg",
-    hero: "https://cdn.akamai.steamstatic.com/steam/apps/2807960/header.jpg",
+    cover: "https://images.igdb.com/igdb/image/upload/t_cover_big_2x/coa5zt.jpg",
+    hero: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2807960/c12d12ce3c7d217398d3fcad77427bfc9d57c570/header.jpg",
     shots: [],
   },
   borderlands: {
@@ -2660,8 +2661,8 @@ export const GAME_ART: Record<string, GameArtSet> = {
     shots: [],
   },
   "battlefield-6-criterion": {
-    cover: "https://cdn.akamai.steamstatic.com/steam/apps/2807960/library_600x900.jpg",
-    hero: "https://cdn.akamai.steamstatic.com/steam/apps/2807960/header.jpg",
+    cover: "https://images.igdb.com/igdb/image/upload/t_cover_big_2x/coa5zt.jpg",
+    hero: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2807960/c12d12ce3c7d217398d3fcad77427bfc9d57c570/header.jpg",
     shots: [],
   },
   "quake-4": {
