@@ -3,5 +3,10 @@
  * Flop Risk, the change is held as a pending review (GET /api/research/reviews). The pitch desk shows it to Aaron and
  * commits his answer here: APPROVED reviews are applied within the hour, REJECTED ones are dropped.
  */
-export const APPROVED_SCORE_REVIEWS: string[] = [];
+export const APPROVED_SCORE_REVIEWS: string[] = [
+  "87e0bdfd-4b2e-44b3-8bea-8a2cf67d0057", // PUBG: Black Budget 45 -> 54
+  "6758ea65-aaf9-468c-a0f8-1366ce92b237", // GRAVHOUNDS 50 -> 45
+  "16f3acb5-1fbe-4769-aedc-feaa6a2f1f47", // Captain & Company 50 -> 54
+  "c8e1ac19-fa2f-4ab5-b641-4f4bde2a579e", // JOIN US 50 -> 45
+];
 export const REJECTED_SCORE_REVIEWS: string[] = [];
