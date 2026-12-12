@@ -212,6 +212,8 @@ CREATE TABLE corrections (
   entity text,
   what_changed text,
   reason text,
+  ref text UNIQUE,
+  link text,
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
