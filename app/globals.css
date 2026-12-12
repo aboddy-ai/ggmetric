@@ -257,3 +257,47 @@
     letter-spacing: 0.1em;
   }
 }
+
+/* Loading screen (app/loading.tsx): flickering number wall and block loading bar. */
+.gg-digit {
+  color: #5ee08a;
+  opacity: 0.12;
+  text-shadow: 0 0 6px rgba(94, 224, 138, 0.8), 0 0 18px rgba(16, 124, 16, 0.6);
+  animation-name: gg-flicker;
+  animation-iteration-count: infinite;
+  animation-timing-function: steps(1, end);
+}
+@keyframes gg-flicker {
+  0% { opacity: 0.1; }
+  12% { opacity: 0.85; }
+  18% { opacity: 0.3; }
+  40% { opacity: 0.65; }
+  55% { opacity: 0.12; }
+  70% { opacity: 0.9; }
+  85% { opacity: 0.2; }
+  100% { opacity: 0.1; }
+}
+.gg-bar {
+  width: 6%;
+  animation: gg-fill 4s steps(14, end) infinite;
+}
+@keyframes gg-fill {
+  0% { width: 6%; }
+  80% { width: 92%; }
+  100% { width: 96%; }
+}
+.gg-blink {
+  animation: gg-caret 1s steps(1, end) infinite;
+}
+@keyframes gg-caret {
+  50% { opacity: 0.35; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gg-digit,
+  .gg-bar,
+  .gg-blink {
+    animation: none;
+  }
+  .gg-digit { opacity: 0.35; }
+  .gg-bar { width: 60%; }
+}
