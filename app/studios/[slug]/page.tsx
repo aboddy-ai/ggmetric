@@ -219,6 +219,10 @@ export default async function StudioPage({
         <h2 className="mb-1 text-2xl font-extrabold tracking-tight">
           Highlights
         </h2>
+        <p className="mb-3 text-sm text-muted-foreground">
+          The news: closures, layoffs, delays, reveals and launches, newest
+          first.
+        </p>
         {highlightRows.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             No studio events are on file.
@@ -250,9 +254,8 @@ export default async function StudioPage({
       <section>
         <h2 className="text-2xl font-extrabold tracking-tight">Timeline</h2>
         <p className="mt-1 mb-3 text-sm text-muted-foreground">
-          One year axis for eras, games, headcount, and leadership. Year-only
-          dates sit on that year. A month named in a headcount label is used.
-          Release dots use the stored date.
+          The studio&apos;s story over the years: its eras, the people who led
+          it, its headcount and the games it shipped.
         </p>
         {bars.length === 0 && data.eras.length === 0 ? (
           <p className="text-sm text-muted-foreground">
