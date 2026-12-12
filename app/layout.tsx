@@ -70,7 +70,8 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           </>
         ) : null}
         <SiteHeader />
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6">{children}</main>
+        {/* min-height keeps the footer below the fold while a page streams in, so it doesn't jump. */}
+        <main className="mx-auto min-h-[100svh] w-full max-w-7xl flex-1 px-4 py-6">{children}</main>
         <SiteFooter />
         <HashScroll />
         <ConsentBanner />
