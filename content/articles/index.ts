@@ -3,6 +3,7 @@ import { sortArticles } from "@/lib/articles";
 import gta6ForTheGirlsStatCheck from "./gta-6-for-the-girls-stat-check";
 import eaBiowareMerchDramaCheck from "./ea-bioware-merch-drama-check";
 import bonfireStudiosClosesArkheron from "./bonfire-studios-closes-arkheron";
+import exodusMassEffectVoidBiowareGone from "./exodus-mass-effect-void-bioware-gone";
 import phantomBladeZeroBreakoutSGame from "./phantom-blade-zero-breakout-s-game";
 import robRunBreakoutKefir from "./rob-run-breakout-kefir";
 import eaClosesBiowareTrackRecord from "./ea-closes-bioware-track-record";
@@ -18,7 +19,7 @@ import gameAwards2026OurCallsAndReveals from "./game-awards-2026-our-calls-and-r
 import houseHouseXboxBoycottDramaCheck from "./house-house-xbox-boycott-drama-check";
 
 /** Every published article. Add new ones here (newest-first sorting is automatic). */
-export const ARTICLES: Article[] = sortArticles([gta6ForTheGirlsStatCheck, eaBiowareMerchDramaCheck, bonfireStudiosClosesArkheron, phantomBladeZeroBreakoutSGame, robRunBreakoutKefir, eaClosesBiowareTrackRecord, gameIWantHometownZombieWar, gtaVi99MetacriticAngryPlayers, syndualityEchoOfAdaOfflineNotDead, pubgCreatorStudioBankrupt, twitchNewCeoStephenGillett, faaGamersAirTrafficControllers, zerohook34PercentFpsClaim, drunkenGoddessRefluxBreakout, gameAwards2026OurCallsAndReveals, houseHouseXboxBoycottDramaCheck]);
+export const ARTICLES: Article[] = sortArticles([gta6ForTheGirlsStatCheck, eaBiowareMerchDramaCheck, bonfireStudiosClosesArkheron, phantomBladeZeroBreakoutSGame, robRunBreakoutKefir, eaClosesBiowareTrackRecord, gameIWantHometownZombieWar, gtaVi99MetacriticAngryPlayers, syndualityEchoOfAdaOfflineNotDead, pubgCreatorStudioBankrupt, twitchNewCeoStephenGillett, faaGamersAirTrafficControllers, zerohook34PercentFpsClaim, drunkenGoddessRefluxBreakout, gameAwards2026OurCallsAndReveals, houseHouseXboxBoycottDramaCheck, exodusMassEffectVoidBiowareGone]);
 
 export function getArticle(slug: string): Article | undefined {
   return ARTICLES.find((article) => article.slug === slug);
