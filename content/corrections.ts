@@ -77,4 +77,13 @@ export const MANUAL_CORRECTIONS: Correction[] = [
       "The new sales collector accepted any outlet and saved raw numbers where the site expects millions.",
     link: "/games/grand-theft-auto-vi",
   },
+  {
+    ref: "2026-12-12:playerunknown-productions",
+    date: "2026-12-12",
+    entity: "PlayerUnknown Productions",
+    what: "Our article on PlayerUnknown Productions' bankruptcy was filed under PUBG Corp and showed PUBG: Black Budget's art. Those belong to Krafton's PUBG studio, a different company. The article now sits under PlayerUnknown Productions' own studio page.",
+    reason:
+      "Both companies carry the PUBG name. PlayerUnknown Productions is Brendan Greene's own studio.",
+    link: "/studios/playerunknown-productions",
+  },
 ];
