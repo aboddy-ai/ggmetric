@@ -30,6 +30,8 @@ import { APPROVED_FACT_REVIEWS } from "@/content/fact-reviews";
 import { syncArticleFacts } from "@/ingest/article-facts";
 import { runEditorPass } from "@/ingest/editor";
 import { runSalesPass } from "@/ingest/sales";
+import { runSocialQueue } from "@/ingest/social";
+import { siteOrigin } from "@/lib/search";
 import { HIGHLIGHT_ARTICLES } from "@/lib/article-highlight-map";
 import { PASSED_HIGHLIGHTS } from "@/content/articles/passed";
 import { measureBacklog } from "@/ingest/cadence";
@@ -227,12 +229,21 @@ export async function POST(request: Request) {
         const sales = await runSalesPass(client).catch((error: unknown) => ({
           error: error instanceof Error ? error.message : "sales pass failed",
         }));
+        // Social media manager: queue X posts for new moments (posted from Aaron's Chrome by a scheduled run).
+        const social = await runSocialQueue(
+          client,
+          siteOrigin(),
+          ARTICLES,
+        ).catch((error: unknown) => ({
+          error: error instanceof Error ? error.message : "social queue failed",
+        }));
         return {
           ...saved,
           backfill,
           articleFacts,
           editor,
           sales,
+          social,
           breakouts,
           dossiers,
           platforms,
