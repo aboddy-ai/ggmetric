@@ -143,7 +143,11 @@
     @apply bg-background text-foreground;
     /* A touch heavier than regular: thin light text on dark smears for tired eyes. */
     font-weight: 430;
-    background-image: radial-gradient(1000px 420px at 80% -10%, color-mix(in oklab, var(--primary) 28%, transparent), transparent 50%);
+    background-image: radial-gradient(
+      1000px 420px at 80% -10%,
+      color-mix(in oklab, var(--primary) 28%, transparent),
+      transparent 50%
+    );
   }
   html {
     @apply font-sans;
@@ -196,26 +200,63 @@
   background: var(--hit);
 }
 
-.band-hit { color: var(--hit); }
-.band-solid { color: var(--solid); }
-.band-mixed { color: var(--mixed); }
-.band-flop { color: var(--flop); }
+.band-hit {
+  color: var(--hit);
+}
+.band-solid {
+  color: var(--solid);
+}
+.band-mixed {
+  color: var(--mixed);
+}
+.band-flop {
+  color: var(--flop);
+}
 
 /* Seasonal hero slides. */
 @keyframes hero-snow {
-  from { background-position: 0 0, 40px 60px, 130px 20px; }
-  to { background-position: 0 600px, 40px 660px, 130px 620px; }
+  from {
+    background-position:
+      0 0,
+      40px 60px,
+      130px 20px;
+  }
+  to {
+    background-position:
+      0 600px,
+      40px 660px,
+      130px 620px;
+  }
 }
 .hero-snow {
   background-image:
-    radial-gradient(2px 2px at 20px 30px, rgba(255, 255, 255, 0.9) 50%, transparent 51%),
-    radial-gradient(3px 3px at 80px 120px, rgba(255, 255, 255, 0.7) 50%, transparent 51%),
-    radial-gradient(1.5px 1.5px at 160px 80px, rgba(255, 255, 255, 0.8) 50%, transparent 51%);
-  background-size: 200px 200px, 240px 240px, 180px 180px;
+    radial-gradient(
+      2px 2px at 20px 30px,
+      rgba(255, 255, 255, 0.9) 50%,
+      transparent 51%
+    ),
+    radial-gradient(
+      3px 3px at 80px 120px,
+      rgba(255, 255, 255, 0.7) 50%,
+      transparent 51%
+    ),
+    radial-gradient(
+      1.5px 1.5px at 160px 80px,
+      rgba(255, 255, 255, 0.8) 50%,
+      transparent 51%
+    );
+  background-size:
+    200px 200px,
+    240px 240px,
+    180px 180px;
   animation: hero-snow 18s linear infinite;
 }
 .hero-candy {
-  background: repeating-linear-gradient(135deg, #c8102e 0 14px, #ffffff 14px 28px);
+  background: repeating-linear-gradient(
+    135deg,
+    #c8102e 0 14px,
+    #ffffff 14px 28px
+  );
 }
 .hero-confetti {
   background-image:
@@ -262,35 +303,73 @@
 .gg-digit {
   color: #5ee08a;
   opacity: 0.12;
-  text-shadow: 0 0 6px rgba(94, 224, 138, 0.8), 0 0 18px rgba(16, 124, 16, 0.6);
+  text-shadow:
+    0 0 6px rgba(94, 224, 138, 0.8),
+    0 0 18px rgba(16, 124, 16, 0.6);
   animation-name: gg-flicker;
   animation-iteration-count: infinite;
   animation-timing-function: steps(1, end);
 }
 @keyframes gg-flicker {
-  0% { opacity: 0.1; }
-  12% { opacity: 0.85; }
-  18% { opacity: 0.3; }
-  40% { opacity: 0.65; }
-  55% { opacity: 0.12; }
-  70% { opacity: 0.9; }
-  85% { opacity: 0.2; }
-  100% { opacity: 0.1; }
+  0% {
+    opacity: 0.08;
+  }
+  7% {
+    opacity: 0.95;
+  }
+  11% {
+    opacity: 0.25;
+  }
+  23% {
+    opacity: 0.6;
+  }
+  29% {
+    opacity: 0;
+  }
+  46% {
+    opacity: 0.8;
+  }
+  52% {
+    opacity: 0.15;
+  }
+  61% {
+    opacity: 1;
+  }
+  64% {
+    opacity: 0.35;
+  }
+  83% {
+    opacity: 0.05;
+  }
+  91% {
+    opacity: 0.7;
+  }
+  100% {
+    opacity: 0.08;
+  }
 }
 .gg-bar {
   width: 6%;
   animation: gg-fill 4s steps(14, end) infinite;
 }
 @keyframes gg-fill {
-  0% { width: 6%; }
-  80% { width: 92%; }
-  100% { width: 96%; }
+  0% {
+    width: 6%;
+  }
+  80% {
+    width: 92%;
+  }
+  100% {
+    width: 96%;
+  }
 }
 .gg-blink {
   animation: gg-caret 1s steps(1, end) infinite;
 }
 @keyframes gg-caret {
-  50% { opacity: 0.35; }
+  50% {
+    opacity: 0.35;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .gg-digit,
@@ -298,6 +377,10 @@
   .gg-blink {
     animation: none;
   }
-  .gg-digit { opacity: 0.35; }
-  .gg-bar { width: 60%; }
+  .gg-digit {
+    opacity: 0.35;
+  }
+  .gg-bar {
+    width: 60%;
+  }
 }
