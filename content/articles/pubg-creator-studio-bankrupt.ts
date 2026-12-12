@@ -12,10 +12,9 @@ const article: Article = {
     text: "Self-funded, a brand-new engine, and the real product a decade away. That's three red flags before anyone played a minute.",
   },
   tags: ["PUBG", "Brendan Greene", "Studio Closures", "Survival", "Elite Dangerous"],
-  gameSlugs: ["pubg-black-budget"],
-  studioSlugs: ["pubg-corp"],
+  gameSlugs: [],
+  studioSlugs: ["playerunknown-productions"],
   highlightIds: [],
-  heroGame: "pubg-black-budget",
   blocks: [
     {
       type: "p",
