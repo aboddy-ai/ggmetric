@@ -57,8 +57,23 @@ function forBrowser(response: Response, status: string): Response {
   return out;
 }
 
+/**
+ * One address per page: www and plain http send a permanent redirect to https://ggmetric.com, so Google stops
+ * indexing the same page under three addresses.
+ */
+function canonicalRedirect(request: Request): Response | null {
+  if (request.method !== "GET" && request.method !== "HEAD") return null;
+  const url = new URL(request.url);
+  const www = url.hostname === "www.ggmetric.com";
+  const http = url.protocol === "http:" && (www || url.hostname === "ggmetric.com");
+  if (!www && !http) return null;
+  return Response.redirect(`https://ggmetric.com${url.pathname}${url.search}`, 301);
+}
+
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    const redirect = canonicalRedirect(request);
+    if (redirect) return redirect;
     if (!cacheable(request)) return handler.fetch(request, env, ctx);
     const cache = caches.default;
     const key = cacheKey(request, env.CF_VERSION_METADATA?.id ?? "dev");
