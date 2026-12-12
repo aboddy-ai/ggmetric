@@ -3,5 +3,9 @@
  * closing, or a correction to a fact already on file (founding date, location, owner). Pending ones show at
  * GET /api/research/reviews (as "facts"); the pitch desk shows them to Aaron as F1, F2 and commits his answer here.
  */
-export const APPROVED_FACT_REVIEWS: string[] = [];
+export const APPROVED_FACT_REVIEWS: string[] = [
+  "0b56f7f8-69b9-4a22-8fea-43dd8d345571", // Gameloft founded 1999-12-14
+  "9f200954-e780-4fd8-a9ed-2b6645d8c711", // Insomniac founded 1994-02-28
+  "129f5987-aad8-4778-b3f8-febb026fa8ae", // Santa Monica Studio owner: Sony Interactive Entertainment
+];
 export const REJECTED_FACT_REVIEWS: string[] = [];
