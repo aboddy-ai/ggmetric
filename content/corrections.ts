@@ -86,4 +86,13 @@ export const MANUAL_CORRECTIONS: Correction[] = [
       "Both companies carry the PUBG name. PlayerUnknown Productions is Brendan Greene's own studio.",
     link: "/studios/playerunknown-productions",
   },
+  {
+    ref: "2026-12-12:archetype-not-closed",
+    date: "2026-12-12",
+    entity: "Archetype Entertainment",
+    what: "A Dec 11 highlight said Archetype Entertainment had closed. It hadn't: the story was Exodus developers reacting to BioWare's closure. The highlight is merged into BioWare's closure (Oct 21, 2026), and Archetype shows as open.",
+    reason:
+      "The story mentioned a closure and named the Exodus team, so our news sorter filed the closure under the wrong studio.",
+    link: "/studios/archetype-entertainment",
+  },
 ];
