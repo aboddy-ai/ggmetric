@@ -46,6 +46,7 @@ import {
   getGameVideos,
   getSuccessBreakdown,
   listExpansions,
+  studioExpectedPeak,
 } from "@/lib/queries";
 import { isIndieStudio } from "@/lib/indie-studios";
 import { gameTrivia } from "@/lib/game-trivia";
@@ -341,9 +342,22 @@ export default async function GamePage({
     : null;
   // DLC and expansions aren't scored or graded: GGMetric rates full games only.
   const isDlc = game.is_dlc === true;
+  const expectedPeak =
+    !isDlc && stage === "landing" && steamPeak != null
+      ? await studioExpectedPeak(game.id).catch(() => null)
+      : null;
   const read =
     !isDlc && stage === "landing"
-      ? earlyRead({ critic, steam, players, steamPeak, ended, onSteam, sold })
+      ? earlyRead({
+          critic,
+          steam,
+          players,
+          steamPeak,
+          ended,
+          onSteam,
+          sold,
+          expectedPeak,
+        })
       : null;
   const callView =
     !isDlc && callSnap?.band
@@ -801,12 +815,6 @@ export default async function GamePage({
                     {lock.band}
                   </div>
                 </div>
-                <p className="mt-2 text-sm text-muted-foreground">
-                  {prediction?.band
-                    ? `Called ${prediction.band}`
-                    : "No call on file"}
-                  {gap == null ? "" : ` · ${bandsOffLabel(gap)}`}
-                </p>
               </div>
             ) : (
               <div className="flex items-center gap-4">
@@ -829,20 +837,6 @@ export default async function GamePage({
                 </div>
               </div>
             )}
-            {closed ? (
-              <div className="border-l border-white/15 pl-6">
-                <ScoreRing
-                  value={prediction?.flop_risk ?? null}
-                  caption="FLOP RISK"
-                  band={prediction?.band ?? lock?.band ?? null}
-                />
-                {rangeLabel ? (
-                  <p className="mt-1 text-sm font-semibold tabular-nums">
-                    {rangeLabel}
-                  </p>
-                ) : null}
-              </div>
-            ) : null}
           </div>
           {lock?.success_score != null && breakdown.length ? (
             <SuccessBreakdown
@@ -964,104 +958,6 @@ export default async function GamePage({
           latest={data.latestVersion?.weights ?? null}
           note={null}
         />
-      </section>
-
-      <section>
-        <h2 className="mb-2 text-lg font-bold">Score History</h2>
-        {data.snapshots.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            No snapshots. This game was not scored.
-          </p>
-        ) : (
-          (() => {
-            // Newest first. With 4 or more, the 3 latest show and the rest sit behind an expand.
-            const history = [...data.snapshots].sort(
-              (a, b) => Date.parse(b.created_at) - Date.parse(a.created_at),
-            );
-            const VISIBLE = 3;
-            const row = (snapshot: (typeof history)[number]) => {
-              const launchCall = isLaunchDayCall({
-                official: snapshot.is_official_prediction,
-                snapshotAt: snapshot.created_at,
-                releaseDate: game.release_date,
-                phase: game.phase,
-                today,
-              });
-              const ours = snapshot.id === callSnap?.id;
-              const kindLabel = ours
-                ? "Our call"
-                : snapshotKindLabel(snapshot.kind, launchCall);
-              return (
-                <li
-                  key={snapshot.id}
-                  className="border-b border-white/10 py-3 text-sm"
-                >
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-muted-foreground">
-                      {formatLongUtc(snapshot.created_at)}
-                    </span>
-                    <span className="text-xs tracking-wide uppercase">
-                      {kindLabel}
-                    </span>
-                    {ours ? (
-                      <span className="text-[#5ee08a]">
-                        Graded against this
-                      </span>
-                    ) : null}
-                    {snapshot.band ? <span>{snapshot.band}</span> : null}
-                    <span className="ml-auto">
-                      <ScoreRing
-                        size="compact"
-                        value={snapshot.flop_risk}
-                        caption="FLOP RISK"
-                        band={snapshot.band}
-                      />
-                    </span>
-                  </div>
-                  {snapshot.change_note ? (
-                    <details className="mt-1">
-                      <summary className="cursor-pointer text-xs font-semibold text-[#5ee08a]">
-                        More
-                      </summary>
-                      <p className="mt-2 text-muted-foreground">
-                        {snapshot.change_note}
-                      </p>
-                    </details>
-                  ) : null}
-                  <CiteControl
-                    path={`/games/${game.slug}/snapshots/${snapshotKeys.get(snapshot.id) ?? snapshot.id}`}
-                    citation={citationLine({
-                      subject: game.title,
-                      detail: `${snapshot.flop_risk == null ? "No Flop Risk stored" : `Flop Risk ${snapshot.flop_risk}`}${snapshot.band ? ` (${snapshot.band})` : ""}${ours ? ", our call" : ""}, ${kindLabel} snapshot, ${formatLongUtc(snapshot.created_at)}`,
-                    })}
-                  />
-                </li>
-              );
-            };
-            const recent =
-              history.length >= 4 ? history.slice(0, VISIBLE) : history;
-            const older = history.length >= 4 ? history.slice(VISIBLE) : [];
-            return (
-              <>
-                <ol className="flex flex-col">{recent.map(row)}</ol>
-                {older.length > 0 ? (
-                  <details className="group">
-                    <summary className="cursor-pointer list-none py-3 text-sm font-semibold text-[#5ee08a] hover:underline">
-                      <span className="group-open:hidden">
-                        Show {older.length} older score
-                        {older.length === 1 ? "" : "s"}
-                      </span>
-                      <span className="hidden group-open:inline">
-                        Hide older scores
-                      </span>
-                    </summary>
-                    <ol className="flex flex-col">{older.map(row)}</ol>
-                  </details>
-                ) : null}
-              </>
-            );
-          })()
-        )}
       </section>
 
       <GameFaq items={faq} />
