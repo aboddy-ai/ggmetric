@@ -1,6 +1,6 @@
 import type { QueryResult, QueryResultRow } from "pg";
 import { assessGame } from "../lib/red-flags";
-import { CALL_LEAD_DAYS, MIN_PLAYER_RATINGS } from "../lib/reception";
+import { CALL_LEAD_DAYS, MIN_PLAYER_RATINGS, salesScore } from "../lib/reception";
 import {
   bandFromFlopRisk,
   bandFromSuccess,
@@ -667,6 +667,16 @@ async function lockGames(
         components.player_retention = retention.score;
         reasons.player_retention = {
           reason: retention.reason,
+          basis: "measured",
+        };
+      }
+      // Publisher-announced sales (stored in millions) are measured, not judged.
+      const sold = await metric("units_sold");
+      if (sold && Number(sold.value) > 0) {
+        const units = Math.round(Number(sold.value) * 1_000_000);
+        components.commercial_performance = salesScore(units);
+        reasons.commercial_performance = {
+          reason: `${units.toLocaleString("en-US")} copies sold, as announced${sold.outlet ? ` (${sold.outlet})` : ""}.`,
           basis: "measured",
         };
       }
