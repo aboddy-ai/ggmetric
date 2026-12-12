@@ -31,6 +31,8 @@ import { syncArticleFacts } from "@/ingest/article-facts";
 import { runEditorPass } from "@/ingest/editor";
 import { runSalesPass } from "@/ingest/sales";
 import { runSocialQueue } from "@/ingest/social";
+import { syncCorrections } from "@/lib/corrections";
+import { MANUAL_CORRECTIONS } from "@/content/corrections";
 import { siteOrigin } from "@/lib/search";
 import { HIGHLIGHT_ARTICLES } from "@/lib/article-highlight-map";
 import { PASSED_HIGHLIGHTS } from "@/content/articles/passed";
@@ -229,6 +231,10 @@ export async function POST(request: Request) {
         const sales = await runSalesPass(client).catch((error: unknown) => ({
           error: error instanceof Error ? error.message : "sales pass failed",
         }));
+        // Corrections Log: copy hand-made fixes in (approved fact corrections log themselves).
+        const corrections = await syncCorrections(client, MANUAL_CORRECTIONS).catch((error: unknown) => ({
+          error: error instanceof Error ? error.message : "corrections sync failed",
+        }));
         // Social media manager: queue X posts for new moments (posted from Aaron's Chrome by a scheduled run).
         const social = await runSocialQueue(
           client,
@@ -244,6 +250,7 @@ export async function POST(request: Request) {
           editor,
           sales,
           social,
+          corrections,
           breakouts,
           dossiers,
           platforms,
