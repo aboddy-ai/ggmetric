@@ -31,7 +31,7 @@ function shift(called: string | null, landed: string | null): string | null {
   return `off by ${n === 1 ? "one band" : `${n} bands`}`;
 }
 
-/** Your Call: pick a band before launch, see the crowd after you vote, get graded with us after the lock. */
+/** Your Call: pick a band before the final grade, see the crowd after you vote, get graded with us after the lock. */
 export function YourCall({ slug, title }: { slug: string; title: string }) {
   const [state, setState] = useState<State | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -77,7 +77,7 @@ export function YourCall({ slug, title }: { slug: string; title: string }) {
       ) : state.open ? (
         <>
           <p className="mt-2 text-sm text-white/75">
-            {state.mine ? `You picked ${state.mine}. You can change it until launch.` : `How will ${title} land?`}
+            {state.mine ? `You picked ${state.mine}. You can change it until the final grade.` : `How will ${title} land?`}
           </p>
           <div className="mt-3 grid grid-cols-2 gap-2">
             {BANDS.map((band) => (
@@ -102,14 +102,14 @@ export function YourCall({ slug, title }: { slug: string; title: string }) {
         </>
       ) : (
         <p className="mt-2 text-sm text-white/75">
-          Voting closed at launch.
+          Voting closed at the final grade.
           {state.mine ? ` You picked ${state.mine}${state.outcome ? `, ${shift(state.mine, state.outcome)}` : ""}.` : ""}
         </p>
       )}
       {error ? <p className="mt-2 text-xs text-[var(--flop)]">{error}</p> : null}
       {showResults && !state.open && state.total === 0 ? (
         <p className="mt-2 text-xs text-white/55">
-          Your Call is new, so nobody voted on this one before launch.{" "}
+          Your Call is new, so nobody voted on this one before the final grade.{" "}
           <a href="/calendar" className="text-[#5ee08a] hover:underline">Pick an upcoming game</a> and get graded with us.
         </p>
       ) : showResults ? (
