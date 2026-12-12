@@ -2,8 +2,10 @@
  * Regrades Aaron approved (game slugs). See GET /api/research/regrades for what's waiting. The hourly run adds a new
  * final-grade entry for each (the old one stays in the history) and a Corrections Log row. Runs once per game.
  */
-// Approved by Aaron, Dec 11 2026. ARC Raiders and Battlefield 6 held until measured sales are in their grades.
+// Approved by Aaron, Dec 11 2026. ARC Raiders and Battlefield 6 approved after measured sales were added.
 export const APPROVED_REGRADES: string[] = [
+  "arc-raiders",
+  "battlefield-6",
   "fbc-firebreak",
   "black-jacket",
   "motogp-26",
