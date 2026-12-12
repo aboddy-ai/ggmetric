@@ -1,3 +1,4 @@
+import { studioSnippet } from "@/lib/snippets";
 import { RelatedReading } from "@/components/related-reading";
 import { addReadMore } from "@/lib/article-read-more";
 import { articlesForStudio } from "@/lib/article-links";
@@ -27,7 +28,6 @@ import {
   pageMeta,
   siteOrigin,
   studioStructuredData,
-  studioTitle,
 } from "@/lib/search";
 
 export async function generateMetadata({
@@ -42,18 +42,10 @@ export async function generateMetadata({
       title: "Studio not found · GGMetric",
       robots: { index: false, follow: true },
     };
-  const asOf = data.score
-    ? formatLongUtc(data.score.created_at)
-    : "the latest entry";
+  const snippet = studioSnippet({ ...data, name: data.studio.name });
   return pageMeta({
-    title: studioTitle(data.studio.name),
-    description: studioAnswer({
-      asOf,
-      name: data.studio.name,
-      solidOrBetter: data.solidOrBetter,
-      graded: data.graded,
-      pending: data.pending,
-    }),
+    title: snippet.title,
+    description: snippet.description,
     path: `/studios/${data.studio.slug}`,
   });
 }
