@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { personSnippet, publisherSnippet, studioSnippet } from "./snippets";
+import {
+  personIndexable,
+  personSnippet,
+  publisherIndexable,
+  publisherSnippet,
+  studioSnippet,
+} from "./snippets";
 
 describe("search snippets", () => {
   it("leads a studio with its next game and our rating", () => {
@@ -65,5 +71,23 @@ describe("search snippets", () => {
         .title,
       /Studios, Games and Flop Risk/,
     );
+  });
+
+  it("keeps thin people and publisher pages out of the index", () => {
+    const bare = {
+      title: "Producer",
+      start_date: null,
+      end_date: null,
+      studio_name: "X",
+      game_title: null,
+    };
+    assert.equal(personIndexable({ roles: [bare], events: [] }), false);
+    assert.equal(personIndexable({ roles: [bare, bare], events: [] }), true);
+    assert.equal(
+      personIndexable({ roles: [{ ...bare, game_title: "Halo" }], events: [] }),
+      true,
+    );
+    assert.equal(personIndexable({ roles: [], events: [{}] }), true);
+    assert.equal(publisherIndexable({ studios: [] }), false);
   });
 });

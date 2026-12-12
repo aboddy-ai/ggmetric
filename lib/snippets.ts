@@ -159,3 +159,24 @@ export function publisherSnippet(input: {
     description: clip(parts.join(" "), DESC_MAX),
   };
 }
+
+/**
+ * Thin pages hurt the whole site: Google had 92 bare people pages as "crawled, not indexed." A person page is
+ * indexed once it says something a search would want (a confirmed event, two roles, or a role tied to a game);
+ * a publisher page once it owns a tracked studio. Pages flip back on by themselves as data arrives. The sitemap
+ * query in lib/seo-queries.ts uses the same rules.
+ */
+export function personIndexable(input: {
+  roles: { game_title: string | null }[];
+  events: unknown[];
+}): boolean {
+  return (
+    input.events.length > 0 ||
+    input.roles.length >= 2 ||
+    input.roles.some((r) => r.game_title)
+  );
+}
+
+export function publisherIndexable(input: { studios: unknown[] }): boolean {
+  return input.studios.length > 0;
+}

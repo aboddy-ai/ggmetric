@@ -20,8 +20,18 @@ export async function listSitemapRows(): Promise<SitemapRow[]> {
       `SELECT st.slug, MAX(e.date)::text AS updated FROM studios st
        LEFT JOIN events e ON e.studio_id = st.id GROUP BY st.id, st.slug`,
     ),
-    query<{ slug: string }>(`SELECT slug FROM publishers`),
-    query<{ slug: string }>(`SELECT slug FROM people`),
+    // Same rules as publisherIndexable / personIndexable in lib/snippets.ts: thin pages stay out.
+    query<{ slug: string }>(
+      `SELECT p.slug FROM publishers p
+       WHERE EXISTS (SELECT 1 FROM studios s WHERE s.current_owner_id = p.id)
+          OR EXISTS (SELECT 1 FROM studio_ownership o WHERE o.publisher_id = p.id)`,
+    ),
+    query<{ slug: string }>(
+      `SELECT pe.slug FROM people pe
+       WHERE EXISTS (SELECT 1 FROM events e WHERE pe.id = ANY (e.person_ids) AND e.status = 'confirmed')
+          OR (SELECT count(*) FROM roles r WHERE r.person_id = pe.id) >= 2
+          OR EXISTS (SELECT 1 FROM roles r WHERE r.person_id = pe.id AND r.game_id IS NOT NULL)`,
+    ),
   ]);
   return [
     ...games.map((row) => ({
