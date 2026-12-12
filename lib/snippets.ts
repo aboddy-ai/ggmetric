@@ -108,17 +108,17 @@ export function personSnippet(input: {
 
   const parts: string[] = [];
   if (latest) {
-    const span = [
-      year(latest.start_date),
-      latest.end_date ? year(latest.end_date) : "now",
-    ]
-      .filter(Boolean)
-      .join("–");
+    // An open-ended role often just means the end date isn't recorded, so never claim "now".
+    const from = year(latest.start_date);
+    const to = latest.end_date ? year(latest.end_date) : null;
+    const span = from && to ? `${from}–${to}` : from ? `from ${from}` : "";
     parts.push(
       `${input.name}, ${latest.title}${latest.studio_name ? ` at ${latest.studio_name}` : ""}${span ? ` (${span})` : ""}.`,
     );
   }
-  if (studios && roles.length > 1) parts.push(`Career across ${studios}.`);
+  const studioCount = new Set(roles.map((r) => r.studio_name).filter(Boolean))
+    .size;
+  if (studios && studioCount > 1) parts.push(`Career across ${studios}.`);
   if (games) parts.push(`Worked on ${games}.`);
   if (input.events[0]) parts.push(`Latest: ${input.events[0].headline}`);
   if (parts.length === 0)
@@ -139,9 +139,11 @@ export function publisherSnippet(input: {
 }): { title: string; description: string } {
   const studios = list(input.studios.map((s) => s.name));
   const parts: string[] = [];
-  if (input.studios.length) {
+  if (input.studios.length === 1) {
+    parts.push(`${input.name} owns ${input.studios[0].name}.`);
+  } else if (input.studios.length > 1) {
     parts.push(
-      `${input.name} owns ${input.studios.length} tracked studio${input.studios.length === 1 ? "" : "s"}${studios ? `, including ${studios}` : ""}.`,
+      `${input.name} owns ${input.studios.length} tracked studios, including ${studios}.`,
     );
   }
   if (input.games.length)

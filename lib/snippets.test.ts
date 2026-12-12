@@ -50,6 +50,8 @@ describe("search snippets", () => {
       "Mike Laidlaw: Chief Creative Officer at Yellow Brick Games",
     );
     assert.match(s.description, /Worked on Dragon Age: Inquisition/);
+    assert.match(s.description, /Career across Yellow Brick Games and BioWare/);
+    assert.doesNotMatch(s.description, /now\)/);
     assert.doesNotMatch(s.description, /No biography/);
   });
 
