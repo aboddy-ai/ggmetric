@@ -937,8 +937,9 @@ export async function getMethodology() {
     entity: string | null;
     what_changed: string | null;
     reason: string | null;
+    link: string | null;
   }>(
-    `SELECT id, created_at::text, entity, what_changed, reason
+    `SELECT id, created_at::date::text AS created_at, entity, what_changed, reason, link
      FROM corrections ORDER BY created_at DESC`,
   );
   return { versions, corrections, current: versions[0] ?? null };
