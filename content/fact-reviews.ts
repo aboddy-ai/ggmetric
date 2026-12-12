@@ -7,5 +7,6 @@ export const APPROVED_FACT_REVIEWS: string[] = [
   "0b56f7f8-69b9-4a22-8fea-43dd8d345571", // Gameloft founded 1999-12-14
   "9f200954-e780-4fd8-a9ed-2b6645d8c711", // Insomniac founded 1994-02-28
   "129f5987-aad8-4778-b3f8-febb026fa8ae", // Santa Monica Studio owner: Sony Interactive Entertainment
+  "57bab2e4-5319-46a3-ba2a-38792ed0b19b", // Bonfire Studios closed 2026-12-07
 ];
 export const REJECTED_FACT_REVIEWS: string[] = [];
