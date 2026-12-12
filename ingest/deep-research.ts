@@ -1,3 +1,4 @@
+import { logCorrection } from "../lib/corrections";
 import type { QueryResult, QueryResultRow } from "pg";
 import { APPROVED_SCORE_REVIEWS, REJECTED_SCORE_REVIEWS } from "@/content/score-reviews";
 import { APPROVED_FACT_REVIEWS, REJECTED_FACT_REVIEWS } from "@/content/fact-reviews";
@@ -701,8 +702,8 @@ export async function applyFactDecisions(db: Db): Promise<{ applied: string[] }>
   const applied: string[] = [];
   if (!APPROVED_FACT_REVIEWS.length) return { applied };
   const rows = (
-    await db.query<{ id: string; studio_id: string; slug: string; kind: string; field: string | null; proposed_value: string; effective_date: string | null; url: string }>(
-      `SELECT f.id, f.studio_id, s.slug, f.kind, f.field, f.proposed_value, f.effective_date::text, f.url
+    await db.query<{ id: string; studio_id: string; slug: string; name: string; kind: string; field: string | null; current_value: string | null; proposed_value: string; effective_date: string | null; url: string; summary: string | null }>(
+      `SELECT f.id, f.studio_id, s.slug, s.name, f.kind, f.field, f.current_value, f.proposed_value, f.effective_date::text, f.url, f.summary
        FROM fact_reviews f JOIN studios s ON s.id = f.studio_id WHERE f.status = 'pending' AND f.id::text = ANY($1)`,
       [APPROVED_FACT_REVIEWS],
     )
@@ -750,6 +751,16 @@ export async function applyFactDecisions(db: Db): Promise<{ applied: string[] }>
       await db.query("UPDATE studios SET location = $2 WHERE id = $1", [row.studio_id, row.proposed_value]);
     }
     await db.query("UPDATE fact_reviews SET status = 'approved', decided_at = now() WHERE id = $1", [row.id]);
+    if (row.kind === "correction") {
+      const label = row.field === "founded" ? "founding date" : row.field ?? "record";
+      await logCorrection(db, {
+        ref: `fact:${row.id}`,
+        entity: row.name,
+        what: `${row.name}'s ${label} was listed as ${row.current_value ?? "blank"}. It's now ${row.proposed_value}.`,
+        reason: `${(row.summary ?? "A source contradicted what we had on file.").slice(0, 300)} Source: ${row.url}`,
+        link: `/studios/${row.slug}`,
+      });
+    }
     applied.push(`${row.slug}: ${row.kind}${row.field ? ` ${row.field}` : ""} → ${row.proposed_value}`);
   }
   return { applied };
