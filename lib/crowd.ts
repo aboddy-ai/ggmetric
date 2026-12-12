@@ -1,9 +1,9 @@
 import { query } from "./db";
-import { bandShift } from "./reception";
+import { bandShift, gradeRunDate } from "./reception";
 import type { Band } from "./scoring";
 
 /**
- * Your Call: readers pick Hit, Solid, Mixed or Flop for an upcoming game. Voting closes at launch, and the crowd
+ * Your Call: readers pick Hit, Solid, Mixed or Flop for a game. Voting stays open until the final grade posts, and the crowd
  * and each reader are graded against the same result we are. No accounts: a random id in a cookie is the voter,
  * and a salted hash of the network address caps how many voter ids one network can add to one game.
  */
@@ -79,12 +79,17 @@ export async function voteGame(slug: string): Promise<VoteGame | null> {
   return rows[0] ?? null;
 }
 
+/** Open until the final grade posts: closed once the game is graded, locked or cancelled. */
 export function votingOpen(
-  game: Pick<VoteGame, "phase" | "release_date">,
+  game: Pick<VoteGame, "phase" | "release_date"> & { outcome?: string | null },
   today: string,
 ): boolean {
-  if (["post_launch", "locked", "cancelled"].includes(game.phase)) return false;
-  return game.release_date == null || game.release_date.slice(0, 10) > today;
+  if (game.outcome || ["locked", "cancelled"].includes(game.phase))
+    return false;
+  const grade = gradeRunDate(
+    game.release_date ? game.release_date.slice(0, 10) : null,
+  );
+  return grade == null || today < grade;
 }
 
 export async function tally(gameId: string): Promise<Tally> {
