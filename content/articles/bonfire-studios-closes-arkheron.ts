@@ -23,7 +23,7 @@ const article: Article = {
   tags: ["Studio Closure", "Arkheron", "Bonfire Studios", "PvP", "Early Access"],
   gameSlugs: ["arkheron"],
   studioSlugs: ["bonfire-studios"],
-  highlightIds: [],
+  highlightIds: ["360ed345-0b03-443e-8c37-cd916473e60b"],
   heroGame: "arkheron",
   blocks: [
     {
