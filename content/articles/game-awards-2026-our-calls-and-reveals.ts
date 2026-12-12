@@ -10,6 +10,7 @@ const article: Article = {
   title: "The Game Awards 2026: GTA 6 Swept, Our Calls Held, and Every Trailer Worth Your Time",
   dek: "GTA 6 took Game of the Year and seven awards total, which surprised nobody. Here's how the winners line up against the Flop Risk calls we made before launch, and the trailers and release dates that matter for 2027.",
   published: "2026-12-10",
+  updated: "2026-12-12",
   author: "xebosley",
   purpose: "reaction",
   verdict: {
@@ -109,7 +110,7 @@ const article: Article = {
     { type: "game", slug: "exodus", note: "Solid (Flop Risk 32). Out April 7, 2027. Demo out now." },
     {
       type: "p",
-      text: "**Exodus** got a release date: [April 7, 2027](" + GR + "), with a free demo out now. The trailer leaned into time dilation, the hook that's been teased for years. We have it at Solid (32). A demo before launch is a confident move; we'll see if it holds up.",
+      text: "**Exodus** is still dated for [April 7, 2027](https://www.gematsu.com/2026/08/exodus-launches-april-7-2027), the date it got at Gamescom in August, and its free demo is out now on Steam. The trailer leaned into time dilation, the hook that's been teased for years. We have it at Solid (32). A demo before launch is a confident move; we'll see if it holds up.",
     },
     {
       type: "image",
