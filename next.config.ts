@@ -1,17 +1,42 @@
 import type { NextConfig } from "next";
 import { Pool } from "pg";
-import { snapshotDateKeys } from "./lib/snapshot-link";
+import { LEGACY_GAME_SLUGS, snapshotDateKeys } from "./lib/snapshot-link";
 
-async function legacyRedirects(): Promise<{ source: string; destination: string; permanent: boolean }[]> {
+async function legacyRedirects(): Promise<
+  { source: string; destination: string; permanent: boolean }[]
+> {
+  // Old game slugs answer with a real 301 (the in-page redirect() was served as a 200 with a client redirect).
   const blade = [
-    { source: "/games/marvel-s-blade", destination: "/games/marvels-blade", permanent: true },
-    { source: "/games/marvel-s-blade/:path*", destination: "/games/marvels-blade/:path*", permanent: true },
+    ...Object.entries(LEGACY_GAME_SLUGS).flatMap(([from, to]) => [
+      {
+        source: `/games/${from}`,
+        destination: `/games/${to}`,
+        permanent: true,
+      },
+      {
+        source: `/games/${from}/:path*`,
+        destination: `/games/${to}/:path*`,
+        permanent: true,
+      },
+    ]),
+    // A streamer was filed as a studio; the studio is now Wyld Games and Kai Cenat is a person (Dec 12, 2026).
+    {
+      source: "/studios/kai-cenat",
+      destination: "/people/kai-cenat",
+      permanent: true,
+    },
   ];
   const pool = new Pool({
-    connectionString: process.env.DATABASE_URL ?? "postgresql://ggmetric:ggmetric@127.0.0.1:5432/ggmetric",
+    connectionString:
+      process.env.DATABASE_URL ??
+      "postgresql://ggmetric:ggmetric@127.0.0.1:5432/ggmetric",
   });
   try {
-    const result = await pool.query<{ slug: string; id: string; created_at: string }>(
+    const result = await pool.query<{
+      slug: string;
+      id: string;
+      created_at: string;
+    }>(
       `SELECT g.slug, s.id::text, s.created_at::text AS created_at
        FROM score_snapshots s
        JOIN games g ON g.id = s.game_id
