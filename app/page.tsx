@@ -194,8 +194,8 @@ export default async function HomePage() {
     (x, y) =>
       (y.flop_risk ?? 0) - (x.flop_risk ?? 0) || x.title.localeCompare(y.title),
   );
-  const riskiest = byRisk.slice(0, 5);
-  const safest = [...byRisk].reverse().slice(0, 5);
+  const riskiest = byRisk.slice(0, 9);
+  const safest = [...byRisk].reverse().slice(0, 9);
   const matchRate = bandMatchRate(record.calledIt.length, record.graded.length);
   const thisMonth = today.slice(0, 7);
   // Scored games first (best bet first), then Day One launches, then the rest; games with art ahead of blanks.
@@ -391,7 +391,7 @@ export default async function HomePage() {
           </div>
         </section>
 
-        <section className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-md bg-card px-5 py-4 text-sm ring-1 ring-white/10">
+        <section className="flex flex-wrap items-center gap-x-4 gap-y-1 border-y border-white/10 py-4 text-sm">
           <span className="font-mono text-[11px] tracking-[0.16em] text-[#5ee08a] uppercase">
             Our Track Record
           </span>
