@@ -1,4 +1,4 @@
-import { Lock } from "lucide-react";
+import { ChevronDown, Lock } from "lucide-react";
 import { YourCall } from "@/components/your-call";
 import { FINAL_SCORE_LABEL, finalFlopScore } from "@/lib/format";
 import {
@@ -73,6 +73,41 @@ const STATE_TEXT: Record<Measure["state"], string> = {
   missing: "Not in yet",
 };
 
+/** How many measures show before the "see all" toggle (critics and player reviews). */
+const SHOWN = 2;
+
+function MeasureRow({ m }: { m: Measure }) {
+  return (
+    <li className="text-xs">
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="font-semibold text-white/85">
+          {m.label}{" "}
+          <span className="font-normal text-white/40">
+            {Math.round(m.weight * 100)}%
+          </span>
+        </span>
+        {m.state === "in" && m.value != null ? (
+          <span className="tabular-nums text-white">
+            {Math.round(m.value)}
+            <span className="text-white/45">/100</span>
+          </span>
+        ) : (
+          <span className="text-white/45">{STATE_TEXT[m.state]}</span>
+        )}
+      </div>
+      {m.state === "in" && m.value != null ? (
+        <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-white/10">
+          <span
+            className="block h-full rounded-full bg-white/80"
+            style={{ width: `${Math.max(2, Math.min(100, m.value))}%` }}
+          />
+        </span>
+      ) : null}
+      <span className="mt-0.5 block text-[11px] text-white/50">{m.note}</span>
+    </li>
+  );
+}
+
 /** The five measures the grade is built from: what's in, what isn't, and how much of the grade that covers. */
 function Scorecard({
   read,
@@ -108,44 +143,42 @@ function Scorecard({
         />
       </span>
       <ul className="mt-3 flex flex-col gap-2.5">
-        {read.measures.map((m) => (
-          <li key={m.key} className="text-xs">
-            <div className="flex items-baseline justify-between gap-2">
-              <span className="font-semibold text-white/85">
-                {m.label}{" "}
-                <span className="font-normal text-white/40">
-                  {Math.round(m.weight * 100)}%
-                </span>
-              </span>
-              {m.state === "in" && m.value != null ? (
-                <span className="tabular-nums text-white">
-                  {Math.round(m.value)}
-                  <span className="text-white/45">/100</span>
-                </span>
-              ) : (
-                <span className="text-white/45">{STATE_TEXT[m.state]}</span>
-              )}
-            </div>
-            {m.state === "in" && m.value != null ? (
-              <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-white/10">
-                <span
-                  className="block h-full rounded-full bg-white/80"
-                  style={{ width: `${Math.max(2, Math.min(100, m.value))}%` }}
-                />
-              </span>
-            ) : null}
-            <span className="mt-0.5 block text-[11px] text-white/50">
-              {m.note}
-            </span>
-          </li>
+        {read.measures.slice(0, SHOWN).map((m) => (
+          <MeasureRow key={m.key} m={m} />
         ))}
       </ul>
-      <p className="mt-3 rounded-md bg-white/[0.05] px-3 py-2 text-xs text-white/80">
-        <span className="font-semibold text-white">
-          Final grade: {lockLabel ?? "90 days after launch"}.
-        </span>{" "}
-        Every measure we can find counts then, so this can still move.
-      </p>
+      {read.measures.length > SHOWN ? (
+        <details className="group mt-2.5">
+          <summary className="flex cursor-pointer list-none items-center gap-1.5 py-1 text-xs font-semibold text-[#5ee08a] hover:text-white [&::-webkit-details-marker]:hidden">
+            <ChevronDown
+              className="size-4 transition-transform group-open:rotate-180"
+              aria-hidden
+            />
+            <span className="group-open:hidden">
+              See all {read.measures.length} measures
+            </span>
+            <span className="hidden group-open:inline">Show less</span>
+          </summary>
+          <ul className="mt-2 flex flex-col gap-2.5">
+            {read.measures.slice(SHOWN).map((m) => (
+              <MeasureRow key={m.key} m={m} />
+            ))}
+          </ul>
+          <p className="mt-3 rounded-md bg-white/[0.05] px-3 py-2 text-xs text-white/80">
+            <span className="font-semibold text-white">
+              Final grade: {lockLabel ?? "90 days after launch"}.
+            </span>{" "}
+            Every measure we can find counts then, so this can still move.
+          </p>
+        </details>
+      ) : (
+        <p className="mt-3 rounded-md bg-white/[0.05] px-3 py-2 text-xs text-white/80">
+          <span className="font-semibold text-white">
+            Final grade: {lockLabel ?? "90 days after launch"}.
+          </span>{" "}
+          Every measure we can find counts then, so this can still move.
+        </p>
+      )}
     </div>
   );
 }
