@@ -35,7 +35,7 @@ export function BrandMark({ heroes }: { heroes: string[] }) {
         canvas.height = size;
         const ctx = canvas.getContext("2d");
         if (!ctx) return;
-        const inner = Math.round(size * 0.7);
+        const inner = Math.round(size * 0.8);
         const off = (size - inner) / 2;
         const layer = document.createElement("canvas");
         layer.width = size;
@@ -58,10 +58,10 @@ export function BrandMark({ heroes }: { heroes: string[] }) {
         ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
         ctx.clip();
         ctx.drawImage(layer, 0, 0);
-        ctx.lineWidth = 3;
+        ctx.lineWidth = 2;
         ctx.strokeStyle = "#107c10";
         ctx.beginPath();
-        ctx.arc(size / 2, size / 2, size / 2 - 1.5, 0, Math.PI * 2);
+        ctx.arc(size / 2, size / 2, size / 2 - 1, 0, Math.PI * 2);
         ctx.stroke();
         const url = canvas.toDataURL("image/png");
         for (const link of document.querySelectorAll<HTMLLinkElement>('link[rel~="icon"]')) {
