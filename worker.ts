@@ -3,10 +3,85 @@
 // @ts-expect-error generated at build time
 import { default as handler } from "./.open-next/worker.js";
 
-type Env = { INGEST_SECRET?: string; NEXT_PUBLIC_SITE_URL?: string } & Record<string, unknown>;
+type Env = {
+  INGEST_SECRET?: string;
+  NEXT_PUBLIC_SITE_URL?: string;
+  /** Set by Cloudflare (wrangler.jsonc version_metadata): a new id on every deploy. */
+  CF_VERSION_METADATA?: { id?: string };
+} & Record<string, unknown>;
+
+/**
+ * Edge cache for full page loads. Every page queries the database on each visit, but the data only changes hourly,
+ * so a page is served from Cloudflare's cache for 5 minutes, then served stale while a fresh copy is built in the
+ * background (up to an hour). Only plain GET page loads are cached: never the API, the private /social page,
+ * in-app navigations (RSC requests), or any response that sets a cookie. The GG logo picks its game art in the
+ * browser, so it still changes on every load.
+ */
+const FRESH_SECONDS = 300;
+const STALE_SECONDS = 3600;
+const CACHED_AT = "x-gg-cached-at";
+
+function cacheable(request: Request): boolean {
+  if (request.method !== "GET") return false;
+  const url = new URL(request.url);
+  if (/^\/(api|social|_next|cdn-cgi)(\/|$)/.test(url.pathname)) return false;
+  if (url.searchParams.has("token") || url.searchParams.has("_rsc")) return false;
+  if (request.headers.has("rsc") || request.headers.has("next-router-state-tree") || request.headers.has("next-action")) return false;
+  if (!(request.headers.get("accept") ?? "").includes("text/html")) return false;
+  return true;
+}
+
+function cacheKey(request: Request, version: string): Request {
+  const url = new URL(request.url);
+  url.hash = "";
+  // Each deploy gets its own cache, so a page never points at the previous build's script files.
+  url.searchParams.set("__deploy", version);
+  return new Request(url.toString(), { method: "GET" });
+}
+
+async function store(cache: Cache, key: Request, response: Response): Promise<void> {
+  if (response.status !== 200 || response.headers.has("set-cookie")) return;
+  if (!(response.headers.get("content-type") ?? "").includes("text/html")) return;
+  const copy = new Response(response.body, response);
+  copy.headers.set("cache-control", `public, max-age=${STALE_SECONDS}`);
+  copy.headers.set(CACHED_AT, String(Date.now()));
+  await cache.put(key, copy);
+}
+
+function forBrowser(response: Response, status: string): Response {
+  const out = new Response(response.body, response);
+  // Browsers always ask again; only the edge holds the copy.
+  out.headers.set("cache-control", "private, no-cache");
+  out.headers.delete(CACHED_AT);
+  out.headers.set("x-gg-cache", status);
+  return out;
+}
 
 export default {
-  fetch: handler.fetch,
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    if (!cacheable(request)) return handler.fetch(request, env, ctx);
+    const cache = caches.default;
+    const key = cacheKey(request, env.CF_VERSION_METADATA?.id ?? "dev");
+    const hit = await cache.match(key);
+    if (hit) {
+      const age = (Date.now() - Number(hit.headers.get(CACHED_AT) ?? 0)) / 1000;
+      if (age > FRESH_SECONDS) {
+        // Stale: serve it now, rebuild in the background.
+        ctx.waitUntil(
+          Promise.resolve(handler.fetch(new Request(request.url, request), env, ctx)).then((fresh: Response) =>
+            store(cache, key, fresh),
+          ),
+        );
+        return forBrowser(hit, "STALE");
+      }
+      return forBrowser(hit, "HIT");
+    }
+    const response: Response = await handler.fetch(request, env, ctx);
+    if (response.status === 200 && !response.headers.has("set-cookie")) {
+      ctx.waitUntil(store(cache, key, response.clone()));
+    }
+    return forBrowser(response, "MISS");
+  },
 
   // Runs on the cron in wrangler.jsonc. Calls the app's own ingest route with the shared secret.
   async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext) {

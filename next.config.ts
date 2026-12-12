@@ -46,8 +46,12 @@ const nextConfig: NextConfig = {
   // pg must be bundled: Workers cannot load external packages at runtime.
   serverExternalPackages: ["sharp"],
   images: {
-    // Cloudflare Workers has no built-in Next image optimizer; serve images as-is.
-    unoptimized: true,
+    // Cloudflare Workers has no built-in Next image optimizer. This loader uses Cloudflare Image Transformations
+    // when NEXT_PUBLIC_IMAGE_RESIZE=1, and otherwise serves the original image as-is.
+    loader: "custom",
+    loaderFile: "./lib/image-loader.ts",
+    deviceSizes: [384, 640, 828, 1200, 1920],
+    imageSizes: [64, 128, 256],
     remotePatterns: [
       { protocol: "https", hostname: "cdn.akamai.steamstatic.com" },
       { protocol: "https", hostname: "shared.akamai.steamstatic.com" },
