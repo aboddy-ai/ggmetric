@@ -92,6 +92,12 @@ export type ReceptionInput = {
   onSteam?: boolean;
   /** Copies sold (or players, for free games) as announced by the publisher, with where it's from. */
   sold?: { units: number; label?: string | null } | null;
+  /**
+   * The Steam peak this studio's earlier games usually reach at launch (the median of their peaks). The player
+   * count is judged against it as well as against the flat scale, so a big studio's game is held to a big studio's
+   * numbers. Same rule for every studio; null when the studio has no earlier Steam launches on file.
+   */
+  expectedPeak?: { value: number; games: number } | null;
 };
 
 export type EarlyRead = {
@@ -142,6 +148,27 @@ export function engagementScore(peak: number): number {
   if (peak >= 1_000) return 50;
   if (peak >= 250) return 30;
   return 15;
+}
+
+/** The player count against what the studio's earlier games drew: 2x or better is 95, half is 70, a tenth is 30. */
+export function expectationScore(peak: number, expected: number): number {
+  const ratio = peak / expected;
+  if (ratio >= 2) return 95;
+  if (ratio >= 1) return 85;
+  if (ratio >= 0.5) return 70;
+  if (ratio >= 0.25) return 50;
+  if (ratio >= 0.1) return 30;
+  return 15;
+}
+
+/** Players measure: the flat scale, averaged with the studio's own track record when there is one. */
+export function playersScore(
+  peak: number,
+  expected?: { value: number } | null,
+): number {
+  const flat = engagementScore(peak);
+  if (!expected || expected.value <= 0) return flat;
+  return Math.round((flat + expectationScore(peak, expected.value)) / 2);
 }
 
 /** Publisher-announced copies sold (or players), on the same 0-100 scale as the Steam peak. */
@@ -246,10 +273,14 @@ export function earlyRead(input: ReceptionInput): EarlyRead | null {
       key: "player_retention",
       label: "Players",
       weight: W.player_retention,
-      value: peak != null ? engagementScore(peak) : null,
+      value: peak != null ? playersScore(peak, input.expectedPeak) : null,
       note:
         peak != null
-          ? `Steam peak ${peak.toLocaleString("en-US")} at once`
+          ? `Steam peak ${peak.toLocaleString("en-US")} at once${
+              input.expectedPeak
+                ? `; the studio's earlier games usually hit about ${input.expectedPeak.value.toLocaleString("en-US")}`
+                : ""
+            }`
           : onSteam
             ? "No player count yet"
             : "Not on Steam; console player counts aren't public",
@@ -352,7 +383,7 @@ export function earlyRead(input: ReceptionInput): EarlyRead | null {
   }
 
   const engagement = Math.max(
-    peak != null ? engagementScore(peak) : 0,
+    peak != null ? playersScore(peak, input.expectedPeak) : 0,
     sold ? salesScore(sold.units) : 0,
   );
   const ceiling =

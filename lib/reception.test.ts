@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, it, test } from "node:test";
 import { crowdBand, emptyCounts } from "./crowd";
 import {
   bandShift,
@@ -187,7 +187,7 @@ describe("call story", () => {
   });
 });
 
-import { earlyRead as readFor } from "./reception";
+import { earlyRead as readFor, playersScore } from "./reception";
 
 describe("early read needs measurement, not just reviews", () => {
   it("won't call a game from a few hundred Steam reviews (Arkheron)", () => {
@@ -280,4 +280,14 @@ describe("console-only games and sales", () => {
     assert.equal(read.band, null);
     assert.ok(read.missing.includes("player numbers"));
   });
+});
+
+test("player count is judged against the studio's own track record", () => {
+  const big = { value: 200_000 };
+  // 20k at a studio whose games usually draw 200k: flat 70, expectation 30, so 50.
+  assert.equal(playersScore(20_000, big), 50);
+  // 5k at a studio whose games usually draw 1k: flat 70, expectation 95, so 83.
+  assert.equal(playersScore(5_000, { value: 1_000 }), 83);
+  // No track record: the flat scale.
+  assert.equal(playersScore(5_000, null), 70);
 });

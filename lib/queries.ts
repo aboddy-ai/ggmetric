@@ -1807,3 +1807,24 @@ export async function listExpansions(gameId: string): Promise<Expansion[]> {
     [gameId],
   );
 }
+
+/**
+ * What this studio's earlier games usually drew on Steam: the median of their highest concurrent players, from games
+ * released before this one. Null when the studio has no earlier Steam launch on file.
+ */
+export async function studioExpectedPeak(gameId: string): Promise<{ value: number; games: number } | null> {
+  const rows = await query<{ value: number; games: number }>(
+    `WITH me AS (SELECT studio_id, release_date FROM games WHERE id = $1),
+     peaks AS (
+       SELECT g.id, max(m.value)::float AS peak
+       FROM games g JOIN metrics m ON m.game_id = g.id AND m.metric = 'steam_peak', me
+       WHERE g.studio_id = me.studio_id AND g.id <> $1 AND NOT g.is_dlc
+         AND g.release_date IS NOT NULL AND (me.release_date IS NULL OR g.release_date < me.release_date)
+       GROUP BY g.id
+     )
+     SELECT (percentile_cont(0.5) WITHIN GROUP (ORDER BY peak))::float AS value, count(*)::int AS games FROM peaks`,
+    [gameId],
+  );
+  const row = rows[0];
+  return row && row.games > 0 && row.value > 0 ? { value: Math.round(row.value), games: row.games } : null;
+}
