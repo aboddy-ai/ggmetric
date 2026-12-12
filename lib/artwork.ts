@@ -8,6 +8,15 @@ export type GameArtSet = {
 
 /** Official box art and key art from Steam, Microsoft, PlayStation, Nintendo, and publisher sites. */
 export const GAME_ART: Record<string, GameArtSet> = {
+  "exodus": {
+    cover: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3230960/91ea83ac9ff24751c63aec52ed109543bfea4d7e/library_capsule_2x.jpg",
+    hero: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3230960/e66520f618fb33399b1e6a0641f24c5c935f85f3/library_hero.jpg",
+    shots: [
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3230960/3b7f21f766e517fdaf34866c41798a1c96fc2e89/ss_3b7f21f766e517fdaf34866c41798a1c96fc2e89.1920x1080.jpg",
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3230960/9adbabf4daa28cb82311875b96706f6c2739a119/ss_9adbabf4daa28cb82311875b96706f6c2739a119.1920x1080.jpg",
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3230960/e931ee1f3e55d7d6968e164c8ebe2a77119d3517/ss_e931ee1f3e55d7d6968e164c8ebe2a77119d3517.1920x1080.jpg",
+    ],
+  },
   "arkheron": {
     cover: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3333850/391c53e09d21c0fef25cf7bc1b65a0e999dd1086/library_capsule_2x.jpg",
     hero: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3333850/da03aa5b995b50a829ac75554820f7272c3fae6b/library_hero.jpg",
