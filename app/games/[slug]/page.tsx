@@ -69,16 +69,15 @@ import {
   stageFor,
 } from "@/lib/reception";
 import { LEGACY_GAME_SLUGS, snapshotKeyById } from "@/lib/snapshot-link";
+import { gameIndexable } from "@/lib/index-inputs";
+import { DESC_MAX, sentences } from "@/lib/snippets";
 import { buildScoreTimeline } from "@/lib/score-timeline";
 import {
   gameFaq,
-  confirmedGameHighlights,
-  gameIsIndexable,
   gameStructuredData,
   gameTitle,
   pageMeta,
   siteOrigin,
-  uniqueSourceCount,
 } from "@/lib/search";
 
 const CLOSED_BANDS = new Set(["Hit", "Solid", "Mixed", "Flop"]);
@@ -130,19 +129,9 @@ export async function generateMetadata({
       outcome: data.lock?.band ?? null,
       released: metaReleased && !isCancelledPhase(data.game.phase),
     }),
-    description,
+    description: sentences(description.split(/(?<=\.)\s+/), DESC_MAX),
     path: `/games/${data.game.slug}`,
-    index: gameIsIndexable({
-      signals: data.signals.filter((signal) => signal.value != null).length,
-      highlights: confirmedGameHighlights(
-        data.events.map((event) => ({
-          status: event.status,
-          gameSlug: event.game_slug,
-        })),
-        data.game.slug,
-      ),
-      sources: uniqueSourceCount(data.sourceGroups),
-    }),
+    index: await gameIndexable(data.game.slug),
     // The score card (opengraph-image) is what shows when a link is pasted into an argument.
     image: `/games/${data.game.slug}/opengraph-image`,
   });
