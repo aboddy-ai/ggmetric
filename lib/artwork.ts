@@ -948,10 +948,10 @@ export const GAME_ART: Record<string, GameArtSet> = {
     shots: [],
   },
   "the-duskbloods": {
-    cover: "https://assets.nintendo.com/image/upload/f_auto/q_auto/store/software/switch2/70010000098071/1a0152b5a5f033a2055858886af3c931f22ed8f4400fc2673b7a225336f419cd",
-    hero: "https://assets.nintendo.com/image/upload/f_auto/q_auto/store/software/switch2/70010000098071/1a0152b5a5f033a2055858886af3c931f22ed8f4400fc2673b7a225336f419cd",
+    // The Nintendo store image went dead (Dec 2026); IGDB's cover is the stable source.
+    cover: "https://images.igdb.com/igdb/image/upload/t_cover_big_2x/cocqn8.jpg",
+    hero: "https://images.igdb.com/igdb/image/upload/t_cover_big_2x/cocqn8.jpg",
     shots: [],
-    fit: "contain",
   },
   "resistance-fall-of-man": {
     cover: "https://apollo2.dl.playstation.net/cdn/UP9000/BCUS98107_00/ERuazwXxlBmqIYsGhMVoVYXQrwwyXFdR.png",
