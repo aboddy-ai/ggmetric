@@ -13,7 +13,7 @@ const DESCRIPTION =
   "Every game coming to and leaving Xbox Game Pass, month by month, with day-one releases called before launch and returning games marked.";
 
 export const metadata: Metadata = pageMeta({
-  title: "Xbox Game Pass Tracker: What's Coming, Returning, and Leaving · GGMetric",
+  title: "Game Pass Tracker: What's Coming and Leaving · GGMetric",
   description: DESCRIPTION,
   path: "/game-pass",
 });
