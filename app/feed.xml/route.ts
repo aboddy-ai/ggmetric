@@ -1,3 +1,5 @@
+import { ARTICLES } from "@/content/articles";
+import { articleHref } from "@/lib/articles";
 import { siteOrigin } from "@/lib/search";
 import { listScoreMoves } from "@/lib/seo-queries";
 
@@ -8,13 +10,31 @@ function xml(text: string): string {
 }
 
 /**
- * Every new score entry as RSS: starting scores, score moves, launch calls, and locks. Feed readers, Discord
+ * GGMetric's articles plus every new score entry as RSS: starting scores, score moves, launch calls, and locks. Feed readers, Discord
  * and Reddit bots, and auto-posting tools can follow it, and each item links to a dated receipt.
  */
 export async function GET() {
   const origin = siteOrigin();
   const moves = await listScoreMoves({ days: 120, minDelta: 0, limit: 60 }).catch(() => []);
-  const items = moves
+  const today = new Date().toISOString().slice(0, 10);
+  // Articles: newest 30 already published. Dates are days, so they sort as noon UTC that day.
+  const articleItems = ARTICLES.filter((article) => article.published <= today)
+    .slice(0, 30)
+    .map((article) => {
+      const link = `${origin}${articleHref(article.slug)}`;
+      return {
+        at: Date.parse(`${article.published}T12:00:00Z`),
+        xml: `<item>
+<title>${xml(article.title)}</title>
+<link>${xml(link)}</link>
+<guid isPermaLink="true">${xml(link)}</guid>
+<pubDate>${new Date(`${article.published}T12:00:00Z`).toUTCString()}</pubDate>
+<category>Article</category>
+<description>${xml(article.seoDescription ?? article.dek)}</description>
+</item>`,
+      };
+    });
+  const moveItems = moves
     .map((move) => {
       const change =
         move.kind === "lock"
@@ -25,22 +45,26 @@ export async function GET() {
               ? `Flop Risk holds at ${move.flopRisk}${move.band ? ` (${move.band})` : ""}`
               : `Flop Risk ${move.delta > 0 ? "up" : "down"} ${Math.abs(move.delta)} to ${move.flopRisk}${move.band ? ` (${move.band})` : ""}`;
       const link = `${origin}/games/${move.slug}/snapshots/${move.key}`;
-      return `<item>
+      return { at: Date.parse(move.createdAt), xml: `<item>
 <title>${xml(`${move.title}: ${change}`)}</title>
 <link>${xml(link)}</link>
 <guid isPermaLink="true">${xml(link)}</guid>
 <pubDate>${new Date(move.createdAt).toUTCString()}</pubDate>
+<category>Score move</category>
 <description>${xml(move.note ?? `${move.title} by ${move.studio}.`)}</description>
-</item>`;
-    })
+</item>` };
+    });
+  const items = [...articleItems, ...moveItems]
+    .sort((a, b) => b.at - a.at)
+    .map((item) => item.xml)
     .join("\n");
   const body = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
 <channel>
-<title>GGMetric Score Moves</title>
-<link>${origin}/receipts</link>
+<title>GGMetric: Articles and Score Moves</title>
+<link>${origin}/articles</link>
 <atom:link href="${origin}/feed.xml" rel="self" type="application/rss+xml"/>
-<description>Every GGMetric Flop Risk call and score change, with the dated receipt.</description>
+<description>GGMetric articles, plus every Flop Risk call and score change with the dated receipt.</description>
 <language>en-us</language>
 ${items}
 </channel>
