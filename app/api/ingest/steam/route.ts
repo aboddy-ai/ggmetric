@@ -18,6 +18,7 @@ import {
   type SteamApp,
 } from "@/ingest/breakouts";
 import { runDossierPass } from "@/ingest/dossier";
+import { runPersonResearch } from "@/ingest/person-research";
 import { refreshPlatforms } from "@/ingest/platform-refresh";
 import {
   applyFactDecisions,
@@ -193,6 +194,12 @@ export async function POST(request: Request) {
         })().catch((error: unknown) => ({
           error: error instanceof Error ? error.message : "research failed",
         }));
+        // People research: two people an hour, the ones search sends visitors to first.
+        const people = await runPersonResearch(client, 2).catch((error: unknown) => ({
+          researched: [],
+          failed: [],
+          error: error instanceof Error ? error.message : "people research failed",
+        }));
         // Backlog: between full passes, keep grading and scoring in small batches every hour.
         const backlog = await (async () => {
           const size = await measureBacklog(client, today());
@@ -267,6 +274,7 @@ export async function POST(request: Request) {
           dossiers,
           platforms,
           research,
+          people,
           backlog,
           gamePass,
           psPlus,
