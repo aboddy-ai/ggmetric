@@ -25,7 +25,9 @@ type Db = {
 export const GATE = {
   threshold: 40,
   refreshDays: 90,
-  weights: { activeGame: 25, busy: 20, highImpact: 30, breakout: 40, legacy: 20, article: 20, emptyUpcoming: 45 },
+  weights: { activeGame: 25, busy: 20, highImpact: 30, breakout: 40, legacy: 20, article: 20, emptyUpcoming: 45, noLeaders: 45 },
+  /** A studio researched before that still has no founders or heads on file gets one more try after this many days. */
+  noLeadersRetryDays: 30,
 } as const;
 
 export type PriorityFacts = {
@@ -40,6 +42,8 @@ export type PriorityFacts = {
   thinPage?: boolean;
   /** Has an announced or in-development game that the site already predicts. */
   upcomingScored?: boolean;
+  /** No founders, studio heads or anyone else on file for this studio: the page can't say who runs it. */
+  noLeaders?: boolean;
 };
 
 export function researchPriority(facts: PriorityFacts): { score: number; reasons: string[] } {
@@ -59,7 +63,12 @@ export function researchPriority(facts: PriorityFacts): { score: number; reasons
   // Only the pair counts: an empty page next to a small catalog release isn't a reason, and an upcoming game on a
   // page that's already filled in is covered by the other rules.
   if (facts.thinPage && facts.upcomingScored) hit(w.emptyUpcoming, "empty page, upcoming game the site predicts");
+  if (facts.noLeaders) hit(w.noLeaders, "no founders or studio heads on file");
   return { score, reasons };
+}
+
+function daysSince(stamp: string, today: string): number {
+  return (Date.parse(`${today}T00:00:00Z`) - Date.parse(stamp)) / 86_400_000;
 }
 
 /** Is a researched studio due for a refresh? */
@@ -143,6 +152,7 @@ export async function scanResearchQueue(db: Db, today: string, articleStudios: s
       games: number;
       thin: boolean;
       upcoming: boolean;
+      no_leaders: boolean;
       status: string | null;
       mode: string | null;
       last_researched_at: string | null;
@@ -157,6 +167,7 @@ export async function scanResearchQueue(db: Db, today: string, articleStudios: s
          (s.founded IS NULL AND NOT EXISTS (SELECT 1 FROM events e WHERE e.studio_id = s.id AND e.type <> 'baseline')) AS thin,
          EXISTS (SELECT 1 FROM games g WHERE g.studio_id = s.id AND g.phase IN ('announced','in_development')
                    AND EXISTS (SELECT 1 FROM score_snapshots snap WHERE snap.game_id = g.id)) AS upcoming,
+         NOT EXISTS (SELECT 1 FROM roles ro WHERE ro.studio_id = s.id) AS no_leaders,
          r.status, r.mode, r.last_researched_at::text,
          -- News = an event ADDED since the last research (research's own inserts land before last_researched_at is
          -- stamped), and not a future-dated one like an announced launch date, which would re-queue forever.
@@ -180,6 +191,7 @@ export async function scanResearchQueue(db: Db, today: string, articleStudios: s
       inArticle: articleStudios.includes(row.slug),
       thinPage: row.thin,
       upcomingScored: row.upcoming,
+      noLeaders: row.no_leaders,
     });
     let mode: "full" | "refresh" | null = null;
     const due = (r: typeof row) =>
@@ -197,6 +209,8 @@ export async function scanResearchQueue(db: Db, today: string, articleStudios: s
     }
     if (row.status !== "queued" && row.status !== "running") {
       if (!row.last_researched_at && score >= GATE.threshold) mode = "full";
+      else if (row.last_researched_at && row.no_leaders && daysSince(row.last_researched_at, today) >= GATE.noLeadersRetryDays)
+        mode = "full";
       else if (
         row.last_researched_at &&
         refreshDue({ lastResearched: row.last_researched_at, today, activeGame: row.active, newsSince: row.news_since })

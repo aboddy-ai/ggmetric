@@ -48,3 +48,8 @@ test("an empty page next to a game that's out stays below the bar (catalog indie
 test("an upcoming game on a filled-in page adds nothing by itself", () => {
   assert.equal(researchPriority({ ...quiet, upcomingScored: true }).score, 0);
 });
+
+test("a studio with nobody on file crosses the research bar", () => {
+  const quiet = { activeGame: false, events30: 0, highImpact90: false, breakout: false, gameCount: 1, foundedYear: 2015, inArticle: false };
+  assert.ok(researchPriority({ ...quiet, noLeaders: true }).score >= GATE.threshold);
+});
