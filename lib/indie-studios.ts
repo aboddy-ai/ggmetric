@@ -7,6 +7,7 @@
  */
 
 export const INDIE_STUDIOS: ReadonlySet<string> = new Set([
+  "fateless", "chucklefish-robotality",
   "behold-studios", "bokeh-game-studio", "bornmonkie", "casual-brothers", "coin-crew-games", "counterplay-games",
   "coyote-house-games", "denkiworks", "doborog-games", "doublebee-mipumi-games", "expression-games",
   "fallen-tree-games", "featherweight-games", "frictional-games", "friday-sundae", "friendly-foe", "funktronic-labs",
@@ -20,6 +21,8 @@ export const INDIE_STUDIOS: ReadonlySet<string> = new Set([
 
 /** Reviewed and not indie: publisher-owned, or big independents (CD Projekt RED, Remedy, Valve). */
 export const NOT_INDIE_STUDIOS: ReadonlySet<string> = new Set([
+  "eclipse-glow-games", "playerunknown-productions", "blind-squirrel-games", "11-bit-studios", "arrowhead-game-studios",
+  "clout-games",
   "4a-games", "arc-system-works", "atlus", "auroch-digital", "battlefield-studios", "bethesda", "bioware", "bungie",
   "capcom", "capcom-production-studio-2", "capcom-production-studio-3", "capcom-production-studio-4",
   "cd-projekt-red", "ci-games", "codemasters", "crystal-dynamics", "crytek-frankfurt", "dambuster-studios",
