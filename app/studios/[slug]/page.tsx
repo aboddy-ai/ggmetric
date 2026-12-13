@@ -20,6 +20,7 @@ import { StudioTimeline } from "@/components/studio-timeline";
 import { isCancelledPhase } from "@/lib/cancelled";
 import { formatLongUtc, studioAnswer } from "@/lib/format";
 import { leadershipBars } from "@/lib/leadership-bars";
+import { studioLeaders } from "@/lib/studio-leaders";
 import { isUpcomingLaunch } from "@/lib/highlights";
 import { highlightOutletAllowed } from "@/lib/outlets";
 import { getStudioPage } from "@/lib/queries";
@@ -44,6 +45,7 @@ export async function generateMetadata({
     location: data.studio.location,
     founded: data.studio.founded,
     closed: data.studio.closed,
+    leaders: studioLeaders(data.roles),
   });
   return pageMeta({
     title: snippet.title,
@@ -117,6 +119,7 @@ export default async function StudioPage({
     })),
     data.people,
   );
+  const people = studioLeaders(data.roles);
   const incomplete = data.roles.filter(
     (role) => !role.start_date || role.game_slug,
   );
@@ -159,6 +162,53 @@ export default async function StudioPage({
         closed={studio.closed}
         indie={isIndieStudio(studio.slug)}
       />
+
+      <section>
+        <h2 className="text-2xl font-extrabold tracking-tight">
+          Who Runs {studio.name}
+        </h2>
+        {people.length === 0 ? (
+          <p className="mt-1 text-sm text-muted-foreground">
+            No founders or studio heads are on file yet. GGMetric researches
+            studios with an empty leadership record and adds them with a
+            source.
+          </p>
+        ) : (
+          <>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Founders, studio heads and game directors on file, each from a
+              cited source.
+            </p>
+            <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {people.slice(0, 9).map((person) => (
+                <li key={person.slug}>
+                  <Link
+                    href={`/people/${person.slug}`}
+                    className="block rounded-md border border-white/10 bg-white/[0.03] px-3 py-2 hover:border-[#5ee08a]/60"
+                  >
+                    <span className="block font-semibold text-white">
+                      {person.name}
+                    </span>
+                    <span className="block text-sm text-muted-foreground">
+                      {person.title}
+                      {person.game && !person.title.includes(person.game)
+                        ? `, ${person.game}`
+                        : ""}
+                      {person.start
+                        ? person.end
+                          ? ` · ${person.start.slice(0, 4)}–${person.end.slice(0, 4)}`
+                          : ` · since ${person.start.slice(0, 4)}`
+                        : person.end
+                          ? ` · until ${person.end.slice(0, 4)}`
+                          : ""}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </section>
 
       <section>
         <h2 className="text-2xl font-extrabold tracking-tight">Games</h2>
@@ -332,6 +382,7 @@ export default async function StudioPage({
             ? `/publishers/${studio.owner_slug}`
             : null,
           successScore: score?.success_score ?? null,
+          founders: people.filter((p) => p.founder),
         })}
       />
       <p className="mb-4 text-xs text-muted-foreground">
