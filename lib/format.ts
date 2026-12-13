@@ -179,16 +179,51 @@ export function gameAnswer(input: {
   flopRisk: number | null;
   outcome: string | null;
   lockLabel: string | null;
+  /** For games we keep for a studio's record but never scored. */
+  context?: {
+    studio: string | null;
+    year: string | null;
+    genre: string | null;
+    platforms: string[];
+    criticAvg: number | null;
+    steamPositive: number | null;
+  };
 }): string {
-  if (input.flopRisk == null || !input.band) {
-    return `${input.title} is in the database as case-file context and was not given a Flop Risk.`;
-  }
+  if (input.flopRisk == null || !input.band) return unscoredGameAnswer(input.title, input.context);
   const base = `As of ${input.asOf}, GGMetric rates ${input.title} a ${input.band}, with a Flop Risk of ${input.flopRisk} out of 100, where lower is safer.`;
   if (input.outcome && input.outcome !== "Pending") {
     return `${base} The case file's locked outcome is ${input.outcome}.`;
   }
   if (input.lockLabel) return `${base} The outcome locks ${input.lockLabel}.`;
   return base;
+}
+
+/** A back-catalog game: what it is and how it landed, in plain words. Never "database" talk. */
+export function unscoredGameAnswer(
+  title: string,
+  context?: {
+    studio: string | null;
+    year: string | null;
+    genre: string | null;
+    platforms: string[];
+    criticAvg: number | null;
+    steamPositive: number | null;
+  },
+): string {
+  const c = context;
+  const what = [c?.year, c?.genre ? c.genre.toLowerCase() : null].filter(Boolean).join(" ");
+  const on = c?.platforms.length ? ` on ${c.platforms.slice(0, 3).join(", ")}` : "";
+  const intro = c?.studio
+    ? `${title} is ${what ? `a ${what} game` : "a game"} from ${c.studio}${on}.`
+    : `${title} is ${what ? `a ${what} game` : "a game"}${on}.`;
+  const landed: string[] = [];
+  if (c?.criticAvg != null) landed.push(`critics averaged ${Math.round(c.criticAvg)}`);
+  if (c?.steamPositive != null) landed.push(`${Math.round(c.steamPositive)}% of Steam reviews were positive`);
+  const how = landed.length ? ` It shipped before GGMetric tracked it: ${landed.join(" and ")}.` : "";
+  const why = c?.studio
+    ? ` It counts toward ${c.studio}'s track record, which GGMetric uses to predict the studio's next games.`
+    : " GGMetric keeps it as part of the studio's track record.";
+  return `${intro}${how}${why}`;
 }
 
 const LAUNCHED_PHASES = new Set(["locked", "post_launch"]);
