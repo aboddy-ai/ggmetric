@@ -120,6 +120,14 @@ export async function generateMetadata({
     flopRisk: reading?.flop_risk ?? null,
     outcome: data.lock?.band ?? null,
     lockLabel: null,
+    context: {
+      studio: data.game.studio_name ?? null,
+      year: data.game.release_date ? data.game.release_date.slice(0, 4) : null,
+      genre: data.game.genre,
+      platforms: data.game.platforms ?? [],
+      criticAvg: metricValue(data.metrics, "critic_avg"),
+      steamPositive: metricValue(data.metrics, "owner_review_pct"),
+    },
   });
   return pageMeta({
     title: gameTitle({
@@ -135,6 +143,14 @@ export async function generateMetadata({
     // The score card (opengraph-image) is what shows when a link is pasted into an argument.
     image: `/games/${data.game.slug}/opengraph-image`,
   });
+}
+
+function metricValue(
+  metrics: { metric: string; value: number }[],
+  name: string,
+): number | null {
+  const rows = metrics.filter((m) => m.metric === name);
+  return rows.length ? rows[rows.length - 1].value : null;
 }
 
 export default async function GamePage({
@@ -968,6 +984,14 @@ export default async function GamePage({
     flopRisk: reading?.flop_risk ?? null,
     outcome: lock?.band ?? null,
     lockLabel: null,
+    context: {
+      studio: game.studio_name ?? null,
+      year: game.release_date ? game.release_date.slice(0, 4) : null,
+      genre: game.genre,
+      platforms: game.platforms ?? [],
+      criticAvg: metricValue(data.metrics, "critic_avg"),
+      steamPositive: metricValue(data.metrics, "owner_review_pct"),
+    },
   });
 
   return (
