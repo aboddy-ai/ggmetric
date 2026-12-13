@@ -14,7 +14,7 @@ const DESCRIPTION =
   "Every PlayStation Plus Monthly Game and Game Catalog addition, month by month, with returning games marked and every game called or graded.";
 
 export const metadata: Metadata = pageMeta({
-  title: "PlayStation Plus Tracker: Monthly Games and Game Catalog · GGMetric",
+  title: "PS Plus Tracker: Monthly Games and Catalog · GGMetric",
   description: DESCRIPTION,
   path: "/ps-plus",
 });
