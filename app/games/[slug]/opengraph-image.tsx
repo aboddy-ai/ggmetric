@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { BRAND_LOGO_PNG } from "@/lib/brand-logo";
 import { gameArt } from "@/lib/artwork";
 import { loadDbCovers } from "@/lib/db-covers";
 import { siteOrigin } from "@/lib/search";
@@ -76,7 +77,11 @@ export default async function ShareCard({ params }: { params: Promise<{ slug: st
           </div>
         ) : null}
         <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", flex: 1 }}>
-          <div style={{ display: "flex", fontSize: 26, letterSpacing: 6, color: "#5ee08a" }}>GGMETRIC</div>
+          <div style={{ display: "flex", alignItems: "center" }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={BRAND_LOGO_PNG} width={44} height={44} style={{ borderRadius: 22, marginRight: 14 }} alt="" />
+            <div style={{ display: "flex", fontSize: 26, letterSpacing: 6, color: "#5ee08a" }}>GGMETRIC</div>
+          </div>
           <div style={{ display: "flex", flexDirection: "column" }}>
             <div style={{ display: "flex", fontSize: 30, color: "rgba(255,255,255,0.7)" }}>{question}</div>
             <div style={{ display: "flex", fontSize: title.length > 28 ? 52 : 64, fontWeight: 800, lineHeight: 1.05, marginTop: 10 }}>
