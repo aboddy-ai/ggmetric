@@ -24,11 +24,7 @@ import { isUpcomingLaunch } from "@/lib/highlights";
 import { highlightOutletAllowed } from "@/lib/outlets";
 import { getStudioPage } from "@/lib/queries";
 import { isIndieStudio } from "@/lib/indie-studios";
-import {
-  pageMeta,
-  siteOrigin,
-  studioStructuredData,
-} from "@/lib/search";
+import { pageMeta, siteOrigin, studioStructuredData } from "@/lib/search";
 
 export async function generateMetadata({
   params,
@@ -42,7 +38,13 @@ export async function generateMetadata({
       title: "Studio not found · GGMetric",
       robots: { index: false, follow: true },
     };
-  const snippet = studioSnippet({ ...data, name: data.studio.name });
+  const snippet = studioSnippet({
+    ...data,
+    name: data.studio.name,
+    location: data.studio.location,
+    founded: data.studio.founded,
+    closed: data.studio.closed,
+  });
   return pageMeta({
     title: snippet.title,
     description: snippet.description,
