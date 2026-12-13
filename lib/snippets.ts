@@ -163,47 +163,67 @@ export type PersonSnippetRole = {
   end_date: string | null;
   studio_name: string | null;
   game_title: string | null;
+  company?: string | null;
 };
+
+/** Short role title for a search title: "Co-founder; CEO (2009-)" → "Co-founder". */
+function roleTitle(title: string): string {
+  let cut = title.split(/\s*[;(]/)[0].split(/,\s+/)[0].trim();
+  if (cut.length > 24) cut = cut.split(/\s+(?:and|&)\s+/i)[0];
+  return cut.length <= 32 ? cut : cut.slice(0, 32).replace(/\s+\S*$/, "");
+}
 
 export function personSnippet(input: {
   name: string;
   roles: PersonSnippetRole[];
   events: { headline: string }[];
+  bio?: string | null;
 }): { title: string; description: string } {
-  // Newest role first: open-ended roles, then by start date.
+  const employer = (r: PersonSnippetRole) => r.studio_name ?? r.company ?? null;
+  // Newest role first: dated open-ended roles (likely current), then by start date. Game credits come after.
   const roles = [...input.roles].sort((a, b) => {
-    if (!a.end_date !== !b.end_date) return a.end_date ? 1 : -1;
+    const rank = (r: PersonSnippetRole) => (r.game_title ? 0 : 2) + (!r.end_date && r.start_date ? 1 : 0);
+    if (rank(a) !== rank(b)) return rank(b) - rank(a);
     return (b.start_date ?? "").localeCompare(a.start_date ?? "");
   });
   const latest = roles[0];
-  const studios = list(roles.map((r) => r.studio_name ?? ""));
+  const latestAt = latest ? employer(latest) : null;
+  const former = roles.find((r) => r !== latest && employer(r) && employer(r) !== latestAt && r.end_date);
+  const studios = list(roles.map((r) => employer(r) ?? ""));
   const games = list(roles.map((r) => r.game_title ?? ""));
 
-  let title = `${input.name}: Career, Studios and Games`;
-  if (latest?.studio_name) {
-    const t = `${input.name}: ${latest.title} at ${latest.studio_name}`;
-    if (t.length <= TITLE_MAX) title = t;
+  const options: string[] = [];
+  if (latest && latestAt) {
+    const role = roleTitle(latest.title);
+    if (former) options.push(`${input.name}: ${role} at ${latestAt}, Ex-${employer(former)}`);
+    options.push(`${input.name}: ${role} at ${latestAt}`);
+    options.push(`${input.name}: ${latestAt}`);
   }
+  options.push(`${input.name}: Career, Studios and Games`, input.name);
+  const title = fit(options, TITLE_MAX);
 
   const parts: string[] = [];
-  if (latest) {
-    // An open-ended role often just means the end date isn't recorded, so never claim "now".
-    const from = year(latest.start_date);
-    const to = latest.end_date ? year(latest.end_date) : null;
-    const span = from && to ? `${from}–${to}` : from ? `from ${from}` : "";
-    parts.push(
-      `${input.name}, ${latest.title}${latest.studio_name ? ` at ${latest.studio_name}` : ""}${span ? ` (${span})` : ""}.`,
-    );
+  if (input.bio) {
+    parts.push(...sentences(input.bio.split(/(?<=\.)\s+/), DESC_MAX).split(/(?<=\.)\s+/));
+  } else {
+    if (latest) {
+      // An open-ended role often just means the end date isn't recorded, so never claim "now".
+      const from = year(latest.start_date);
+      const to = latest.end_date ? year(latest.end_date) : null;
+      const span = from && to ? `${from}–${to}` : from ? `from ${from}` : "";
+      parts.push(
+        `${input.name}, ${latest.title}${latestAt ? ` at ${latestAt}` : ""}${span ? ` (${span})` : ""}.`,
+      );
+    }
+    const studioCount = new Set(roles.map(employer).filter(Boolean)).size;
+    if (studios && studioCount > 1) parts.push(`Career across ${studios}.`);
+    if (games) parts.push(`Worked on ${games}.`);
+    if (input.events[0]) parts.push(`Latest: ${input.events[0].headline}`);
+    if (parts.length === 0)
+      parts.push(
+        `${input.name}'s studios, games and career moves, tracked by GGMetric.`,
+      );
   }
-  const studioCount = new Set(roles.map((r) => r.studio_name).filter(Boolean))
-    .size;
-  if (studios && studioCount > 1) parts.push(`Career across ${studios}.`);
-  if (games) parts.push(`Worked on ${games}.`);
-  if (input.events[0]) parts.push(`Latest: ${input.events[0].headline}`);
-  if (parts.length === 0)
-    parts.push(
-      `${input.name}'s studios, games and career moves, tracked by GGMetric.`,
-    );
 
   return {
     title: clip(title, TITLE_MAX),

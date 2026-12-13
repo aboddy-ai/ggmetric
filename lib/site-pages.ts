@@ -51,8 +51,16 @@ export type DelayRow = {
 export type PersonNote = {
   slug: string;
   name: string;
+  bio: string | null;
+  bio_url: string | null;
+  bio_outlet: string | null;
+  nationality: string | null;
+  born_year: number | null;
+  researched_at: string | null;
   roles: {
     title: string;
+    /** Employer we don't track as a studio. */
+    company: string | null;
     start_date: string | null;
     end_date: string | null;
     studio_slug: string | null;
@@ -74,14 +82,29 @@ export type PersonNote = {
 };
 
 export async function getPersonNote(slug: string): Promise<PersonNote | null> {
-  const people = await query<{ slug: string; name: string }>(
-    `SELECT slug, name FROM people WHERE slug = $1`,
+  // to_jsonb: the research columns are added by the ingest; reading them this way never breaks before they exist.
+  const people = await query<
+    Omit<PersonNote, "roles" | "events" | "born_year"> & { born_year: string | null }
+  >(
+    `SELECT p.slug, p.name,
+            to_jsonb(p) ->> 'bio' AS bio,
+            to_jsonb(p) ->> 'nationality' AS nationality,
+            to_jsonb(p) ->> 'born_year' AS born_year,
+            to_jsonb(p) ->> 'researched_at' AS researched_at,
+            src.url AS bio_url, src.outlet AS bio_outlet
+     FROM people p
+     LEFT JOIN sources src ON src.id::text = to_jsonb(p) ->> 'bio_source_id'
+     WHERE p.slug = $1`,
     [slug],
   );
-  const person = people[0];
-  if (!person) return null;
+  const row = people[0];
+  if (!row) return null;
+  const person = {
+    ...row,
+    born_year: row.born_year ? Number(row.born_year) : null,
+  };
   const roles = await query<PersonNote["roles"][number]>(
-    `SELECT r.title, r.start_date::text, r.end_date::text,
+    `SELECT r.title, to_jsonb(r) ->> 'company' AS company, r.start_date::text, r.end_date::text,
             s.slug AS studio_slug, s.name AS studio_name,
             g.slug AS game_slug, g.title AS game_title
      FROM roles r
@@ -89,7 +112,7 @@ export async function getPersonNote(slug: string): Promise<PersonNote | null> {
      LEFT JOIN studios s ON s.id = r.studio_id
      LEFT JOIN games g ON g.id = r.game_id
      WHERE pe.slug = $1
-     ORDER BY r.start_date NULLS LAST, r.title, g.title NULLS LAST`,
+     ORDER BY (r.end_date IS NULL AND r.start_date IS NOT NULL) DESC, r.start_date DESC NULLS LAST, r.title, g.title NULLS LAST`,
     [slug],
   );
   const events = await query<PersonNote["events"][number]>(

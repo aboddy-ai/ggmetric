@@ -143,3 +143,15 @@ it("studio snippet names founders and only promises them when on file", () => {
   const none = studioSnippet(base);
   assert.doesNotMatch(none.title, /Founders|Leadership/);
 });
+
+it("person title says what they do now and where they came from", () => {
+  const s = personSnippet({
+    name: "Mike Laidlaw",
+    roles: [
+      { title: "Creative director", start_date: null, end_date: "2017-01-01", studio_name: "BioWare", game_title: null },
+      { title: "Co-founder and Chief Creative Officer", start_date: "2020-01-01", end_date: null, studio_name: null, game_title: null, company: "Yellow Brick Games" },
+    ],
+    events: [],
+  });
+  assert.equal(s.title, "Mike Laidlaw: Co-founder at Yellow Brick Games, Ex-BioWare");
+});
