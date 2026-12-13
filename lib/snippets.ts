@@ -85,8 +85,15 @@ export function studioSnippet(input: {
   graded: number;
   solidOrBetter: number;
   today?: string;
+  /** From studioLeaders(): founders first. */
+  leaders?: { name: string; title: string; founder: boolean; game?: string | null }[];
 }): { title: string; description: string } {
   const today = input.today ?? new Date().toISOString().slice(0, 10);
+  const leaders = input.leaders ?? [];
+  const founders = leaders.filter((l) => l.founder).map((l) => l.name);
+  const heads = leaders.filter((l) => !l.founder && !l.game).map((l) => l.name);
+  // Only promise founders or leadership in the title when the page actually names them.
+  const peopleWord = founders.length ? "Founders" : heads.length ? "Leadership" : null;
   const live = input.games.filter((g) => !(g.phase && CANCELLED.has(g.phase)));
   // Games come oldest first. The flagship is the next unreleased game we've scored, else the newest released one.
   const upcoming = live.filter(
@@ -107,11 +114,11 @@ export function studioSnippet(input: {
     [
       ...(flagship
         ? [
-            `${name}: ${flagship.title}, Founders & Track Record`,
+            ...(peopleWord ? [`${name}: ${flagship.title}, ${peopleWord} & Track Record`] : []),
             `${name}: ${flagship.title} and Track Record`,
           ]
         : []),
-      `${name}: Games, Founders & Track Record`,
+      ...(peopleWord ? [`${name}: Games, ${peopleWord} & Track Record`] : []),
       `${name}: Games and Track Record`,
       `${name} Track Record`,
       name,
@@ -123,7 +130,17 @@ export function studioSnippet(input: {
   const since = year(input.founded) ? ` founded in ${year(input.founded)}` : "";
   const closed = year(input.closed) ? ` (closed ${year(input.closed)})` : "";
   const knownFor = known.length ? `, known for ${list(known, 2)}` : "";
-  const who = `${name} is a game studio${where}${since}${closed}${knownFor}.`;
+  const by = founders.length
+    ? ` by ${list(founders, 3)}`
+    : "";
+  const founderLine = (extra: string) =>
+    `${name} is a game studio${where} founded${year(input.founded) ? ` in ${year(input.founded)}` : ""}${by}${closed}${extra}.`;
+  const who = founders.length
+    ? founderLine(knownFor).length <= DESC_MAX
+      ? founderLine(knownFor)
+      : founderLine("")
+    : `${name} is a game studio${where}${since}${closed}${knownFor}.`;
+  const runBy = !founders.length && heads.length ? `Led by ${list(heads, 2)}.` : "";
 
   let call = "";
   if (flagship && !isReleased(flagship, today) && flagship.flop_risk != null) {
@@ -137,7 +154,7 @@ export function studioSnippet(input: {
     input.graded > 0
       ? `${input.solidOrBetter} of ${input.graded} graded games landed Hit or Solid.`
       : "";
-  return { title, description: sentences([who, call, record], DESC_MAX) };
+  return { title, description: sentences([who, runBy, call, record].filter(Boolean), DESC_MAX) };
 }
 
 export type PersonSnippetRole = {

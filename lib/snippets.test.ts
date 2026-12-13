@@ -31,7 +31,7 @@ describe("search snippets", () => {
     });
     assert.equal(
       s.title,
-      "Archetype Entertainment: Exodus, Founders & Track Record",
+      "Archetype Entertainment: Exodus and Track Record",
     );
     assert.match(
       s.description,
@@ -119,4 +119,27 @@ describe("search snippets", () => {
     assert.equal(publisherIndexable({ studios: 0 }), false);
     assert.equal(publisherIndexable({ studios: 1 }), true);
   });
+});
+
+it("studio snippet names founders and only promises them when on file", () => {
+  const base = {
+    name: "Archetype Entertainment",
+    location: "Austin, United States",
+    founded: "2019-01-01",
+    games: [{ title: "Exodus", release_date: null, flop_risk: 32, predicted_band: "Solid", outcome_band: null }],
+    graded: 0,
+    solidOrBetter: 0,
+    today: "2026-12-13",
+  };
+  const withFounders = studioSnippet({
+    ...base,
+    leaders: [
+      { name: "James Ohlen", title: "Co-founder", founder: true },
+      { name: "Chad Robertson", title: "Co-founder", founder: true },
+    ],
+  });
+  assert.match(withFounders.title, /Founders/);
+  assert.match(withFounders.description, /founded in 2019 by James Ohlen and Chad Robertson/);
+  const none = studioSnippet(base);
+  assert.doesNotMatch(none.title, /Founders|Leadership/);
 });

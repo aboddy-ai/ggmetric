@@ -337,6 +337,8 @@ export function studioStructuredData(input: {
   ownerName: string | null;
   ownerPath: string | null;
   successScore: number | null;
+  /** Founders from studioLeaders(), linked to their people pages. */
+  founders?: { name: string; slug: string }[];
 }): Json {
   const url = `${input.origin}${input.path}`;
   const studio: Json = {
@@ -348,6 +350,12 @@ export function studioStructuredData(input: {
   if (input.location)
     studio.location = { "@type": "Place", name: input.location };
   if (input.founded) studio.foundingDate = input.founded.slice(0, 10);
+  if (input.founders?.length)
+    studio.founder = input.founders.map((f) => ({
+      "@type": "Person",
+      name: f.name,
+      url: `${input.origin}/people/${f.slug}`,
+    }));
   if (input.ownerName) {
     studio.parentOrganization = {
       "@type": "Organization",
