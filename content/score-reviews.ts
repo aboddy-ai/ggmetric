@@ -9,4 +9,6 @@ export const APPROVED_SCORE_REVIEWS: string[] = [
   "16f3acb5-1fbe-4769-aedc-feaa6a2f1f47", // Captain & Company 50 -> 54
   "c8e1ac19-fa2f-4ab5-b641-4f4bde2a579e", // JOIN US 50 -> 45
 ];
-export const REJECTED_SCORE_REVIEWS: string[] = [];
+export const REJECTED_SCORE_REVIEWS: string[] = [
+  "7f87f6b1-c28b-4373-ab24-fb9d54dcd98a", // Godforge 50 -> 45
+];
