@@ -94,7 +94,8 @@ export function ScreenshotGallery({ title, shots, cover }: { title: string; shot
 
           <header className="relative z-10 flex items-center justify-between gap-3 px-4 py-3 sm:px-6">
             <div className="flex min-w-0 items-center gap-2">
-              <span className="grid size-7 shrink-0 place-items-center rounded-full bg-[#107c10] text-sm font-extrabold text-white">G</span>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/icon.png" alt="" width={28} height={28} className="size-7 shrink-0 rounded-full" />
               <span className="truncate text-sm font-extrabold">{title}</span>
               <span className="shrink-0 font-mono text-xs text-[#5ee08a]">
                 {open + 1} / {count}
