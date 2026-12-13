@@ -93,7 +93,6 @@ export async function GameHero({
             alt={`${title} cover`}
             className="w-40 sm:w-56"
             cancelled={cancelled}
-            fitStamp
           />
           <div className="min-w-0 pb-1">
             <p className="flex max-w-full flex-wrap items-center gap-2 text-sm text-white/80">

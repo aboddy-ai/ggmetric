@@ -16,7 +16,6 @@ export function GameArt({
   sizes,
   priority = false,
   cancelled = false,
-  fitStamp = false,
 }: {
   slug: string;
   title: string;
@@ -31,15 +30,20 @@ export function GameArt({
   priority?: boolean;
   /** True only when games.phase is stored as cancelled. */
   cancelled?: boolean;
-  /** Shrink the stamp's box to the cover's width (for a cover narrower than its column). */
-  fitStamp?: boolean;
 }) {
   const label = alt?.trim() ? alt : title;
   const art = gameArt(slug);
   const [failed, setFailed] = useState(false);
+  // A cancelled cover sits in a wrapper that takes the caller's layout classes (width, grid area, alignment),
+  // so the stamp lines up with the cover and the wrapper keeps the cover's place in grids. Shadows stay on the image.
+  const tokens = className.split(/\s+/).filter(Boolean);
+  const imageClass = cancelled
+    ? ["block", "w-full", ...tokens.filter((t) => t.startsWith("shadow"))].join(" ")
+    : className;
+  const wrapperClass = tokens.filter((t) => !t.startsWith("shadow")).join(" ");
   const cover =
     !art || failed ? (
-      <CoverTile title={title} window={window} band={band ?? null} className={className} mark={mark} />
+      <CoverTile title={title} window={window} band={band ?? null} className={imageClass} mark={mark} />
     ) : (
       <Image
         src={art.cover}
@@ -49,12 +53,12 @@ export function GameArt({
         sizes={sizes}
         {...(priority ? { priority: true } : { loading: "lazy" as const })}
         onError={() => setFailed(true)}
-        className={`aspect-[3/4] h-auto rounded-sm bg-black ${art.fit === "contain" ? "object-contain" : "object-cover"} shadow-[0_18px_40px_rgba(0,0,0,0.45)] ${className}`}
+        className={`aspect-[3/4] h-auto rounded-sm bg-black ${art.fit === "contain" ? "object-contain" : "object-cover"} shadow-[0_18px_40px_rgba(0,0,0,0.45)] ${imageClass}`}
       />
     );
   if (!cancelled) return cover;
   return (
-    <div className={fitStamp ? "relative w-fit max-w-full [&>img]:block" : "relative"}>
+    <div className={`relative ${wrapperClass}`}>
       {cover}
       <CancelledStamp />
       <span className="sr-only">Cancelled</span>
