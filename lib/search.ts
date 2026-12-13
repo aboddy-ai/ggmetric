@@ -1,10 +1,15 @@
 import type { Metadata } from "next";
 
+import { clip } from "./snippets";
+
 export const SITE_NAME = "GGMetric";
 
 /** Canonical host. Set NEXT_PUBLIC_SITE_URL when the site has a public origin. */
 export function siteOrigin(): string {
-  return (process.env.NEXT_PUBLIC_SITE_URL ?? "http://127.0.0.1:47281").replace(/\/$/, "");
+  return (process.env.NEXT_PUBLIC_SITE_URL ?? "http://127.0.0.1:47281").replace(
+    /\/$/,
+    "",
+  );
 }
 
 export function pageMeta(input: {
@@ -15,7 +20,9 @@ export function pageMeta(input: {
   image?: string | null;
 }): Metadata {
   const index = input.index !== false;
-  const image = input.image ? [{ url: input.image, alt: input.title }] : undefined;
+  const image = input.image
+    ? [{ url: input.image, alt: input.title }]
+    : undefined;
   return {
     title: input.title,
     description: input.description,
@@ -38,6 +45,7 @@ export function pageMeta(input: {
   };
 }
 
+/** Game titles stay at 65 characters or fewer with the site name, so Google shows them whole. */
 export function gameTitle(input: {
   title: string;
   scored: boolean;
@@ -45,10 +53,27 @@ export function gameTitle(input: {
   outcome: string | null;
   released?: boolean;
 }): string {
-  if (input.closed && input.outcome) return `Did ${input.title} Flop? Graded ${input.outcome} · ${SITE_NAME}`;
-  if (input.released) return `Is ${input.title} Good? Reviews So Far vs. Our Call · ${SITE_NAME}`;
-  if (!input.scored) return `${input.title} · ${SITE_NAME}`;
-  return `Is ${input.title} Going to Be Good? ${SITE_NAME} Flop Risk and Prediction`;
+  const t = input.title;
+  const max = 65 - ` · ${SITE_NAME}`.length;
+  const options =
+    input.closed && input.outcome
+      ? [
+          `Did ${t} Flop? Graded ${input.outcome}`,
+          `${t}: Graded ${input.outcome}`,
+          t,
+        ]
+      : input.released
+        ? [`${t}: Reviews vs. Our Call`, `${t} Reviews`, t]
+        : input.scored
+          ? [
+              `Is ${t} Going to Be Good?`,
+              `${t}: Flop Risk Prediction`,
+              `${t} Prediction`,
+              t,
+            ]
+          : [t];
+  const pick = options.find((o) => o.length <= max) ?? clip(t, max);
+  return `${pick} · ${SITE_NAME}`;
 }
 
 export function studioTitle(name: string): string {
@@ -59,7 +84,11 @@ export function studioTitle(name: string): string {
  * A game page is indexable when it has real substance: a scored metric set (3+ signals with reasons), or a
  * news record (3+ confirmed highlights), or a source trail (5+ sources). Stubs with none of these stay out.
  */
-export function gameIsIndexable(input: { signals: number; highlights: number; sources: number }): boolean {
+export function gameIsIndexable(input: {
+  signals: number;
+  highlights: number;
+  sources: number;
+}): boolean {
   return input.signals >= 3 || input.highlights >= 3 || input.sources >= 5;
 }
 
@@ -81,7 +110,13 @@ export function gameFaq(input: {
   topRisks: string[];
   released: boolean;
   /** Out and inside the grading window: the early read and our call. */
-  landing?: { band: string | null; basis: string | null; callBand: string | null; lockLabel: string | null; missing?: string[] } | null;
+  landing?: {
+    band: string | null;
+    basis: string | null;
+    callBand: string | null;
+    lockLabel: string | null;
+    missing?: string[];
+  } | null;
   /** Fact and fun questions from lib/game-trivia, placed after the two headline questions. */
   trivia?: FaqItem[];
   releaseLabel: string | null;
@@ -97,15 +132,21 @@ export function gameFaq(input: {
       ? ""
       : ` The biggest risk factors right now are ${input.topRisks.length === 1 ? input.topRisks[0] : `${input.topRisks.slice(0, -1).join(", ")} and ${input.topRisks.at(-1)}`}.`;
   let flop: string;
-  if (input.flopRisk == null || !input.band) flop = `GGMetric has not scored ${t} yet.`;
-  else if (input.closed && input.outcome) flop = `${t} closed as ${input.outcome}. GGMetric's call was ${input.band}, at a Flop Risk of ${input.flopRisk}.`;
-  else if (input.cancelled) flop = `${t} was cancelled, so it can't flop or succeed. Its last Flop Risk was ${input.flopRisk} (${input.band}).`;
-  else flop = `GGMetric gives ${t} a Flop Risk of ${input.flopRisk} out of 100, which points to a ${input.band} result. Lower is safer.${risks}`;
+  if (input.flopRisk == null || !input.band)
+    flop = `GGMetric has not scored ${t} yet.`;
+  else if (input.closed && input.outcome)
+    flop = `${t} closed as ${input.outcome}. GGMetric's call was ${input.band}, at a Flop Risk of ${input.flopRisk}.`;
+  else if (input.cancelled)
+    flop = `${t} was cancelled, so it can't flop or succeed. Its last Flop Risk was ${input.flopRisk} (${input.band}).`;
+  else
+    flop = `GGMetric gives ${t} a Flop Risk of ${input.flopRisk} out of 100, which points to a ${input.band} result. Lower is safer.${risks}`;
   let when: string;
   if (input.cancelled) when = `It won't. ${t} was cancelled.`;
-  else if (input.released && input.releaseLabel) when = `${t} came out on ${input.releaseLabel}.`;
+  else if (input.released && input.releaseLabel)
+    when = `${t} came out on ${input.releaseLabel}.`;
   else if (input.releaseLabel) when = `${t} is set for ${input.releaseLabel}.`;
-  else if (input.releaseWindow) when = `The current release window for ${t} is ${input.releaseWindow}. No exact date is announced.`;
+  else if (input.releaseWindow)
+    when = `The current release window for ${t} is ${input.releaseWindow}. No exact date is announced.`;
   else when = `No release date is announced for ${t} yet.`;
   const cancelled = input.cancelled
     ? `Yes. ${input.cancelReason ? `${input.cancelReason.replace(/\.$/, "")}. ` : ""}GGMetric keeps its score history, and brings the game back if confirmed news says it is revived.`
@@ -114,23 +155,39 @@ export function gameFaq(input: {
       : `No. As of ${input.asOf}, ${t} is still in development. GGMetric marks a game cancelled only when its studio closes or confirmed news reports it.`;
   const maker =
     `${t} is made by ${input.studioName}` +
-    (input.publisherName && input.publisherName !== input.studioName ? ` and published by ${input.publisherName}` : "") +
+    (input.publisherName && input.publisherName !== input.studioName
+      ? ` and published by ${input.publisherName}`
+      : "") +
     "." +
-    (input.platforms.length ? ` ${input.released ? "It is on" : "It is coming to"} ${input.platforms.join(", ")}.` : "");
+    (input.platforms.length
+      ? ` ${input.released ? "It is on" : "It is coming to"} ${input.platforms.join(", ")}.`
+      : "");
   if (input.landing && !input.closed) {
     const l = input.landing;
     flop = l.band
       ? `Too early to say for sure. So far ${t} is landing as a ${l.band}, from ${l.basis ?? "reviews"}.` +
         (l.callBand ? ` We called it a ${l.callBand} before launch.` : "") +
-        (l.lockLabel ? ` We grade it for good on ${l.lockLabel}, once sales and the studio's next moves are in.` : "")
+        (l.lockLabel
+          ? ` We grade it for good on ${l.lockLabel}, once sales and the studio's next moves are in.`
+          : "")
       : `Too early to say: we still need ${l.missing?.length ? joinList(l.missing) : "enough reviews"}.${l.lockLabel ? ` We grade it on ${l.lockLabel}.` : ""}`;
   }
   const releasedNow = input.released && !input.cancelled;
   return [
-    { q: releasedNow ? (input.closed ? `Was ${t} good?` : `Is ${t} good?`) : `Is ${t} going to be good?`, a: input.answer },
+    {
+      q: releasedNow
+        ? input.closed
+          ? `Was ${t} good?`
+          : `Is ${t} good?`
+        : `Is ${t} going to be good?`,
+      a: input.answer,
+    },
     { q: releasedNow ? `Did ${t} flop?` : `Is ${t} going to flop?`, a: flop },
     ...(input.trivia ?? []),
-    { q: releasedNow ? `When did ${t} come out?` : `When does ${t} come out?`, a: when },
+    {
+      q: releasedNow ? `When did ${t} come out?` : `When does ${t} come out?`,
+      a: when,
+    },
     { q: `Has ${t} been cancelled?`, a: cancelled },
     { q: `Who is making ${t}?`, a: maker },
   ];
@@ -151,10 +208,14 @@ export function confirmedGameHighlights(
   events: { status: string; gameSlug: string | null }[],
   slug: string,
 ): number {
-  return events.filter((event) => event.status === "confirmed" && event.gameSlug === slug).length;
+  return events.filter(
+    (event) => event.status === "confirmed" && event.gameSlug === slug,
+  ).length;
 }
 
-export function uniqueSourceCount(groups: { sources: { id: string }[] }[]): number {
+export function uniqueSourceCount(
+  groups: { sources: { id: string }[] }[],
+): number {
   const ids = new Set<string>();
   for (const group of groups) {
     for (const source of group.sources) ids.add(source.id);
@@ -164,7 +225,10 @@ export function uniqueSourceCount(groups: { sources: { id: string }[] }[]): numb
 
 type Json = Record<string, unknown>;
 
-export function breadcrumbList(origin: string, items: { name: string; path: string }[]): Json {
+export function breadcrumbList(
+  origin: string,
+  items: { name: string; path: string }[],
+): Json {
   return {
     "@type": "BreadcrumbList",
     itemListElement: items.map((item, index) => ({
@@ -180,7 +244,8 @@ export function jsonGraph(nodes: Json[]): Json {
   return { "@context": "https://schema.org", "@graph": nodes };
 }
 
-const FLOP_RISK_TEXT = "GGMetric Flop Risk. 0 is safest and 100 is the highest risk. This is not a review rating.";
+const FLOP_RISK_TEXT =
+  "GGMetric Flop Risk. 0 is safest and 100 is the highest risk. This is not a review rating.";
 
 export function gameStructuredData(input: {
   origin: string;
@@ -199,14 +264,19 @@ export function gameStructuredData(input: {
   successScore: number | null;
   faq?: FaqItem[];
 }): Json {
-  const released = input.releaseDate != null && input.releaseDate.slice(0, 10) <= input.today;
+  const released =
+    input.releaseDate != null && input.releaseDate.slice(0, 10) <= input.today;
   const url = `${input.origin}${input.path}`;
   const game: Json = {
     "@type": "VideoGame",
     name: input.title,
     description: input.description,
     url,
-    author: { "@type": "Organization", name: input.studioName, url: `${input.origin}${input.studioPath}` },
+    author: {
+      "@type": "Organization",
+      name: input.studioName,
+      url: `${input.origin}${input.studioPath}`,
+    },
   };
   if (input.platforms.length > 0) game.gamePlatform = input.platforms;
   if (input.genre) game.genre = input.genre;
@@ -214,10 +284,13 @@ export function gameStructuredData(input: {
     game.publisher = {
       "@type": "Organization",
       name: input.publisherName,
-      ...(input.publisherPath ? { url: `${input.origin}${input.publisherPath}` } : {}),
+      ...(input.publisherPath
+        ? { url: `${input.origin}${input.publisherPath}` }
+        : {}),
     };
   }
-  if (released && input.releaseDate) game.datePublished = input.releaseDate.slice(0, 10);
+  if (released && input.releaseDate)
+    game.datePublished = input.releaseDate.slice(0, 10);
   if (input.flopRisk != null) {
     game.additionalProperty = {
       "@type": "PropertyValue",
@@ -272,7 +345,8 @@ export function studioStructuredData(input: {
     description: input.description,
     url,
   };
-  if (input.location) studio.location = { "@type": "Place", name: input.location };
+  if (input.location)
+    studio.location = { "@type": "Place", name: input.location };
   if (input.founded) studio.foundingDate = input.founded.slice(0, 10);
   if (input.ownerName) {
     studio.parentOrganization = {
@@ -287,7 +361,8 @@ export function studioStructuredData(input: {
       name: "Studio Success Score",
       value: input.successScore,
       unitText: "out of 100",
-      description: "GGMetric Studio Success Score from locked games. Higher is better.",
+      description:
+        "GGMetric Studio Success Score from locked games. Higher is better.",
     };
   }
   return jsonGraph([
@@ -324,11 +399,17 @@ export function datasetStructuredData(input: {
   ]);
 }
 
-export function crumbGraph(origin: string, items: { name: string; path: string }[], extra?: Json): Json {
+export function crumbGraph(
+  origin: string,
+  items: { name: string; path: string }[],
+  extra?: Json,
+): Json {
   return jsonGraph([breadcrumbList(origin, items), ...(extra ? [extra] : [])]);
 }
 
 /** "a", "a and b", "a, b and c". */
 function joinList(items: string[]): string {
-  return items.length <= 1 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+  return items.length <= 1
+    ? (items[0] ?? "")
+    : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 }

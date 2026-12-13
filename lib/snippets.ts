@@ -5,13 +5,37 @@
  * studio is making and how we rate it, or where the person worked and on what.
  */
 
-const TITLE_MAX = 62;
-const DESC_MAX = 158;
+export const TITLE_MAX = 60;
+export const DESC_MAX = 155;
 
-function clip(text: string, max: number): string {
+/** Cut at a word boundary, no ellipsis, and drop trailing punctuation left dangling by the cut. */
+export function clip(text: string, max: number): string {
   if (text.length <= max) return text;
-  const cut = text.slice(0, max - 1);
-  return `${cut.slice(0, cut.lastIndexOf(" "))}…`;
+  const cut = text.slice(0, max + 1);
+  const at = cut.lastIndexOf(" ");
+  return (at > 0 ? cut.slice(0, at) : text.slice(0, max)).replace(
+    /[\s,;:–—-]+$/,
+    "",
+  );
+}
+
+/** The first candidate that fits, else the last one clipped. */
+function fit(candidates: string[], max: number): string {
+  return (
+    candidates.find((c) => c.length <= max) ??
+    clip(candidates[candidates.length - 1], max)
+  );
+}
+
+/** Whole sentences, in order, while they fit. The first one is clipped if it alone is too long. */
+export function sentences(parts: string[], max: number): string {
+  const out: string[] = [];
+  for (const part of parts.filter(Boolean)) {
+    const next = [...out, part].join(" ");
+    if (next.length <= max) out.push(part);
+    else if (out.length === 0) return clip(part, max);
+  }
+  return out.join(" ");
 }
 
 function list(items: string[], max = 3): string {
@@ -29,53 +53,91 @@ function year(date: string | null | undefined): string | null {
 export type StudioSnippetGame = {
   title: string;
   release_date: string | null;
+  phase?: string | null;
   flop_risk: number | null;
   predicted_band: string | null;
   outcome_band: string | null;
 };
 
+const CANCELLED = new Set(["cancelled", "canceled"]);
+
+/** Out already: a release date on or before today, or a phase that only comes after launch. */
+export function isReleased(
+  game: { release_date: string | null; phase?: string | null },
+  today: string,
+): boolean {
+  if (game.phase && CANCELLED.has(game.phase)) return false;
+  if (game.phase === "post_launch" || game.phase === "locked") return true;
+  return game.release_date != null && game.release_date.slice(0, 10) <= today;
+}
+
+/**
+ * Studio pages are found by searching the studio's name, so the title leads with the studio and what it's known
+ * for, and the description says who the studio is before our call. "Did X flop?" for a game that's out,
+ * "We rate X" for one that isn't; never "Will X flop?" about a released game.
+ */
 export function studioSnippet(input: {
   name: string;
+  location?: string | null;
+  founded?: string | null;
+  closed?: string | null;
   games: StudioSnippetGame[];
   graded: number;
   solidOrBetter: number;
+  today?: string;
 }): { title: string; description: string } {
-  const open = input.games.filter(
-    (g) => !g.outcome_band && g.flop_risk != null,
+  const today = input.today ?? new Date().toISOString().slice(0, 10);
+  const live = input.games.filter((g) => !(g.phase && CANCELLED.has(g.phase)));
+  // Games come oldest first. The flagship is the next unreleased game we've scored, else the newest released one.
+  const upcoming = live.filter(
+    (g) => !isReleased(g, today) && g.flop_risk != null,
   );
-  const next = open[open.length - 1] ?? null; // games come oldest first; the newest open one is the one people search
-  const finished = input.games
-    .filter((g) => g.outcome_band)
-    .map((g) => g.title);
+  const released = live.filter((g) => isReleased(g, today));
+  const flagship =
+    upcoming[0] ??
+    released[released.length - 1] ??
+    live[live.length - 1] ??
+    null;
+  const known = [...released].reverse().map((g) => g.title);
+  if (flagship && !known.includes(flagship.title))
+    known.unshift(flagship.title);
 
-  let title = `${input.name}: Track Record and Every Game Graded`;
-  if (next) {
-    const ask = `${input.name}: Will ${next.title} Flop?`;
-    title =
-      ask.length <= TITLE_MAX
-        ? ask
-        : `Will ${next.title} Flop? ${input.name} Track Record`;
-  } else if (input.graded === 0) {
-    title = `${input.name}: Games, Leadership and Track Record`;
-  }
+  const name = input.name;
+  const title = fit(
+    [
+      ...(flagship
+        ? [
+            `${name}: ${flagship.title}, Founders & Track Record`,
+            `${name}: ${flagship.title} and Track Record`,
+          ]
+        : []),
+      `${name}: Games, Founders & Track Record`,
+      `${name}: Games and Track Record`,
+      `${name} Track Record`,
+      name,
+    ],
+    TITLE_MAX,
+  );
 
-  const parts: string[] = [];
-  if (next) {
-    parts.push(
-      `${input.name} is making ${next.title}. GGMetric rates it ${next.predicted_band ?? "Open"} with a Flop Risk of ${Math.round(next.flop_risk ?? 0)}/100.`,
-    );
-  }
-  if (input.graded > 0) {
-    parts.push(
-      `${input.solidOrBetter} of ${input.graded} graded games landed Hit or Solid${finished.length ? `, including ${list(finished.slice(-2), 2)}` : ""}.`,
-    );
-  }
-  parts.push("Leadership, layoffs and every game, sourced.");
+  const where = input.location ? ` in ${input.location}` : "";
+  const since = year(input.founded) ? ` founded in ${year(input.founded)}` : "";
+  const closed = year(input.closed) ? ` (closed ${year(input.closed)})` : "";
+  const knownFor = known.length ? `, known for ${list(known, 2)}` : "";
+  const who = `${name} is a game studio${where}${since}${closed}${knownFor}.`;
 
-  return {
-    title: clip(title, TITLE_MAX),
-    description: clip(parts.join(" "), DESC_MAX),
-  };
+  let call = "";
+  if (flagship && !isReleased(flagship, today) && flagship.flop_risk != null) {
+    call = `GGMetric rates ${flagship.title} ${flagship.predicted_band ?? "Open"}, Flop Risk ${Math.round(flagship.flop_risk)}/100.`;
+  } else if (flagship && isReleased(flagship, today)) {
+    call = flagship.outcome_band
+      ? `Did ${flagship.title} flop? We graded it ${flagship.outcome_band}.`
+      : `Did ${flagship.title} flop? Reviews so far vs. our call.`;
+  }
+  const record =
+    input.graded > 0
+      ? `${input.solidOrBetter} of ${input.graded} graded games landed Hit or Solid.`
+      : "";
+  return { title, description: sentences([who, call, record], DESC_MAX) };
 }
 
 export type PersonSnippetRole = {
@@ -128,7 +190,7 @@ export function personSnippet(input: {
 
   return {
     title: clip(title, TITLE_MAX),
-    description: clip(parts.join(" "), DESC_MAX),
+    description: sentences(parts, DESC_MAX),
   };
 }
 
@@ -137,46 +199,53 @@ export function publisherSnippet(input: {
   studios: { name: string }[];
   games: { title: string }[];
 }): { title: string; description: string } {
-  const studios = list(input.studios.map((s) => s.name));
+  const top = input.studios[0]?.name;
+  const title = fit(
+    [
+      ...(top
+        ? [
+            `${input.name}: ${top}, Studios & Track Record`,
+            `${input.name}: ${top} and More`,
+          ]
+        : []),
+      `${input.name}: Studios, Games and Flop Risk`,
+      `${input.name}: Studios and Games`,
+      input.name,
+    ],
+    TITLE_MAX,
+  );
   const parts: string[] = [];
-  if (input.studios.length === 1) {
+  if (input.studios.length === 1)
     parts.push(`${input.name} owns ${input.studios[0].name}.`);
-  } else if (input.studios.length > 1) {
+  else if (input.studios.length > 1)
     parts.push(
-      `${input.name} owns ${input.studios.length} tracked studios, including ${studios}.`,
+      `${input.name} owns ${input.studios.length} tracked studios, including ${list(input.studios.map((s) => s.name))}.`,
     );
-  }
   if (input.games.length)
     parts.push(
-      `Flop Risk and grades for ${list(input.games.map((g) => g.title))} and more.`,
+      `GGMetric Flop Risk and grades for ${list(input.games.map((g) => g.title))} and more.`,
     );
   if (parts.length === 0)
     parts.push(
       `${input.name}'s studios and games, with Flop Risk and grades from GGMetric.`,
     );
-  return {
-    title: clip(`${input.name}: Studios, Games and Flop Risk`, TITLE_MAX),
-    description: clip(parts.join(" "), DESC_MAX),
-  };
+  return { title, description: sentences(parts, DESC_MAX) };
 }
 
 /**
  * Thin pages hurt the whole site: Google had 92 bare people pages as "crawled, not indexed." A person page is
  * indexed once it says something a search would want (a confirmed event, two roles, or a role tied to a game);
  * a publisher page once it owns a tracked studio. Pages flip back on by themselves as data arrives. The sitemap
- * query in lib/seo-queries.ts uses the same rules.
+ * query and page robots both go through lib/index-inputs.ts.
  */
 export function personIndexable(input: {
-  roles: { game_title: string | null }[];
-  events: unknown[];
+  roles: number;
+  roleGames: number;
+  events: number;
 }): boolean {
-  return (
-    input.events.length > 0 ||
-    input.roles.length >= 2 ||
-    input.roles.some((r) => r.game_title)
-  );
+  return input.events > 0 || input.roles >= 2 || input.roleGames > 0;
 }
 
-export function publisherIndexable(input: { studios: unknown[] }): boolean {
-  return input.studios.length > 0;
+export function publisherIndexable(input: { studios: number }): boolean {
+  return input.studios > 0;
 }

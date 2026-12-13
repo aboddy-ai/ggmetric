@@ -15,40 +15,92 @@ const ORIGIN = "http://127.0.0.1:47281";
 describe("search markup", () => {
   it("gives every Dataset a license (Google Search Console flags it otherwise)", () => {
     const graph = JSON.stringify(
-      datasetStructuredData({ origin: ORIGIN, name: "GGMetric rankings", description: "x", path: "/rankings", variables: ["Flop Risk"] }),
+      datasetStructuredData({
+        origin: ORIGIN,
+        name: "GGMetric rankings",
+        description: "x",
+        path: "/rankings",
+        variables: ["Flop Risk"],
+      }),
     );
-    assert.match(graph, /"license":"http:\/\/127\.0\.0\.1:47281\/terms#content"/);
+    assert.match(
+      graph,
+      /"license":"http:\/\/127\.0\.0\.1:47281\/terms#content"/,
+    );
   });
 
   it("uses the answer-first game and studio titles", () => {
     assert.equal(
       gameTitle({ title: "Fable", scored: true, closed: false, outcome: null }),
-      "Is Fable Going to Be Good? GGMetric Flop Risk and Prediction",
+      "Is Fable Going to Be Good? · GGMetric",
     );
     assert.equal(
-      gameTitle({ title: "Elden Ring", scored: true, closed: true, outcome: "Hit" }),
+      gameTitle({
+        title: "Elden Ring",
+        scored: true,
+        closed: true,
+        outcome: "Hit",
+      }),
       "Did Elden Ring Flop? Graded Hit · GGMetric",
     );
     assert.equal(
-      gameTitle({ title: "GTA VI", scored: true, closed: false, outcome: null, released: true }),
-      "Is GTA VI Good? Reviews So Far vs. Our Call · GGMetric",
+      gameTitle({
+        title: "GTA VI",
+        scored: true,
+        closed: false,
+        outcome: null,
+        released: true,
+      }),
+      "GTA VI: Reviews vs. Our Call · GGMetric",
     );
-    assert.equal(gameTitle({ title: "Gears of War", scored: false, closed: true, outcome: null }), "Gears of War · GGMetric");
-    assert.equal(studioTitle("Playground Games"), "Playground Games Track Record and Studio Health");
+    assert.equal(
+      gameTitle({
+        title: "Gears of War",
+        scored: false,
+        closed: true,
+        outcome: null,
+      }),
+      "Gears of War · GGMetric",
+    );
+    const long = gameTitle({
+      title: "Monster Energy Supercross 25 - The Official Video Game",
+      scored: true,
+      closed: false,
+      outcome: null,
+      released: true,
+    });
+    assert.ok(long.length <= 65, long);
+    assert.equal(
+      studioTitle("Playground Games"),
+      "Playground Games Track Record and Studio Health",
+    );
   });
 
   it("indexes a game only with three signals, three highlights, and five sources", () => {
-    assert.equal(gameIsIndexable({ signals: 8, highlights: 0, sources: 0 }), true);
-    assert.equal(gameIsIndexable({ signals: 0, highlights: 3, sources: 0 }), true);
-    assert.equal(gameIsIndexable({ signals: 0, highlights: 0, sources: 5 }), true);
-    assert.equal(gameIsIndexable({ signals: 2, highlights: 2, sources: 4 }), false);
+    assert.equal(
+      gameIsIndexable({ signals: 8, highlights: 0, sources: 0 }),
+      true,
+    );
+    assert.equal(
+      gameIsIndexable({ signals: 0, highlights: 3, sources: 0 }),
+      true,
+    );
+    assert.equal(
+      gameIsIndexable({ signals: 0, highlights: 0, sources: 5 }),
+      true,
+    );
+    assert.equal(
+      gameIsIndexable({ signals: 2, highlights: 2, sources: 4 }),
+      false,
+    );
   });
 
   it("keeps a pre-launch score off Review, Rating, and Offer markup", () => {
     const data = gameStructuredData({
       origin: ORIGIN,
       title: "Fable",
-      description: "As of October 25, 2026, GGMetric rates Fable a Mixed, with a Flop Risk of 45 out of 100, where lower is safer.",
+      description:
+        "As of October 25, 2026, GGMetric rates Fable a Mixed, with a Flop Risk of 45 out of 100, where lower is safer.",
       path: "/games/fable",
       platforms: ["Xbox Series X|S", "PC"],
       genre: "Action RPG",
@@ -62,9 +114,9 @@ describe("search markup", () => {
       successScore: 80,
     });
     const text = JSON.stringify(data);
-    assert.equal(text.includes("\"Review\""), false);
+    assert.equal(text.includes('"Review"'), false);
     assert.equal(text.includes("AggregateRating"), false);
-    assert.equal(text.includes("\"Offer\""), false);
+    assert.equal(text.includes('"Offer"'), false);
     assert.equal(text.includes("reviewRating"), false);
     assert.match(text, /GGMetric Flop Risk/);
     assert.match(text, /"value":45/);
@@ -88,7 +140,7 @@ describe("search markup", () => {
       flopRisk: 13,
       successScore: null,
     });
-    assert.equal(JSON.stringify(open).includes("\"Review\""), false);
+    assert.equal(JSON.stringify(open).includes('"Review"'), false);
     assert.match(JSON.stringify(open), /"datePublished":"2022-02-25"/);
 
     const graded = gameStructuredData({
@@ -113,7 +165,7 @@ describe("search markup", () => {
     assert.match(text, /"bestRating":100/);
     assert.match(text, /"worstRating":0/);
     assert.equal(text.includes("reviewBody"), false);
-    assert.equal(text.includes("\"Offer\""), false);
+    assert.equal(text.includes('"Offer"'), false);
   });
 
   it("omits a Studio Success Score that was not stored", () => {
@@ -157,13 +209,20 @@ describe("game questions", () => {
   it("answers the search questions in plain words", () => {
     const faq = gameFaq(base);
     assert.equal(faq.length, 5);
-    assert.match(faq[1].a, /Flop Risk of 55 out of 100, which points to a Mixed result/);
+    assert.match(
+      faq[1].a,
+      /Flop Risk of 55 out of 100, which points to a Mixed result/,
+    );
     assert.match(faq[1].a, /Dev Turmoil and Veteran Exodus/);
     assert.match(faq[2].a, /window for Fable is 2026/);
     assert.match(faq[3].a, /^No\. As of December 2, 2026/);
   });
   it("says cancelled plainly", () => {
-    const faq = gameFaq({ ...base, cancelled: true, cancelReason: "BioWare closed." });
+    const faq = gameFaq({
+      ...base,
+      cancelled: true,
+      cancelReason: "BioWare closed.",
+    });
     assert.equal(faq[2].a, "It won't. Fable was cancelled.");
     assert.match(faq[3].a, /^Yes\. BioWare closed\. /);
   });

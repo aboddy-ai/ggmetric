@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  clip,
   personIndexable,
   personSnippet,
   publisherIndexable,
@@ -9,13 +10,16 @@ import {
 } from "./snippets";
 
 describe("search snippets", () => {
-  it("leads a studio with its next game and our rating", () => {
+  it("leads a studio with who it is, then our call", () => {
     const s = studioSnippet({
       name: "Archetype Entertainment",
+      location: "Austin, Texas",
+      founded: "2018-06-01",
       games: [
         {
           title: "Exodus",
           release_date: "2027-01-01",
+          phase: "pre_launch",
           flop_risk: 33.4,
           predicted_band: "Solid",
           outcome_band: null,
@@ -23,11 +27,45 @@ describe("search snippets", () => {
       ],
       graded: 0,
       solidOrBetter: 0,
+      today: "2026-12-12",
     });
-    assert.equal(s.title, "Archetype Entertainment: Will Exodus Flop?");
-    assert.match(s.description, /rates it Solid with a Flop Risk of 33\/100/);
-    assert.ok(s.description.length <= 158);
-    assert.doesNotMatch(s.description, /case files|on file/);
+    assert.equal(
+      s.title,
+      "Archetype Entertainment: Exodus, Founders & Track Record",
+    );
+    assert.match(
+      s.description,
+      /^Archetype Entertainment is a game studio in Austin, Texas founded in 2018, known for Exodus\./,
+    );
+    assert.match(s.description, /rates Exodus Solid, Flop Risk 33\/100/);
+    assert.ok(s.title.length <= 60 && s.description.length <= 155);
+  });
+
+  it("never asks Will X Flop about a released game", () => {
+    const s = studioSnippet({
+      name: "Infinity Ward",
+      games: [
+        {
+          title: "Call of Duty: Modern Warfare 4",
+          release_date: "2026-10-23",
+          phase: "post_launch",
+          flop_risk: 26,
+          predicted_band: "Solid",
+          outcome_band: null,
+        },
+      ],
+      graded: 3,
+      solidOrBetter: 3,
+      today: "2026-12-12",
+    });
+    assert.doesNotMatch(s.title + s.description, /Will /);
+    assert.match(s.description, /Did Call of Duty: Modern Warfare 4 flop\?/);
+    assert.ok(s.title.length <= 60, s.title);
+  });
+
+  it("clips at a word boundary without an ellipsis", () => {
+    assert.equal(clip("one two three four", 9), "one two");
+    assert.doesNotMatch(clip("a ".repeat(100), 20), /…/);
   });
 
   it("names a person's latest role and games", () => {
@@ -74,20 +112,11 @@ describe("search snippets", () => {
   });
 
   it("keeps thin people and publisher pages out of the index", () => {
-    const bare = {
-      title: "Producer",
-      start_date: null,
-      end_date: null,
-      studio_name: "X",
-      game_title: null,
-    };
-    assert.equal(personIndexable({ roles: [bare], events: [] }), false);
-    assert.equal(personIndexable({ roles: [bare, bare], events: [] }), true);
-    assert.equal(
-      personIndexable({ roles: [{ ...bare, game_title: "Halo" }], events: [] }),
-      true,
-    );
-    assert.equal(personIndexable({ roles: [], events: [{}] }), true);
-    assert.equal(publisherIndexable({ studios: [] }), false);
+    assert.equal(personIndexable({ roles: 1, roleGames: 0, events: 0 }), false);
+    assert.equal(personIndexable({ roles: 2, roleGames: 0, events: 0 }), true);
+    assert.equal(personIndexable({ roles: 1, roleGames: 1, events: 0 }), true);
+    assert.equal(personIndexable({ roles: 0, roleGames: 0, events: 1 }), true);
+    assert.equal(publisherIndexable({ studios: 0 }), false);
+    assert.equal(publisherIndexable({ studios: 1 }), true);
   });
 });

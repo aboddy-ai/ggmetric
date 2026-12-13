@@ -1,52 +1,43 @@
 import { query } from "./db";
+import { indexableSlugs } from "./index-inputs";
 
 export type SitemapRow = { path: string; updated: string | null };
 
 /**
- * Every public page worth crawling. Game pages with no score, no news, and no sources are left out,
- * matching the noindex rule on the page itself (gameIsIndexable).
+ * Every public page worth crawling: exactly the pages whose robots tag says index (lib/index-inputs.ts).
  */
 export async function listSitemapRows(): Promise<SitemapRow[]> {
-  const [games, studios, publishers, people] = await Promise.all([
+  const [games, studios, people, publishers, indexable] = await Promise.all([
     query<{ slug: string; updated: string | null }>(
       `SELECT g.slug, GREATEST(MAX(s.created_at), MAX(e.date::timestamptz))::text AS updated
        FROM (SELECT * FROM games WHERE NOT is_dlc) g
        LEFT JOIN score_snapshots s ON s.game_id = g.id
        LEFT JOIN events e ON e.game_id = g.id AND e.status = 'confirmed'
-       GROUP BY g.id, g.slug
-       HAVING COUNT(DISTINCT s.id) > 0 OR COUNT(DISTINCT e.id) >= 3`,
+       GROUP BY g.id, g.slug`,
     ),
     query<{ slug: string; updated: string | null }>(
       `SELECT st.slug, MAX(e.date)::text AS updated FROM studios st
        LEFT JOIN events e ON e.studio_id = st.id GROUP BY st.id, st.slug`,
     ),
-    // Same rules as publisherIndexable / personIndexable in lib/snippets.ts: thin pages stay out.
-    query<{ slug: string }>(
-      `SELECT p.slug FROM publishers p
-       WHERE EXISTS (SELECT 1 FROM studios s WHERE s.current_owner_id = p.id)
-          OR EXISTS (SELECT 1 FROM studio_ownership o WHERE o.publisher_id = p.id)`,
-    ),
-    query<{ slug: string }>(
-      `SELECT pe.slug FROM people pe
-       WHERE EXISTS (SELECT 1 FROM events e WHERE pe.id = ANY (e.person_ids) AND e.status = 'confirmed')
-          OR (SELECT count(*) FROM roles r WHERE r.person_id = pe.id) >= 2
-          OR EXISTS (SELECT 1 FROM roles r WHERE r.person_id = pe.id AND r.game_id IS NOT NULL)`,
-    ),
+    query<{ slug: string }>(`SELECT slug FROM people`),
+    query<{ slug: string }>(`SELECT slug FROM publishers`),
+    indexableSlugs(),
   ]);
+  // Only pages whose own robots tag says index (same inputs and rules as the page metadata).
   return [
-    ...games.map((row) => ({
-      path: `/games/${row.slug}`,
-      updated: row.updated,
-    })),
+    ...games
+      .filter((row) => indexable.games.has(row.slug))
+      .map((row) => ({ path: `/games/${row.slug}`, updated: row.updated })),
     ...studios.map((row) => ({
       path: `/studios/${row.slug}`,
       updated: row.updated,
     })),
-    ...publishers.map((row) => ({
-      path: `/publishers/${row.slug}`,
-      updated: null,
-    })),
-    ...people.map((row) => ({ path: `/people/${row.slug}`, updated: null })),
+    ...publishers
+      .filter((row) => indexable.publishers.has(row.slug))
+      .map((row) => ({ path: `/publishers/${row.slug}`, updated: null })),
+    ...people
+      .filter((row) => indexable.people.has(row.slug))
+      .map((row) => ({ path: `/people/${row.slug}`, updated: null })),
   ];
 }
 

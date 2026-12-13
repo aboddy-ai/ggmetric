@@ -84,8 +84,12 @@ export type ArticleBlock =
 export type Article = {
   slug: string;
   title: string;
-  /** One or two sentences under the title, also the meta description. */
+  /** One or two sentences under the title. */
   dek: string;
+  /** Search title, 54 characters or fewer (" · GGMetric" is added). The on-page headline stays `title`. */
+  seoTitle?: string;
+  /** Meta description, 155 characters or fewer. Falls back to the dek, trimmed. */
+  seoDescription?: string;
   published: string;
   updated?: string;
   author: string;
