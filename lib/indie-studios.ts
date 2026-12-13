@@ -16,15 +16,18 @@ export const INDIE_STUDIOS: ReadonlySet<string> = new Set([
   "matthias-linda", "microbird", "mipumi-games", "mogdogblog-productions", "moi-rai-games", "moonhood",
   "moonlight-kids", "mythwright", "octopus-panic-inc", "one-more-level", "pigeons-at-play", "poncle", "red-barrels",
   "rogue-factor", "rose-engine", "rubberbandgames", "sassy-chap-games", "shiny-shoe", "smg-studio", "spooky-doorway",
-  "stubby-games", "sunny-peak", "team-salvato", "the-game-kitchen", "trepang-studios", "tribute-games", "tvgs",
-  "veewo-games", "wolf-haus-games", "woore", "wrong-organ",
+  "stubby-games", "sunny-peak", "tatsujin-co-ltd", "team-salvato", "the-game-kitchen", "third-shift",
+  "trepang-studios", "tribute-games", "tvgs", "veewo-games", "wdr-studios", "windup", "wolf-haus-games", "woore",
+  "wrong-organ", "wyld-games",
 ]);
 
 /** Reviewed and not indie: publisher-owned, or big independents (CD Projekt RED, Remedy, Valve). */
 export const NOT_INDIE_STUDIOS: ReadonlySet<string> = new Set([
   "eclipse-glow-games", "playerunknown-productions", "blind-squirrel-games", "11-bit-studios", "arrowhead-game-studios",
   "clout-games",
-  "inxile-entertainment", "ghost-story-games", "grinding-gear-games", "archetype-entertainment", "kefir", "s-game-studio",
+  "inxile-entertainment", "ghost-story-games", "grinding-gear-games", "archetype-entertainment", "kefir", "s-game",
+  "s-game-studio",
+  "2k-boston-2k-australia-blind-squirrel", "3dclouds", "activision-publishing-inc",
   "4a-games", "arc-system-works", "atlus", "auroch-digital", "battlefield-studios", "bethesda", "bioware", "bungie",
   "capcom", "capcom-production-studio-2", "capcom-production-studio-3", "capcom-production-studio-4",
   "cd-projekt-red", "ci-games", "codemasters", "crystal-dynamics", "crytek-frankfurt", "dambuster-studios",
