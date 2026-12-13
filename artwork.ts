@@ -8,6 +8,15 @@ export type GameArtSet = {
 
 /** Official box art and key art from Steam, Microsoft, PlayStation, Nintendo, and publisher sites. */
 export const GAME_ART: Record<string, GameArtSet> = {
+  "path-of-exile-2": {
+    cover: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2694490/c7c5fdc822e3dcb4cc39faf79d90d2d7d9a8834e/library_capsule_2x.jpg",
+    hero: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2694490/38d0e2e13e32f2f140fdda780b66fd02c850db76/library_hero.jpg",
+    shots: [
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2694490/e91a68cabd08ce676bb1a554a0205ac8b0ca6221/ss_e91a68cabd08ce676bb1a554a0205ac8b0ca6221.1920x1080.jpg",
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2694490/cfee74ea0e4abcd5617b65b789b53541df3b5a31/ss_cfee74ea0e4abcd5617b65b789b53541df3b5a31.1920x1080.jpg",
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2694490/69140f666c152c1af0cefb077fbc0b770f87e569/ss_69140f666c152c1af0cefb077fbc0b770f87e569.1920x1080.jpg",
+    ],
+  },
   "exodus": {
     cover: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3230960/91ea83ac9ff24751c63aec52ed109543bfea4d7e/library_capsule_2x.jpg",
     hero: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3230960/e66520f618fb33399b1e6a0641f24c5c935f85f3/library_hero.jpg",
