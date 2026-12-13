@@ -4,6 +4,8 @@ const article: Article = {
   slug: "ea-closes-bioware-track-record",
   title: "EA Closes BioWare: The Track Record Called This One",
   dek: "After more than 30 years, EA has shut down BioWare and cancelled the next Mass Effect. It's a gut punch, but three straight Flops on our board said the studio was on borrowed time.",
+  seoTitle: "EA Closes BioWare: The Track Record Called It",
+  seoDescription: "EA shut down BioWare after 30+ years and cancelled the next Mass Effect. Three straight Flops on our board said the studio was on borrowed time.",
   published: "2026-12-05",
   author: "xebosley",
   purpose: "studio-call",

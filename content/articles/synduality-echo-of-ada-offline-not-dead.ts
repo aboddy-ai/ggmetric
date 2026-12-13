@@ -4,6 +4,8 @@ const article: Article = {
   slug: "synduality-echo-of-ada-offline-not-dead",
   title: "Synduality Isn't Dying, It's Losing the PvP. That Might Save It.",
   dek: "Headlines say Bandai Namco's mecha extraction shooter shuts down December 18. It doesn't. The store closes, the PvP goes away, and what's left is the single-player game it probably should have been from day one.",
+  seoTitle: "Synduality Isn't Shutting Down, It's Losing PvP",
+  seoDescription: "Bandai Namco's Synduality: Echo of Ada isn't dying on December 18. The store closes and PvP ends, leaving the single-player game it should have been.",
   published: "2026-12-05",
   author: "xebosley",
   purpose: "reaction",

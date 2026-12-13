@@ -16,6 +16,8 @@ const article: Article = {
   slug: "gta-6-for-the-girls-stat-check",
   title: "Kotaku Says GTA 6 Is for the Girls Now. We Ran the Stats.",
   dek: "Kotaku argues Rockstar finally let women into Grand Theft Auto with chores, dates and dress-up. The polls say players love those features. They also say men love them just as much, and that none of it is new to GTA.",
+  seoTitle: "Is GTA 6 for the Girls? We Ran the Stats",
+  seoDescription: "Kotaku says GTA 6 finally lets women into Grand Theft Auto. Polls say players love the dates and dress-up, men just as much, and none of it is new to GTA.",
   published: "2026-12-10",
   author: "xebosley",
   purpose: "drama",

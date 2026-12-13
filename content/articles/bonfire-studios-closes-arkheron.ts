@@ -13,6 +13,8 @@ const article: Article = {
   slug: "bonfire-studios-closes-arkheron",
   title: "Bonfire Studios Shut Down 10 Days After Arkheron Launched. Ten Years, One Shot.",
   dek: "Rob Pardo's studio spent a decade building one PvP game, launched it into Early Access on November 27, and announced it was closing on December 7. The game was good. Almost nobody knew it existed.",
+  seoTitle: "Bonfire Studios Shuts Down 10 Days After Arkheron",
+  seoDescription: "Rob Pardo's Bonfire spent a decade on one PvP game, Arkheron, then announced its closure 10 days after launch. What went wrong, and what the record said.",
   published: "2026-12-08",
   author: "xebosley",
   purpose: "studio-call",

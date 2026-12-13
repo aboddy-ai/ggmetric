@@ -4,6 +4,8 @@ const article: Article = {
   slug: "twitch-new-ceo-stephen-gillett",
   title: "Twitch's New CEO Hasn't Started Yet, and Everyone Already Has a Take",
   dek: "Twitch named Stephen Gillett its next CEO, and within hours half the platform was panicking and the other half was celebrating. Here's what's true, what isn't, and what actually matters for games.",
+  seoTitle: "Twitch's New CEO Stephen Gillett: What to Know",
+  seoDescription: "Twitch named Stephen Gillett its next CEO and the platform split between panic and celebration. What's true, what isn't, and what it means for games.",
   published: "2026-12-05",
   author: "xebosley",
   purpose: "drama",

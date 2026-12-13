@@ -4,6 +4,8 @@ const article: Article = {
   slug: "drunken-goddess-reflux-breakout",
   title: "A $5 Drinking Game Just Out-Drew Half of Steam. Nobody Should Be Surprised",
   dek: "Drunken Goddess Reflux is Russian roulette with shot glasses against a demon bartender. It hit 128,000 players and, per its publisher, 500,000 sales on day one. The hype was visible for months.",
+  seoTitle: "Drunken Goddess Reflux: The $5 Breakout Hit Explained",
+  seoDescription: "A $5 shot-glass Russian roulette game hit 128,000 players and a reported 500,000 sales on day one. Why Drunken Goddess Reflux blew up, and who made it.",
   published: "2026-12-10",
   author: "xebosley",
   purpose: "reaction",

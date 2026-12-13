@@ -14,6 +14,8 @@ const article: Article = {
   slug: "destiny-preservation-projects-bungie-drama-check",
   title: "Bungie Flew in the Destiny Preservationists. Then They Quit.",
   dek: "Three fan projects keeping old Destiny alive stopped work the day after a meeting at Bungie's Seattle HQ. Everyone involved says nobody was forced. Here's what's actually on the record.",
+  seoTitle: "Destiny Fan Projects Quit After Bungie Meeting",
+  seoDescription: "Three fan projects keeping old Destiny playable stopped the day after meeting Bungie. Nobody says they were forced. Here's what's actually on the record.",
   published: "2026-12-12",
   author: "xebosley",
   purpose: "drama",

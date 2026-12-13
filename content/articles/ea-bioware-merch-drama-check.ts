@@ -16,6 +16,8 @@ const article: Article = {
   slug: "ea-bioware-merch-drama-check",
   title: "Is EA Really Looting BioWare? A Solas Plush Isn't the Crime Kotaku Says It Is",
   dek: "Kotaku says EA is shamelessly cashing in on BioWare's corpse with new Dragon Age merch. We checked what's actually happening. The anger is real, but the case is thin.",
+  seoTitle: "Is EA Looting BioWare? The Dragon Age Merch Drama",
+  seoDescription: "Kotaku says EA is cashing in on BioWare with new Dragon Age merch. We checked what's actually happening: the anger is real, the case is thin.",
   published: "2026-12-10",
   author: "xebosley",
   purpose: "drama",

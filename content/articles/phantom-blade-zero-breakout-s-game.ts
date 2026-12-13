@@ -4,6 +4,8 @@ const article: Article = {
   slug: "phantom-blade-zero-breakout-s-game",
   title: "Phantom Blade Zero Sold 4 Million in 3 Days, and S-GAME Earned Every One",
   dek: "A Chinese studio's first big console and PC release hit 833,921 players on Steam and 4 million sales in 72 hours. Here's who S-GAME is, why it landed, and how it stacks up against the soulslikes we've sunk hundreds of hours into.",
+  seoTitle: "Phantom Blade Zero Sold 4 Million in 3 Days",
+  seoDescription: "S-GAME's first big console and PC release hit 833,921 Steam players and 4 million sales in 72 hours. Who the studio is, why it landed, how it stacks up.",
   published: "2026-12-08",
   author: "xebosley",
   purpose: "studio-call",

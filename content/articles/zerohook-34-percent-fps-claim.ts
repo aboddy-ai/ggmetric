@@ -4,6 +4,8 @@ const article: Article = {
   slug: "zerohook-34-percent-fps-claim",
   title: "ZeroHook Promised 34% More FPS. The Dev Already Took It Back.",
   dek: "A free tool that blocks overlays and background bloat went viral for a 34% FPS boost in Red Dead Redemption 2. That number came from one unverified run, and the developer pulled it a day later. The real gains are smaller, and there's a fake download to dodge.",
+  seoTitle: "ZeroHook's 34% FPS Boost Claim, Checked",
+  seoDescription: "ZeroHook went viral for a 34% FPS boost in Red Dead Redemption 2. The number came from one unverified run and was pulled. Real gains and a fake download.",
   published: "2026-12-06",
   author: "xebosley",
   purpose: "drama",

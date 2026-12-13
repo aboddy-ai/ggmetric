@@ -4,6 +4,8 @@ const article: Article = {
   slug: "faa-gamers-air-traffic-controllers",
   title: "The FAA Went Looking for Gamers to Run the Tower. Good Call.",
   dek: "A Fortnite-and-Madden recruiting ad drew 12,000 applicants in a day and helped the FAA hire a record 2,235 controller trainees. The headlines oversell the 'hired 2,000 gamers' part, but the idea is sound, and the flight sim crowd has been proving it for 25 years.",
+  seoTitle: "The FAA Recruited Gamers for Air Traffic Control",
+  seoDescription: "A Fortnite and Madden ad drew 12,000 applicants in a day and helped the FAA hire a record 2,235 controller trainees. What the headlines get wrong.",
   published: "2026-12-06",
   author: "xebosley",
   purpose: "reaction",

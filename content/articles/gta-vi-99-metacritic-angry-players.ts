@@ -4,6 +4,8 @@ const article: Article = {
   slug: "gta-vi-99-metacritic-angry-players",
   title: "GTA VI Got a 99 and Record Sales, so Why Are Players Mad?",
   dek: "Critics handed Grand Theft Auto VI a record-tying 99 and Rockstar says it's the biggest entertainment launch ever. Metacritic users gave it a 5. Both things are true, and neither one should surprise you.",
+  seoTitle: "GTA VI Got a 99, so Why Are Players Mad?",
+  seoDescription: "Critics gave Grand Theft Auto VI a record-tying 99 and it's the biggest launch ever, yet Metacritic users gave it a 5. Why both are true, with the numbers.",
   published: "2026-12-05",
   author: "xebosley",
   purpose: "reaction",

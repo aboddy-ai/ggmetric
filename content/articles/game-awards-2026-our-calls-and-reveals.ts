@@ -9,6 +9,8 @@ const article: Article = {
   slug: "game-awards-2026-our-calls-and-reveals",
   title: "The Game Awards 2026: GTA 6 Swept, Our Calls Held, and Every Trailer Worth Your Time",
   dek: "GTA 6 took Game of the Year and seven awards total, which surprised nobody. Here's how the winners line up against the Flop Risk calls we made before launch, and the trailers and release dates that matter for 2027.",
+  seoTitle: "The Game Awards 2026: Winners, Our Calls, Trailers",
+  seoDescription: "GTA 6 won Game of the Year and seven awards. How every winner stacked up against our pre-launch Flop Risk calls, plus the 2027 trailers that matter.",
   published: "2026-12-10",
   updated: "2026-12-12",
   author: "xebosley",

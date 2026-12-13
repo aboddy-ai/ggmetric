@@ -4,6 +4,8 @@ const article: Article = {
   slug: "game-i-want-hometown-zombie-war",
   title: "The Zombie Game I Want: Your Hometown, Real Players, and a Headcount That Decides Who Wins",
   dek: "An open world zombie survival game built on real maps, where you drop in near where you live, and every player who dies switches sides. When one side hits zero, the city resets.",
+  seoTitle: "The Zombie Game I Want: Your Hometown, Real Players",
+  seoDescription: "An open world zombie survival game on real maps of where you live, where every player who dies switches sides and the city resets when one side hits zero.",
   published: "2026-12-05",
   author: "xebosley",
   purpose: "concept",

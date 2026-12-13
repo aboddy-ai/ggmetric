@@ -18,6 +18,8 @@ const article: Article = {
   slug: "house-house-xbox-boycott-drama-check",
   title: "House House Told You to Boycott Xbox. Their Games Still Sell on Windows",
   dek: "Big Walk's developer used its Game Awards win to tell viewers to cancel Game Pass. We checked what the boycott actually cost them, where their games are still sold, and what their own tools are used for.",
+  seoTitle: "House House's Xbox Boycott: What It Really Cost",
+  seoDescription: "Big Walk's developer used its Game Awards win to call for an Xbox boycott. Where their games are still sold, and what the boycott really cost them.",
   published: "2026-12-10",
   author: "xebosley",
   purpose: "drama",

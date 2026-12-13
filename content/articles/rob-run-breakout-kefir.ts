@@ -4,6 +4,8 @@ const article: Article = {
   slug: "rob-run-breakout-kefir",
   title: "Rob Run Hit 549,000 Players While PC Waits for GTA 6. Can Kefir Keep Them?",
   dek: "A free-to-play cops-and-robbers sandbox from the Last Day on Earth studio went from 23,000 players to more than half a million in under two weeks. The numbers are real. So are the cheaters.",
+  seoTitle: "Rob Run Hit 549,000 Players. Can Kefir Keep Them?",
+  seoDescription: "A free cops-and-robbers sandbox from the Last Day on Earth studio went from 23,000 to over half a million players in two weeks. The numbers, the cheaters.",
   published: "2026-12-08",
   author: "xebosley",
   purpose: "studio-call",

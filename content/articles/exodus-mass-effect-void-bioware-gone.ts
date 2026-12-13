@@ -22,6 +22,8 @@ const article: Article = {
   slug: "exodus-mass-effect-void-bioware-gone",
   title: "With BioWare Gone, Can Exodus Fill the Mass Effect Void?",
   dek: "EA closed BioWare and cancelled the next Mass Effect in October. Now the ex-BioWare team making Exodus says out loud what everyone was thinking: there's a hole in the market, and their game is shaped exactly like it.",
+  seoTitle: "Can Exodus Fill the Mass Effect Void After BioWare?",
+  seoDescription: "With BioWare closed and Mass Effect cancelled, ex-BioWare devs say Exodus is built for the hole left behind. Our Flop Risk call and the record.",
   published: "2026-12-12",
   author: "xebosley",
   purpose: "reaction",

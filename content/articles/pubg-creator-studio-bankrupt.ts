@@ -4,6 +4,8 @@ const article: Article = {
   slug: "pubg-creator-studio-bankrupt",
   title: "PUBG's Creator Went Broke Chasing a Planet-Sized Dream. We're Not Surprised.",
   dek: "PlayerUnknown Productions is bankrupt. The guy who turned battle royale into a genre ran into the oldest problem in game development: a giant vision with no game paying the bills.",
+  seoTitle: "PUBG Creator's Studio Goes Bankrupt",
+  seoDescription: "PlayerUnknown Productions is bankrupt. Brendan Greene chased a planet-sized game with nothing paying the bills, and the track record saw it coming.",
   published: "2026-12-05",
   author: "xebosley",
   purpose: "studio-call",
