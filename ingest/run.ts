@@ -7,7 +7,12 @@ import { runOpenCriticPass, type OpenCriticSummary } from "./opencritic";
 import { keepHeadlines, loadRelay } from "./relay";
 import { ensureCurrentWeightVersion } from "./versions";
 import { runBaselinePass, runBaselineRecheck, type BaselineSummary } from "./baseline";
-import { cancelGamesOfClosedStudios, ENSURE_CANCEL_REASON, reviveGamesOfReopenedStudios } from "./cancellations";
+import {
+  cancelGamesOfClosedStudios,
+  cancelGamesWithCancellationEvents,
+  ENSURE_CANCEL_REASON,
+  reviveGamesOfReopenedStudios,
+} from "./cancellations";
 import { pingIndexNow } from "./indexnow";
 import { ENSURE_DOSSIER, runDossierPass, type DossierSummary } from "./dossier";
 import { refreshStudioScores } from "./studio-scores";
@@ -355,7 +360,10 @@ export async function runIngest(options: IngestOptions = {}): Promise<IngestResu
       }
       // A closed studio's unreleased games are cancelled before anything scores them.
       try {
-        result.cancelled = await cancelGamesOfClosedStudios(client);
+        result.cancelled = [
+          ...(await cancelGamesOfClosedStudios(client)),
+          ...(await cancelGamesWithCancellationEvents(client)),
+        ];
       } catch {
         result.cancelled = [];
       }
