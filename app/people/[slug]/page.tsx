@@ -37,6 +37,16 @@ export default async function PersonPage({
   const { slug } = await params;
   const person = await getPersonNote(slug);
   if (!person) return <MissingSlug kind="person" slug={slug} />;
+  // Likely current: a dated role with no end, at a studio or company (not a single game credit).
+  const current =
+    person.roles.find((r) => !r.end_date && r.start_date && !r.game_slug && employerOf(r)) ?? null;
+  const facts = [
+    current
+      ? `${current.title}${employerOf(current) ? ` at ${employerOf(current)}` : ""}${current.start_date ? ` since ${current.start_date.slice(0, 4)}` : ""}`
+      : null,
+    person.nationality,
+    person.born_year ? `Born ${person.born_year}` : null,
+  ].filter(Boolean);
 
   return (
     <article className="mx-auto flex max-w-3xl flex-col gap-8">
@@ -51,6 +61,25 @@ export default async function PersonPage({
             "@type": "Person",
             name: person.name,
             url: `${siteOrigin()}/people/${person.slug}`,
+            ...(person.bio ? { description: person.bio } : {}),
+            ...(person.nationality ? { nationality: person.nationality } : {}),
+            ...(current
+              ? {
+                  jobTitle: current.title,
+                  ...(employerOf(current)
+                    ? {
+                        worksFor: {
+                          "@type": "Organization",
+                          name: employerOf(current),
+                          ...(current.studio_slug
+                            ? { url: `${siteOrigin()}/studios/${current.studio_slug}` }
+                            : {}),
+                        },
+                      }
+                    : {}),
+                }
+              : {}),
+            ...(person.bio_url ? { sameAs: [person.bio_url] } : {}),
           },
         )}
       />
@@ -58,10 +87,35 @@ export default async function PersonPage({
         <h1 className="text-4xl font-extrabold tracking-tight">
           {person.name}
         </h1>
-        <p className="mt-3 text-base leading-7 text-white/85">
-          Roles and confirmed events stored for {person.name}. No biography is
-          on file.
-        </p>
+        {facts.length ? (
+          <p className="mt-2 text-sm font-semibold text-[#5ee08a]">
+            {facts.join(" · ")}
+          </p>
+        ) : null}
+        {person.bio ? (
+          <p className="mt-3 text-base leading-7 text-white/85">
+            {person.bio}
+            {person.bio_url ? (
+              <>
+                {" "}
+                <a
+                  href={person.bio_url}
+                  className="text-sm text-white/50 underline hover:text-[#5ee08a]"
+                  rel="nofollow noopener"
+                  target="_blank"
+                >
+                  Source{person.bio_outlet ? `: ${person.bio_outlet}` : ""}
+                </a>
+              </>
+            ) : null}
+          </p>
+        ) : (
+          <p className="mt-3 text-base leading-7 text-white/85">
+            {person.name}&apos;s roles and the events that name them, from
+            cited sources. GGMetric researches people with a thin record and
+            adds their career as it finds sources.
+          </p>
+        )}
       </header>
       <section>
         <h2 className="text-2xl font-extrabold tracking-tight">Roles</h2>
@@ -85,6 +139,8 @@ export default async function PersonPage({
                     >
                       {role.studio_name}
                     </Link>
+                  ) : role.company ? (
+                    role.company
                   ) : (
                     "Studio not stored"
                   )}
@@ -153,6 +209,13 @@ export default async function PersonPage({
       </section>
     </article>
   );
+}
+
+function employerOf(role: {
+  studio_name: string | null;
+  company: string | null;
+}): string | null {
+  return role.studio_name ?? role.company ?? null;
 }
 
 function spanLabel(start: string | null, end: string | null) {
