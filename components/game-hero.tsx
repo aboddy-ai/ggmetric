@@ -93,6 +93,7 @@ export async function GameHero({
             alt={`${title} cover`}
             className="w-40 sm:w-56"
             cancelled={cancelled}
+            fitStamp
           />
           <div className="min-w-0 pb-1">
             <p className="flex max-w-full flex-wrap items-center gap-2 text-sm text-white/80">
@@ -132,7 +133,7 @@ export async function GameHero({
             {cancelled ? (
               <div className="mt-6 flex flex-wrap items-center gap-6">
                 <div
-                  className="-rotate-3 rounded-sm border-[6px] border-[#ff2d2d] bg-black/70 px-5 py-2 text-5xl font-black tracking-[0.12em] text-[#ff2d2d] uppercase shadow-[0_0_30px_rgba(255,45,45,0.35)] sm:text-7xl"
+                  className="-rotate-3 rounded-sm border-[6px] border-[#ff2d2d] bg-black/70 max-w-full px-4 py-2 text-[clamp(1.75rem,9vw,3rem)] font-black tracking-[0.08em] sm:px-5 sm:tracking-[0.12em] text-[#ff2d2d] uppercase shadow-[0_0_30px_rgba(255,45,45,0.35)] sm:text-7xl"
                   style={{ fontFamily: "Arial Black, Impact, sans-serif" }}
                 >
                   Cancelled

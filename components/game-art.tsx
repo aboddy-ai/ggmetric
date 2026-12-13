@@ -16,6 +16,7 @@ export function GameArt({
   sizes,
   priority = false,
   cancelled = false,
+  fitStamp = false,
 }: {
   slug: string;
   title: string;
@@ -30,6 +31,8 @@ export function GameArt({
   priority?: boolean;
   /** True only when games.phase is stored as cancelled. */
   cancelled?: boolean;
+  /** Shrink the stamp's box to the cover's width (for a cover narrower than its column). */
+  fitStamp?: boolean;
 }) {
   const label = alt?.trim() ? alt : title;
   const art = gameArt(slug);
@@ -51,7 +54,7 @@ export function GameArt({
     );
   if (!cancelled) return cover;
   return (
-    <div className="relative">
+    <div className={fitStamp ? "relative w-fit max-w-full [&>img]:block" : "relative"}>
       {cover}
       <CancelledStamp />
       <span className="sr-only">Cancelled</span>
