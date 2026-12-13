@@ -280,7 +280,7 @@ export function normUrl(raw: string): string {
 
 const isDate = (value: unknown): value is string => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
 
-async function askClaude(prompt: string, maxSearches: number): Promise<{ found: Found; urls: Set<string> }> {
+export async function askClaude<T = Found>(prompt: string, maxSearches: number): Promise<{ found: T; urls: Set<string> }> {
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) throw new Error("ANTHROPIC_API_KEY unset");
   const response = await fetch("https://api.anthropic.com/v1/messages", {
@@ -314,10 +314,10 @@ async function askClaude(prompt: string, maxSearches: number): Promise<{ found: 
   if (start < 0 || end < start) throw new Error("research returned no JSON");
   const raw = text.slice(start, end + 1);
   try {
-    return { found: JSON.parse(raw) as Found, urls };
+    return { found: JSON.parse(raw) as T, urls };
   } catch {
     // A stray quote or comma in a long answer: have Claude return the same content as valid JSON (no new facts).
-    return { found: await repairJson(key, raw), urls };
+    return { found: (await repairJson(key, raw)) as unknown as T, urls };
   }
 }
 
@@ -345,7 +345,7 @@ async function repairJson(key: string, raw: string): Promise<Found> {
   return JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)) as Found;
 }
 
-async function sourceId(db: Db, url: string, outlet: string, title: string): Promise<string> {
+export async function sourceId(db: Db, url: string, outlet: string, title: string): Promise<string> {
   const found = await db.query<{ id: string }>("SELECT id FROM sources WHERE url = $1 LIMIT 1", [url]);
   if (found.rows[0]) return found.rows[0].id;
   const made = await db.query<{ id: string }>(
