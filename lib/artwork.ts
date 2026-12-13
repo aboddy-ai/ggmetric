@@ -1059,7 +1059,7 @@ export const GAME_ART: Record<string, GameArtSet> = {
     fit: "contain",
   },
   "grand-theft-auto-vi": {
-    cover: "https://www.rockstargames.com/VI/_next/static/media/meta.0t8ty~nlmxq2s.jpg?qXOoWo7_YJjVLK9jY_b4F",
+    cover: "https://images.igdb.com/igdb/image/upload/t_cover_big_2x/cocv1v.jpg",
     hero: "https://www.rockstargames.com/VI/_next/static/media/meta.0t8ty~nlmxq2s.jpg?qXOoWo7_YJjVLK9jY_b4F",
     shots: [],
     fit: "contain",

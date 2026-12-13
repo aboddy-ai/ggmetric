@@ -1,3 +1,4 @@
+import { BRAND_LOGO_PNG } from "./brand-logo";
 import { BAND_HEX } from "@/lib/share-score";
 
 type CardFont = { name: string; data: ArrayBuffer; weight: 400 | 700 | 800; style: "normal" };
@@ -52,21 +53,7 @@ export function homeShareCard(picks: HomePick[]) {
     >
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <div style={{ display: "flex", alignItems: "center" }}>
-          <div
-            style={{
-              display: "flex",
-              width: 40,
-              height: 40,
-              borderRadius: 20,
-              background: "#107c10",
-              alignItems: "center",
-              justifyContent: "center",
-              fontSize: 24,
-              fontWeight: 800,
-            }}
-          >
-            G
-          </div>
+          <img src={BRAND_LOGO_PNG} width={44} height={44} style={{ borderRadius: 22 }} alt="" />
           <div style={{ display: "flex", marginLeft: 14, fontSize: 28, fontWeight: 800, letterSpacing: 4 }}>GGMETRIC</div>
         </div>
         <div style={{ display: "flex", fontSize: 22, color: "rgba(255,255,255,0.55)" }}>ggmetric.com</div>

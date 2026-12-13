@@ -18,13 +18,22 @@ export default function cloudflareLoader({
     const options = `width=${width},quality=${quality ?? 80},format=auto,fit=scale-down`;
     return `/cdn-cgi/image/${options}/${src.startsWith("/") ? src.slice(1) : src}`;
   }
+  // Steam's hashed asset folders hold a 300x450 capsule beside the 600x900 one: use it for small slots.
+  if (
+    width <= 384 &&
+    /steamstatic\.com\/.*\/library_capsule_2x\.jpg(\?.*)?$/.test(src)
+  ) {
+    return src.replace(/library_capsule_2x\.jpg/, "library_capsule.jpg");
+  }
   if (
     /^https:\/\/(store-images\.s-microsoft\.com|image\.api\.playstation\.com)\//.test(
       src,
-    ) &&
-    !/[?&]w=/.test(src)
+    )
   ) {
-    return `${src}${src.includes("?") ? "&" : "?"}w=${width}`;
+    // Covers are often stored with a fixed ?w=600; swap it for the width this slot needs (an 80px row cover was
+    // downloading the 600px image).
+    const bare = src.replace(/([?&])w=\d+&?/, "$1").replace(/[?&]$/, "");
+    return `${bare}${bare.includes("?") ? "&" : "?"}w=${width}`;
   }
   return src;
 }

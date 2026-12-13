@@ -7,6 +7,9 @@ export function tinyArt(url: string): string {
   // Steam keeps a pre-blurred 192px copy next to each library hero.
   if (/steamstatic\.com\/.*\/library_hero\.jpg$/.test(url))
     return url.replace(/library_hero\.jpg$/, "library_hero_blur.jpg");
+  // Newer Steam apps keep a 300x450 capsule next to the 600x900 _2x one, in the same hashed folder.
+  if (/steamstatic\.com\/.*\/library_capsule_2x\.jpg(\?.*)?$/.test(url))
+    return url.replace(/library_capsule_2x\.jpg/, "library_capsule.jpg");
   // IGDB sizes are part of the path.
   if (/images\.igdb\.com\/igdb\/image\/upload\/t_[a-z0-9_]+\//.test(url))
     return url.replace(/\/t_[a-z0-9_]+\//, "/t_cover_small/");
@@ -15,7 +18,9 @@ export function tinyArt(url: string): string {
     /^https:\/\/(store-images\.s-microsoft\.com|image\.api\.playstation\.com)\//.test(
       url,
     )
-  )
-    return `${url}${url.includes("?") ? "&" : "?"}w=200`;
+  ) {
+    const bare = url.replace(/([?&])w=\d+&?/, "$1").replace(/[?&]$/, "");
+    return `${bare}${bare.includes("?") ? "&" : "?"}w=200`;
+  }
   return url;
 }

@@ -17,6 +17,16 @@ test("blurred backdrops use each host's small image", () => {
     tinyArt("https://store-images.s-microsoft.com/image/apps.1.2"),
     "https://store-images.s-microsoft.com/image/apps.1.2?w=200",
   );
+  assert.equal(
+    tinyArt("https://store-images.s-microsoft.com/image/apps.1.2?w=600"),
+    "https://store-images.s-microsoft.com/image/apps.1.2?w=200",
+  );
+  assert.equal(
+    tinyArt(
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1/abc/library_capsule_2x.jpg?t=9",
+    ),
+    "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1/abc/library_capsule.jpg?t=9",
+  );
   assert.equal(tinyArt("/covers/x.png"), "/covers/x.png");
 });
 

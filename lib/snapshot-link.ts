@@ -26,4 +26,6 @@ export const LEGACY_GAME_SLUGS: Record<string, string> = {
   "gravhounds-game-preview": "gravhounds",
   "scramble-knights-online-game-preview": "scramble-knights-online",
   "football-manager-27-console": "football-manager-27",
+  // Duplicate row merged Dec 13, 2026.
+  "freestyle-football-2-standard-edition": "freestyle-football-2",
 };
