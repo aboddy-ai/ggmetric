@@ -211,17 +211,18 @@ export function unscoredGameAnswer(
   },
 ): string {
   const c = context;
-  const what = [c?.year, c?.genre ? c.genre.toLowerCase() : null].filter(Boolean).join(" ");
-  const on = c?.platforms.length ? ` on ${c.platforms.slice(0, 3).join(", ")}` : "";
+  const genre = c?.genre ? c.genre.replace(/\s*\([^)]*\)/g, "").trim().toLowerCase() : null;
+  const what = [c?.year, genre].filter(Boolean).join(" ");
+  const on = c?.platforms.length ? ` on ${c.platforms.slice(0, 2).join(" and ")}` : "";
   const intro = c?.studio
     ? `${title} is ${what ? `a ${what} game` : "a game"} from ${c.studio}${on}.`
     : `${title} is ${what ? `a ${what} game` : "a game"}${on}.`;
   const landed: string[] = [];
-  if (c?.criticAvg != null) landed.push(`critics averaged ${Math.round(c.criticAvg)}`);
-  if (c?.steamPositive != null) landed.push(`${Math.round(c.steamPositive)}% of Steam reviews were positive`);
-  const how = landed.length ? ` It shipped before GGMetric tracked it: ${landed.join(" and ")}.` : "";
+  if (c?.criticAvg != null) landed.push(`critics gave it ${Math.round(c.criticAvg)}`);
+  if (c?.steamPositive != null) landed.push(`Steam players ${Math.round(c.steamPositive)}% positive`);
+  const how = landed.length ? ` ${landed.join(", ").replace(/^c/, "C")}.` : "";
   const why = c?.studio
-    ? ` It counts toward ${c.studio}'s track record, which GGMetric uses to predict the studio's next games.`
+    ? ` It counts toward ${c.studio}${c.studio.endsWith("s") ? "'" : "'s"} track record, which GGMetric uses to predict the studio's next games.`
     : " GGMetric keeps it as part of the studio's track record.";
   return `${intro}${how}${why}`;
 }
