@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { BRAND_LOGO_PNG } from "@/lib/brand-logo";
 import { getArticle } from "@/content/articles";
 import { type Article, PURPOSE_LABEL } from "@/lib/articles";
 import { loadCardFonts } from "@/lib/home-share-card";
@@ -91,9 +92,7 @@ function artCard(article: Article, art: HeadlineArt, fonts: CardFonts) {
           ) : null}
           <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", flex: 1 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-              <div style={{ display: "flex", width: 52, height: 52, borderRadius: 26, background: "#107c10", alignItems: "center", justifyContent: "center", fontSize: 30, fontWeight: 800 }}>
-                G
-              </div>
+              <img src={BRAND_LOGO_PNG} width={56} height={56} style={{ borderRadius: 28 }} alt="" />
               <div style={{ display: "flex", fontSize: 30, fontWeight: 800, letterSpacing: 1 }}>GGMETRIC</div>
               <div style={{ display: "flex", marginLeft: 16, padding: "6px 16px", borderRadius: 999, background: "#5ee08a", color: "#0d0d0d", fontSize: 22, fontWeight: 800 }}>
                 {PURPOSE_LABEL[article.purpose].toUpperCase()}
@@ -138,9 +137,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-          <div style={{ display: "flex", width: 52, height: 52, borderRadius: 26, background: "#107c10", alignItems: "center", justifyContent: "center", fontSize: 30, fontWeight: 800 }}>
-            G
-          </div>
+          <img src={BRAND_LOGO_PNG} width={56} height={56} style={{ borderRadius: 28 }} alt="" />
           <div style={{ display: "flex", fontSize: 30, fontWeight: 800, letterSpacing: 1 }}>GGMETRIC</div>
           {article ? (
             <div style={{ display: "flex", marginLeft: 16, padding: "6px 16px", borderRadius: 999, background: "#5ee08a", color: "#0d0d0d", fontSize: 22, fontWeight: 800 }}>
