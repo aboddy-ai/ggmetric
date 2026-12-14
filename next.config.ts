@@ -19,6 +19,17 @@ async function legacyRedirects(): Promise<
         permanent: true,
       },
     ]),
+    // Accented names lost their accented letter in the slug (fixed Dec 13, 2026).
+    ...[
+      ["kenz-tsujimoto", "kenzo-tsujimoto"],
+      ["micha-nowakowski", "michal-nowakowski"],
+      ["samuli-syv-huoko", "samuli-syvahuoko"],
+      ["st-phane-roussel", "stephane-roussel"],
+    ].map(([from, to]) => ({
+      source: `/people/${from}`,
+      destination: `/people/${to}`,
+      permanent: true,
+    })),
     // A streamer was filed as a studio; the studio is now Wyld Games and Kai Cenat is a person (Dec 12, 2026).
     {
       source: "/studios/kai-cenat",
