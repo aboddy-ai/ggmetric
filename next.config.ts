@@ -30,6 +30,12 @@ async function legacyRedirects(): Promise<
       destination: `/people/${to}`,
       permanent: true,
     })),
+    // The Xbox GTA VI achievement article was renamed when the unproven "vibe-coded" framing was dropped (Dec 14, 2026).
+    {
+      source: "/articles/xbox-gta-vi-achievement-ban-vibe-coded",
+      destination: "/articles/xbox-gta-vi-achievement-feed-ban",
+      permanent: true,
+    },
     // A streamer was filed as a studio; the studio is now Wyld Games and Kai Cenat is a person (Dec 12, 2026).
     {
       source: "/studios/kai-cenat",
