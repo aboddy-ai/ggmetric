@@ -19,9 +19,10 @@ import drunkenGoddessRefluxBreakout from "./drunken-goddess-reflux-breakout";
 import gameAwards2026OurCallsAndReveals from "./game-awards-2026-our-calls-and-reveals";
 import houseHouseXboxBoycottDramaCheck from "./house-house-xbox-boycott-drama-check";
 import pathOfExile2BreakoutGrindingGear from "./path-of-exile-2-breakout-grinding-gear";
+import xboxGtaViAchievementBanVibeCoded from "./xbox-gta-vi-achievement-ban-vibe-coded";
 
 /** Every published article. Add new ones here (newest-first sorting is automatic). */
-export const ARTICLES: Article[] = sortArticles([pathOfExile2BreakoutGrindingGear, gta6ForTheGirlsStatCheck, eaBiowareMerchDramaCheck, bonfireStudiosClosesArkheron, phantomBladeZeroBreakoutSGame, robRunBreakoutKefir, eaClosesBiowareTrackRecord, gameIWantHometownZombieWar, gtaVi99MetacriticAngryPlayers, syndualityEchoOfAdaOfflineNotDead, pubgCreatorStudioBankrupt, twitchNewCeoStephenGillett, faaGamersAirTrafficControllers, zerohook34PercentFpsClaim, drunkenGoddessRefluxBreakout, gameAwards2026OurCallsAndReveals, houseHouseXboxBoycottDramaCheck, exodusMassEffectVoidBiowareGone, destinyPreservationProjectsBungieDramaCheck]);
+export const ARTICLES: Article[] = sortArticles([xboxGtaViAchievementBanVibeCoded, pathOfExile2BreakoutGrindingGear, gta6ForTheGirlsStatCheck, eaBiowareMerchDramaCheck, bonfireStudiosClosesArkheron, phantomBladeZeroBreakoutSGame, robRunBreakoutKefir, eaClosesBiowareTrackRecord, gameIWantHometownZombieWar, gtaVi99MetacriticAngryPlayers, syndualityEchoOfAdaOfflineNotDead, pubgCreatorStudioBankrupt, twitchNewCeoStephenGillett, faaGamersAirTrafficControllers, zerohook34PercentFpsClaim, drunkenGoddessRefluxBreakout, gameAwards2026OurCallsAndReveals, houseHouseXboxBoycottDramaCheck, exodusMassEffectVoidBiowareGone, destinyPreservationProjectsBungieDramaCheck]);
 
 export function getArticle(slug: string): Article | undefined {
   return ARTICLES.find((article) => article.slug === slug);
