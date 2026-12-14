@@ -10,5 +10,6 @@ export const APPROVED_FACT_REVIEWS: string[] = [
   "57bab2e4-5319-46a3-ba2a-38792ed0b19b", // Bonfire Studios closed 2026-12-07
   "573ab673-52ec-40be-b480-1874d0274979", // Eclipse Glow Games location: Chengdu, Sichuan, China
   "359ab7d1-d180-417f-9860-024fc3895c8e", // Owlcat Games founded 2016-06-08
+  "26aceefc-f62f-4393-9439-55f426be3719", // 3DClouds founded 2016-01-01
 ];
 export const REJECTED_FACT_REVIEWS: string[] = [];
