@@ -95,4 +95,13 @@ export const MANUAL_CORRECTIONS: Correction[] = [
       "The story mentioned a closure and named the Exodus team, so our news sorter filed the closure under the wrong studio.",
     link: "/studios/archetype-entertainment",
   },
+  {
+    ref: "2026-12-14:xbox-gta-vi-achievement-article",
+    date: "2026-12-14",
+    entity: "Grand Theft Auto VI",
+    what: "Our article on Xbox suspending players over a GTA VI achievement said the bans came from \"vibe-coded\" moderation. Nothing shows that; Microsoft only said \"our systems.\" The article is reframed around what's documented, Microsoft's statement is now paraphrased in full instead of cut off mid-sentence, and a GTA VI \"patch\" highlight for Microsoft's fix is merged into the suspension story, since it was an Xbox fix, not a game patch.",
+    reason:
+      "The first version took an outlet's opinion as fact and filed a platform fix as a game update.",
+    link: "/articles/xbox-gta-vi-achievement-feed-ban",
+  },
 ];
