@@ -1070,7 +1070,11 @@ export const GAME_ART: Record<string, GameArtSet> = {
   "grand-theft-auto-vi": {
     cover: "https://images.igdb.com/igdb/image/upload/t_cover_big_2x/cocv1v.jpg",
     hero: "https://www.rockstargames.com/VI/_next/static/media/meta.0t8ty~nlmxq2s.jpg?qXOoWo7_YJjVLK9jY_b4F",
-    shots: [],
+    shots: [
+      "https://store-images.s-microsoft.com/image/apps.25809.14542422611289128.2df5f2de-8c5b-4180-adca-60031b66133a.d99a5c5c-f12e-4bda-b529-1a4eab1b5093?w=1920",
+      "https://store-images.s-microsoft.com/image/apps.50264.14542422611289128.2df5f2de-8c5b-4180-adca-60031b66133a.1d964ed6-7f23-4079-99d0-f2bdc2620e29?w=1920",
+      "https://store-images.s-microsoft.com/image/apps.27413.14542422611289128.2df5f2de-8c5b-4180-adca-60031b66133a.f1dc97fd-1aa1-445b-968a-30cfe0e83a73?w=1920",
+    ],
     fit: "contain",
   },
   "sly-2-band-of-thieves": {
