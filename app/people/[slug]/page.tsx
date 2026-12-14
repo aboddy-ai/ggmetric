@@ -1,5 +1,5 @@
 import { personPageIndexable } from "@/lib/index-inputs";
-import { personSnippet } from "@/lib/snippets";
+import { newestRole, personSnippet } from "@/lib/snippets";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { JsonLd } from "@/components/json-ld";
@@ -38,8 +38,8 @@ export default async function PersonPage({
   const person = await getPersonNote(slug);
   if (!person) return <MissingSlug kind="person" slug={slug} />;
   // Likely current: a dated role with no end, at a studio or company (not a single game credit).
-  const current =
-    person.roles.find((r) => !r.end_date && r.start_date && !r.game_slug && employerOf(r)) ?? null;
+  const newest = newestRole(person.roles);
+  const current = newest.current ? newest.role : null;
   const facts = [
     current
       ? `${current.title}${employerOf(current) ? ` at ${employerOf(current)}` : ""}${current.start_date ? ` since ${current.start_date.slice(0, 4)}` : ""}`
@@ -215,7 +215,7 @@ function employerOf(role: {
   studio_name: string | null;
   company: string | null;
 }): string | null {
-  return role.studio_name ?? role.company ?? null;
+  return (role.studio_name ?? role.company ?? "").replace(/\s*\([^)]*\)/g, "").trim() || null;
 }
 
 function spanLabel(start: string | null, end: string | null) {
