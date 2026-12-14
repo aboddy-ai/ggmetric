@@ -18,4 +18,9 @@ export const HIGHLIGHT_FIXES: HighlightFix[] = [
     mergeInto: "bfda6d02-a531-431d-b8fd-e3df386bd349",
     note: "Exodus devs reacting to BioWare's closure was filed as Archetype Entertainment closing. Archetype is open; the closure is BioWare's (Oct 21, 2026).",
   },
+  {
+    id: "371a90eb-f3a0-4561-a1c4-bdb2f2082a79",
+    mergeInto: "d5ca009d-91fb-4e7d-a0f9-c24c9764094c",
+    note: "Microsoft reversing the Xbox achievement suspensions was filed as a GTA VI patch. It was an Xbox moderation fix, not a game patch; it belongs with the suspension story (Dec 13, 2026).",
+  },
 ];
