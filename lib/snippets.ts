@@ -173,30 +173,56 @@ function roleTitle(title: string): string {
   return cut.length <= 32 ? cut : cut.slice(0, 32).replace(/\s+\S*$/, "");
 }
 
+const employerName = (r: PersonSnippetRole) =>
+  (r.studio_name ?? r.company ?? "").replace(/\s*\([^)]*\)/g, "").trim() || null;
+
+/**
+ * A person's newest studio-level role (not a single game credit): the newest start date wins.
+ * `current` only when that newest role has no end date. An older open-ended role is usually just a missing end date.
+ */
+export function newestRole<T extends PersonSnippetRole>(roles: T[]): { role: T | null; current: boolean } {
+  const studioRoles = roles.filter((r) => !r.game_title && employerName(r));
+  const pool = studioRoles.length ? studioRoles : roles.filter((r) => employerName(r));
+  const sorted = [...pool].sort(
+    (a, b) =>
+      (b.start_date ?? b.end_date ?? "").localeCompare(a.start_date ?? a.end_date ?? "") ||
+      Number(!a.end_date) - Number(!b.end_date),
+  );
+  const role = sorted[0] ?? null;
+  return { role, current: Boolean(role && !role.end_date && role.start_date) };
+}
+
 export function personSnippet(input: {
   name: string;
   roles: PersonSnippetRole[];
   events: { headline: string }[];
   bio?: string | null;
 }): { title: string; description: string } {
-  const employer = (r: PersonSnippetRole) => r.studio_name ?? r.company ?? null;
-  // Newest role first: dated open-ended roles (likely current), then by start date. Game credits come after.
-  const roles = [...input.roles].sort((a, b) => {
-    const rank = (r: PersonSnippetRole) => (r.game_title ? 0 : 2) + (!r.end_date && r.start_date ? 1 : 0);
-    if (rank(a) !== rank(b)) return rank(b) - rank(a);
-    return (b.start_date ?? "").localeCompare(a.start_date ?? "");
-  });
-  const latest = roles[0];
-  const latestAt = latest ? employer(latest) : null;
-  const former = roles.find((r) => r !== latest && employer(r) && employer(r) !== latestAt && r.end_date);
-  const studios = list(roles.map((r) => employer(r) ?? ""));
+  const { role: latest, current } = newestRole(input.roles);
+  const latestAt = latest ? employerName(latest) : null;
+  const former = latest
+    ? newestRole(input.roles.filter((r) => employerName(r) && employerName(r) !== latestAt)).role
+    : null;
+  // Newest first, so "Career across" leads with where they are now.
+  const roles = [...input.roles].sort((a, b) =>
+    (b.start_date ?? b.end_date ?? "").localeCompare(a.start_date ?? a.end_date ?? ""),
+  );
+  const studios = list(roles.map((r) => employerName(r) ?? ""));
   const games = list(roles.map((r) => r.game_title ?? ""));
 
   const options: string[] = [];
   if (latest && latestAt) {
     const role = roleTitle(latest.title);
-    if (former) options.push(`${input.name}: ${role} at ${latestAt}, Ex-${employer(former)}`);
-    options.push(`${input.name}: ${role} at ${latestAt}`);
+    if (current) {
+      if (former) options.push(`${input.name}: ${role} at ${latestAt}, Ex-${employerName(former)}`);
+      options.push(`${input.name}: ${role} at ${latestAt}`);
+    } else {
+      const from = year(latest.start_date);
+      const to = year(latest.end_date);
+      const span = from && to ? ` (${from}–${to})` : to ? ` (until ${to})` : "";
+      options.push(`${input.name}: ${role} at ${latestAt}${span}`);
+      options.push(`${input.name}: Ex-${role} at ${latestAt}`);
+    }
     options.push(`${input.name}: ${latestAt}`);
   }
   options.push(`${input.name}: Career, Studios and Games`, input.name);
@@ -215,7 +241,7 @@ export function personSnippet(input: {
         `${input.name}, ${latest.title}${latestAt ? ` at ${latestAt}` : ""}${span ? ` (${span})` : ""}.`,
       );
     }
-    const studioCount = new Set(roles.map(employer).filter(Boolean)).size;
+    const studioCount = new Set(roles.map(employerName).filter(Boolean)).size;
     if (studios && studioCount > 1) parts.push(`Career across ${studios}.`);
     if (games) parts.push(`Worked on ${games}.`);
     if (input.events[0]) parts.push(`Latest: ${input.events[0].headline}`);
