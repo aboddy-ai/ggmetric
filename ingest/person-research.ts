@@ -53,6 +53,10 @@ type FoundPerson = {
 };
 
 const isDate = (value: unknown): value is string => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
+/** "The Initiative (Xbox Game Studios)" → "The Initiative": the aside is about the owner, not the employer's name. */
+export function cleanCompany(company: string): string {
+  return company.replace(/\s*\([^)]*\)\s*/g, " ").replace(/\s+/g, " ").trim().slice(0, 80);
+}
 const norm = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
 /** Bio check: 2-4 sentences, no first person, no hype words. Anything else is dropped rather than shown. */
@@ -79,25 +83,29 @@ export type PersonResearchSummary = { researched: string[]; failed: string[]; er
 /** Research up to `count` people, highest priority first. */
 export async function runPersonResearch(db: Db, count = 2): Promise<PersonResearchSummary> {
   for (const sql of ENSURE_PERSON_RESEARCH) await db.query(sql);
+  // Claim atomically: two overlapping runs never research the same person (that saved roles twice).
   const next = (
     await db.query<{ id: string; slug: string; name: string }>(
-      `SELECT p.id, p.slug, p.name FROM people p
-       WHERE (p.research_tried_at IS NULL OR p.research_tried_at < now() - ($3 || ' days')::interval)
-         AND (p.researched_at IS NULL OR p.researched_at < now() - ($4 || ' days')::interval)
-       ORDER BY (p.researched_at IS NULL) DESC,
-         COALESCE(array_position($1::text[], p.slug), 9999),
-         EXISTS (SELECT 1 FROM roles r JOIN games g ON g.studio_id = r.studio_id
-                 WHERE r.person_id = p.id AND g.phase IN ('announced','in_development','final_year','launch_window')) DESC,
-         (SELECT count(*) FROM roles r WHERE r.person_id = p.id) DESC,
-         p.name
-       LIMIT $2`,
+      `UPDATE people SET research_tried_at = now()
+       WHERE id IN (
+         SELECT p.id FROM people p
+         WHERE (p.research_tried_at IS NULL OR p.research_tried_at < now() - ($3 || ' days')::interval)
+           AND (p.researched_at IS NULL OR p.researched_at < now() - ($4 || ' days')::interval)
+         ORDER BY (p.researched_at IS NULL) DESC,
+           COALESCE(array_position($1::text[], p.slug), 9999),
+           EXISTS (SELECT 1 FROM roles r JOIN games g ON g.studio_id = r.studio_id
+                   WHERE r.person_id = p.id AND g.phase IN ('announced','in_development','final_year','launch_window')) DESC,
+           (SELECT count(*) FROM roles r WHERE r.person_id = p.id) DESC,
+           p.name
+         LIMIT $2
+         FOR UPDATE SKIP LOCKED)
+       RETURNING id, slug, name`,
       [SEARCH_PRIORITY, count, String(RETRY_DAYS), String(REFRESH_DAYS)],
     )
   ).rows;
   const summary: PersonResearchSummary = { researched: [], failed: [] };
   await Promise.all(
     next.map(async (person) => {
-      await db.query("UPDATE people SET research_tried_at = now() WHERE id = $1", [person.id]);
       try {
         const added = await researchOne(db, person);
         summary.researched.push(`${person.slug} (${added})`);
@@ -176,10 +184,16 @@ async function researchOne(db: Db, person: { id: string; slug: string; name: str
   }
   let added = 0;
   let updated = 0;
+  const done = new Set<string>();
   for (const role of roles.slice(0, 14)) {
     if (!role.title || !role.company || !backed(role.url)) continue;
     const title = role.title.slice(0, 120);
-    const studio = studioFor(role.company);
+    const company = cleanCompany(role.company);
+    if (!company) continue;
+    const key = `${norm(company)}|${norm(title)}`;
+    if (done.has(key)) continue;
+    done.add(key);
+    const studio = studioFor(company);
     const start = isDate(role.start) ? role.start : null;
     const end = isDate(role.end) ? role.end : null;
     // Same person, same employer, same title (or one title contains the other): that role is already on file.
@@ -188,10 +202,10 @@ async function researchOne(db: Db, person: { id: string; slug: string; name: str
         `SELECT r.id, r.title, r.end_date::text, r.start_date::text FROM roles r
          WHERE r.person_id = $1 AND r.game_id IS NULL
            AND (($2::uuid IS NOT NULL AND r.studio_id = $2::uuid) OR ($2::uuid IS NULL AND lower(to_jsonb(r) ->> 'company') = lower($3)))`,
-        [person.id, studio?.id ?? null, role.company],
+        [person.id, studio?.id ?? null, company],
       )
     ).rows.find((r) => norm(r.title).includes(norm(title)) || norm(title).includes(norm(r.title)));
-    const src = await sourceId(db, role.url as string, "", `${person.name}: ${title}, ${role.company}`);
+    const src = await sourceId(db, role.url as string, "", `${person.name}: ${title}, ${company}`);
     if (existing) {
       if ((end && !existing.end_date) || (start && !existing.start_date)) {
         await db.query(
@@ -202,11 +216,16 @@ async function researchOne(db: Db, person: { id: string; slug: string; name: str
       }
       continue;
     }
-    await db.query(
-      "INSERT INTO roles (person_id, studio_id, title, start_date, end_date, source_id, company) VALUES ($1, $2, $3, $4, $5, $6, $7)",
-      [person.id, studio?.id ?? null, title, start, end, src, studio ? null : role.company.slice(0, 80)],
+    const inserted = await db.query(
+      `INSERT INTO roles (person_id, studio_id, title, start_date, end_date, source_id, company)
+       SELECT $1, $2, $3, $4, $5, $6, $7
+       WHERE NOT EXISTS (
+         SELECT 1 FROM roles r WHERE r.person_id = $1 AND r.game_id IS NULL AND lower(r.title) = lower($3)
+           AND (r.studio_id = $2 OR lower(to_jsonb(r) ->> 'company') = lower(coalesce($7, '')))
+       )`,
+      [person.id, studio?.id ?? null, title, start, end, src, studio ? null : company],
     );
-    added += 1;
+    added += inserted.rowCount ?? 0;
   }
   if (added) notes.push(`${added} roles`);
   if (updated) notes.push(`${updated} dates`);
