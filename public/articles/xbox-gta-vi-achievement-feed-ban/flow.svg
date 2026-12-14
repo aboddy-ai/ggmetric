@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 420" font-family="Arial, Helvetica, sans-serif">
+  <rect width="1000" height="420" fill="#0d0d0d"/>
+  <text x="500" y="44" text-anchor="middle" fill="#fff" font-size="26" font-weight="800">How a Story Unlock Turned Into a Suspension</text>
+  <text x="500" y="72" text-anchor="middle" fill="#9a9a9a" font-size="15">Each step worked as designed. Put together, they punished players for finishing a mission.</text>
+  <g font-size="15" text-anchor="middle">
+    <rect x="30" y="110" width="170" height="170" rx="14" fill="#14231a" stroke="#5ee08a" stroke-width="2"/>
+    <text x="115" y="145" fill="#5ee08a" font-weight="800" font-size="13">STEP 1</text>
+    <text x="115" y="180" fill="#fff" font-weight="700">Finish Chapter 2</text>
+    <text x="115" y="210" fill="#bdbdbd">Achievement pops</text>
+    <text x="115" y="232" fill="#bdbdbd">automatically</text>
+    <rect x="225" y="110" width="170" height="170" rx="14" fill="#1a1a1a" stroke="#777" stroke-width="2"/>
+    <text x="310" y="145" fill="#bdbdbd" font-weight="800" font-size="13">STEP 2</text>
+    <text x="310" y="180" fill="#fff" font-weight="700">Auto-shared</text>
+    <text x="310" y="210" fill="#bdbdbd">Posts to your Xbox</text>
+    <text x="310" y="232" fill="#bdbdbd">profile by default</text>
+    <rect x="420" y="110" width="170" height="170" rx="14" fill="#2a2210" stroke="#f2c14e" stroke-width="2"/>
+    <text x="505" y="145" fill="#f2c14e" font-weight="800" font-size="13">STEP 3</text>
+    <text x="505" y="180" fill="#fff" font-weight="700">Filter flags it</text>
+    <text x="505" y="210" fill="#bdbdbd">Profanity in the</text>
+    <text x="505" y="232" fill="#bdbdbd">achievement name</text>
+    <rect x="615" y="110" width="170" height="170" rx="14" fill="#2b1414" stroke="#ff5c5c" stroke-width="2"/>
+    <text x="700" y="145" fill="#ff5c5c" font-weight="800" font-size="13">STEP 4</text>
+    <text x="700" y="180" fill="#fff" font-weight="700">Suspension</text>
+    <text x="700" y="210" fill="#bdbdbd">Reports of 2 days,</text>
+    <text x="700" y="232" fill="#bdbdbd">with no details</text>
+    <rect x="810" y="110" width="170" height="170" rx="14" fill="#14231a" stroke="#5ee08a" stroke-width="2"/>
+    <text x="895" y="145" fill="#5ee08a" font-weight="800" font-size="13">STEP 5</text>
+    <text x="895" y="180" fill="#fff" font-weight="700">Reversed</text>
+    <text x="895" y="210" fill="#bdbdbd">Microsoft: bans were</text>
+    <text x="895" y="232" fill="#bdbdbd">wrong, fix issued</text>
+  </g>
+  <g fill="#777"><path d="M203 187 l16 8 l-16 8z"/><path d="M398 187 l16 8 l-16 8z"/><path d="M593 187 l16 8 l-16 8z"/><path d="M788 187 l16 8 l-16 8z"/></g>
+  <rect x="30" y="310" width="950" height="80" rx="14" fill="#161616" stroke="#333"/>
+  <text x="505" y="345" text-anchor="middle" fill="#fff" font-size="17" font-weight="700">The catch: Xbox's own rule (XR-055) says achievement names can't contain profanity.</text>
+  <text x="505" y="372" text-anchor="middle" fill="#9a9a9a" font-size="15">The name shipped anyway, and a different Xbox system then caught what certification didn't.</text>
+</svg>
