@@ -94,10 +94,17 @@ export function shiftDays(isoDate: string, days: number): string {
   return date.toISOString().slice(0, 10);
 }
 
+/** Letters NFKD can't split into a base letter plus accent. */
+const FOLD: Record<string, string> = { ł: "l", ø: "o", đ: "d", ð: "d", þ: "th", ß: "ss", æ: "ae", œ: "oe", ı: "i" };
+
 export function slugify(value: string): string {
   return value
     .toLowerCase()
-    .replace(/['’ʻʼ]/g, "")
+    // Kenzō → kenzo, Stéphane → stephane, Michał → michal (accents used to be dropped with the letter).
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[łøđðþßæœı]/g, (c) => FOLD[c] ?? c)
+    .replace(/['’ʻʼ®™©]/g, "")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 }
