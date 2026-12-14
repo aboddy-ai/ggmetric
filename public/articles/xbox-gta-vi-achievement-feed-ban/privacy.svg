@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 400" font-family="Arial, Helvetica, sans-serif">
+  <rect width="1000" height="400" fill="#0d0d0d"/>
+  <text x="500" y="44" text-anchor="middle" fill="#fff" font-size="26" font-weight="800">Keep Achievements Off Your Public Feed</text>
+  <text x="500" y="72" text-anchor="middle" fill="#9a9a9a" font-size="15">In your Xbox privacy settings, set these to Only me. Windows Central lists the full click path.</text>
+  <g font-size="18">
+    <rect x="120" y="105" width="760" height="70" rx="12" fill="#1a1a1a" stroke="#333"/>
+    <text x="150" y="147" fill="#fff">Others can see your activity feed</text>
+    <rect x="690" y="122" width="160" height="36" rx="18" fill="#107c10"/><text x="770" y="146" text-anchor="middle" fill="#fff" font-weight="700">Only me</text>
+    <rect x="120" y="190" width="760" height="70" rx="12" fill="#1a1a1a" stroke="#333"/>
+    <text x="150" y="232" fill="#fff">Game history</text>
+    <rect x="690" y="207" width="160" height="36" rx="18" fill="#107c10"/><text x="770" y="231" text-anchor="middle" fill="#fff" font-weight="700">Only me</text>
+    <rect x="120" y="275" width="760" height="70" rx="12" fill="#1a1a1a" stroke="#333"/>
+    <text x="150" y="317" fill="#fff">Captures</text>
+    <rect x="690" y="292" width="160" height="36" rx="18" fill="#107c10"/><text x="770" y="316" text-anchor="middle" fill="#fff" font-weight="700">Only me</text>
+  </g>
+  <text x="500" y="380" text-anchor="middle" fill="#9a9a9a" font-size="14">Illustration by GGMetric. Setting names per Windows Central; menus can change with console updates.</text>
+</svg>
