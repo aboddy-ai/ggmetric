@@ -3,10 +3,11 @@ import type { Article } from "@/lib/articles";
 const article: Article = {
   slug: "drunken-goddess-reflux-breakout",
   title: "A $5 Drinking Game Just Out-Drew Half of Steam. Nobody Should Be Surprised",
-  dek: "Drunken Goddess Reflux is Russian roulette with shot glasses against a demon bartender. It hit 128,000 players and, per its publisher, 500,000 sales on day one. The hype was visible for months.",
+  dek: "Drunken Goddess Reflux is Russian roulette with shot glasses against a demon bartender. It hit 128,000 players, sold 500,000 on day one per its publisher, and passed 2 million within a week. The hype was visible for months.",
   seoTitle: "Drunken Goddess Reflux: The $5 Breakout Hit Explained",
-  seoDescription: "A $5 shot-glass Russian roulette game hit 128,000 players and a reported 500,000 sales on day one. Why Drunken Goddess Reflux blew up, and who made it.",
+  seoDescription: "A $5 shot-glass Russian roulette game hit 128,000 players and 2 million sales in under a week. Why Drunken Goddess Reflux blew up, and who made it.",
   published: "2026-12-10",
+  updated: "2026-12-15",
   author: "xebosley",
   purpose: "reaction",
   verdict: {
@@ -21,14 +22,14 @@ const article: Article = {
   blocks: [
     {
       type: "p",
-      text: "Drunken Goddess Reflux [launched on Steam December 8](https://steamdb.info/app/4150720/charts/) for $4.99 and immediately went to the top of the charts. You sit at a bar in Hell across from Femme Soule, a demon bartender, and take turns picking shots of different strengths until one of you pukes. Lose and she takes your soul. It's a drinking game with a roguelite wrapper, and it's in Steam's most-played top 25 two days later.",
+      text: "Drunken Goddess Reflux [launched on Steam December 8](https://steamdb.info/app/4150720/charts/) for $4.99 and immediately went to the top of the charts. You sit at a bar in Hell across from Femme Soule, a demon bartender, and take turns picking shots of different strengths until one of you pukes. Lose and she takes your soul. It's a drinking game with a roguelite wrapper, and it's in Steam's most-played top 25 two days later. A week after launch it's still No. 11 on [Steam's most-played chart](https://store.steampowered.com/charts/mostplayed).",
     },
     {
       type: "stats",
       items: [
         { value: "128,399", label: "All-time peak concurrent players (Dec 9)", url: "https://steamdb.info/app/4150720/charts/" },
-        { value: "500,000+", label: "Copies sold in the first day, per publisher Alliance Arts", url: "https://automaton-media.com/en/indie-games/drinking-survival-game-drunken-goddess-reflux-rises-to-top-of-steam-global-revenue-charts-sells-over-500000-copies-on-launch-day/" },
-        { value: "95%", label: "Positive Steam reviews (21,000+ reviews)", url: "https://steamdb.info/app/4150720/charts/" },
+        { value: "2M+", label: "Copies sold within about four days (500,000+ on day one)", url: "https://www.gamevicio.com/noticias/2026/12/drunken-goddess-reflux-2-milhoes-copias-vendidas/" },
+        { value: "95%", label: "Positive Steam reviews (42,000+ reviews, Dec 15)", url: "https://store.steampowered.com/app/4150720/Drunken_Goddess_Reflux/" },
         { value: "$4.99", label: "Base price, PC only", url: "https://store.steampowered.com/app/4150720/Drunken_Goddess_Reflux/" },
       ],
     },
@@ -66,6 +67,7 @@ const article: Article = {
         { date: "Early December", text: "Over 1 million wishlists a few days before launch.", url: "https://www.notebookcheck.net/Why-this-wacky-drinking-game-is-taking-Steam-by-storm.1473057.0.html" },
         { date: "2026-12-08", text: "Launches on Steam and peaks at 109,939 players shortly after release.", url: "https://automaton-media.com/en/indie-games/drinking-survival-game-drunken-goddess-reflux-rises-to-top-of-steam-global-revenue-charts-sells-over-500000-copies-on-launch-day/" },
         { date: "2026-12-09", text: "Alliance Arts says it passed 500,000 copies and hit #1 on Steam's global top sellers. Players peak again at 128,399.", url: "https://automaton-media.com/en/indie-games/drinking-survival-game-drunken-goddess-reflux-rises-to-top-of-steam-global-revenue-charts-sells-over-500000-copies-on-launch-day/" },
+        { date: "2026-12-12", text: "Passes 2 million copies sold, four to five days after launch.", url: "https://www.gamevicio.com/noticias/2026/12/drunken-goddess-reflux-2-milhoes-copias-vendidas/" },
       ],
     },
     { type: "h2", text: "Why It Hit (and Why We're Not Surprised)" },
@@ -101,6 +103,7 @@ const article: Article = {
       type: "factcheck",
       items: [
         { claim: "It sold 500,000 copies on launch day.", verdict: "mixed", note: "Alliance Arts announced 500,000+ sales on December 9, within about a day of launch. That's the publisher's own number; Valve doesn't publish sales.", url: "https://automaton-media.com/en/indie-games/drinking-survival-game-drunken-goddess-reflux-rises-to-top-of-steam-global-revenue-charts-sells-over-500000-copies-on-launch-day/" },
+        { claim: "It sold 1 million copies on its first day.", verdict: "unproven", note: "Kotaku reported a million on opening day, but Alliance Arts' own launch-day figure was 500,000+. The 2 million mark a few days later is better supported.", url: "https://kotaku.com/drunken-goddess-reflux-sells-million-copies-cancel-free-demo-ai-concerns-2001006806" },
         { claim: "It's a Buckshot Roulette clone.", verdict: "mixed", note: "Same tense turn-taking, pick-your-poison structure, but with cards, upgrades between rounds and multiple endings.", url: "https://www.notebookcheck.net/Why-this-wacky-drinking-game-is-taking-Steam-by-storm.1473057.0.html" },
         { claim: "The demo was cancelled because the game wasn't ready.", verdict: "false", note: "Alliance Arts said it couldn't manage streaming rules for the demo and worried AI tools could be used to copy the game before launch.", url: "https://alliance-arts.co.jp/en/news-detail/3225/" },
       ],
@@ -126,6 +129,10 @@ const article: Article = {
     { title: "Notebookcheck: Why this wacky drinking game is taking Steam by storm", url: "https://www.notebookcheck.net/Why-this-wacky-drinking-game-is-taking-Steam-by-storm.1473057.0.html" },
     { title: "Alliance Arts: Demo cancellation notice", url: "https://alliance-arts.co.jp/en/news-detail/3225/" },
     { title: "Alliance Arts: Company site", url: "https://alliance-arts.co.jp/en/" },
+    { title: "GameVicio: Drunken Goddess Reflux passes 2 million copies", url: "https://www.gamevicio.com/noticias/2026/12/drunken-goddess-reflux-2-milhoes-copias-vendidas/" },
+    { title: "GamingTrend: How Inscryption and alcohol led to Drunken Goddess Reflux", url: "https://gamingtrend.com/interviews/how-inscryption-and-alcohol-led-to-2026s-indie-hit-drunken-goddess-reflux/" },
+    { title: "Kotaku: Drunken Goddess Reflux sells a million copies", url: "https://kotaku.com/drunken-goddess-reflux-sells-million-copies-cancel-free-demo-ai-concerns-2001006806" },
+    { title: "Steam: Most played games", url: "https://store.steampowered.com/charts/mostplayed" },
   ],
   facts: [
     {
