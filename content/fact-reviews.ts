@@ -11,5 +11,7 @@ export const APPROVED_FACT_REVIEWS: string[] = [
   "573ab673-52ec-40be-b480-1874d0274979", // Eclipse Glow Games location: Chengdu, Sichuan, China
   "359ab7d1-d180-417f-9860-024fc3895c8e", // Owlcat Games founded 2016-06-08
   "26aceefc-f62f-4393-9439-55f426be3719", // 3DClouds founded 2016-01-01
+  "fc1d427c-de00-42cd-97bc-02a7497d5158", // Gaming Minds Studios founded 2009-06-18
+  "948b444f-6dc9-44ce-9031-f39e4c86fd43", // S-Game location: Beijing, China
 ];
 export const REJECTED_FACT_REVIEWS: string[] = [];
