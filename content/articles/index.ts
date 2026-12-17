@@ -22,9 +22,10 @@ import pathOfExile2BreakoutGrindingGear from "./path-of-exile-2-breakout-grindin
 import xboxGtaViAchievementFeedBan from "./xbox-gta-vi-achievement-feed-ban";
 import segaUniverse2027Vote from "./sega-universe-2027-vote";
 import pcGamerGotyBigWalkXboxIrony from "./pc-gamer-goty-big-walk-xbox-irony";
+import ignMasterpieces70TenOutOfTens from "./ign-masterpieces-70-ten-out-of-tens";
 
 /** Every published article. Add new ones here (newest-first sorting is automatic). */
-export const ARTICLES: Article[] = sortArticles([pcGamerGotyBigWalkXboxIrony, segaUniverse2027Vote, xboxGtaViAchievementFeedBan, pathOfExile2BreakoutGrindingGear, gta6ForTheGirlsStatCheck, eaBiowareMerchDramaCheck, bonfireStudiosClosesArkheron, phantomBladeZeroBreakoutSGame, robRunBreakoutKefir, eaClosesBiowareTrackRecord, gameIWantHometownZombieWar, gtaVi99MetacriticAngryPlayers, syndualityEchoOfAdaOfflineNotDead, pubgCreatorStudioBankrupt, twitchNewCeoStephenGillett, faaGamersAirTrafficControllers, zerohook34PercentFpsClaim, drunkenGoddessRefluxBreakout, gameAwards2026OurCallsAndReveals, houseHouseXboxBoycottDramaCheck, exodusMassEffectVoidBiowareGone, destinyPreservationProjectsBungieDramaCheck]);
+export const ARTICLES: Article[] = sortArticles([ignMasterpieces70TenOutOfTens, pcGamerGotyBigWalkXboxIrony, segaUniverse2027Vote, xboxGtaViAchievementFeedBan, pathOfExile2BreakoutGrindingGear, gta6ForTheGirlsStatCheck, eaBiowareMerchDramaCheck, bonfireStudiosClosesArkheron, phantomBladeZeroBreakoutSGame, robRunBreakoutKefir, eaClosesBiowareTrackRecord, gameIWantHometownZombieWar, gtaVi99MetacriticAngryPlayers, syndualityEchoOfAdaOfflineNotDead, pubgCreatorStudioBankrupt, twitchNewCeoStephenGillett, faaGamersAirTrafficControllers, zerohook34PercentFpsClaim, drunkenGoddessRefluxBreakout, gameAwards2026OurCallsAndReveals, houseHouseXboxBoycottDramaCheck, exodusMassEffectVoidBiowareGone, destinyPreservationProjectsBungieDramaCheck]);
 
 export function getArticle(slug: string): Article | undefined {
   return ARTICLES.find((article) => article.slug === slug);
