@@ -8,8 +8,8 @@ const SCALE_SLIDE =
   "https://www.ign.com/gallery/156602/ign-games-review-scale";
 const WORTHY =
   "https://www.ign.com/articles/1010-scores-what-makes-a-game-worthy-to-you";
-const GTA_SHOT =
-  "https://store-images.s-microsoft.com/image/apps.50264.14542422611289128.2df5f2de-8c5b-4180-adca-60031b66133a.1d964ed6-7f23-4079-99d0-f2bdc2620e29?w=1920";
+const BG3_SHOT =
+  "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1086940/ss_cf936d31061b58e98e0c646aee00e6030c410cda.1920x1080.jpg";
 const ELDEN_SHOT =
   "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1245620/ss_943bf6fe62352757d9070c1d33e50b92fe8539f1.1920x1080.jpg";
 
@@ -36,10 +36,10 @@ const article: Article = {
     "Reaction",
     "10/10",
   ],
-  gameSlugs: ["grand-theft-auto-vi", "elden-ring"],
+  gameSlugs: ["elden-ring"],
   studioSlugs: [],
   highlightIds: [],
-  heroGame: "grand-theft-auto-vi",
+  heroImage: "/articles/ign-masterpieces-70-ten-out-of-tens/hero.jpg",
   blocks: [
     {
       type: "p",
@@ -94,9 +94,9 @@ const article: Article = {
     },
     {
       type: "image",
-      src: GTA_SHOT,
-      alt: "Grand Theft Auto VI screenshot from the Xbox store",
-      caption: "GTA 6 leads the Masterpieces list in 2026. Image: Rockstar Games, via Xbox Store.",
+      src: BG3_SHOT,
+      alt: "A party of adventurers in Baldur's Gate 3",
+      caption: "Baldur's Gate III is on the Masterpieces list too — without needing to be the share-card mascot. Image: Larian Studios, via Steam.",
     },
     { type: "h2", text: "The Museum That Never Declutters" },
     {
