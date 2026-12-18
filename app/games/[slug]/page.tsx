@@ -30,6 +30,7 @@ import { highlightOutletAllowed } from "@/lib/outlets";
 import {
   bandsOff,
   bandsOffLabel,
+  displayRelease,
   FINAL_SCORE_LABEL,
   finalFlopScore,
   formatLongUtc,
@@ -580,7 +581,7 @@ export default async function GamePage({
         publisherSlug={game.publisher_slug}
         platforms={game.platforms}
         genre={game.genre}
-        releaseWindow={game.release_window}
+        releaseWindow={displayRelease(game.release_date, game.release_window)}
         closed={closed}
         outcome={lock?.band ?? null}
         predictedBand={shownBand}

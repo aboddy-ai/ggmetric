@@ -11,20 +11,26 @@ const STYLE: Record<StoreKey, string> = {
   nintendo: "bg-[#e60012] hover:bg-[#f2111f] text-white",
 };
 
-/** Each store's own favicon, at a consistent 32px via Google's favicon service. */
-const STORE_DOMAIN: Record<StoreKey, string> = {
+/** Favicon host for Google's service. PlayStation's domain 404s there, so it uses a local mark. */
+const STORE_DOMAIN: Partial<Record<StoreKey, string>> = {
   xbox: "www.xbox.com",
-  playstation: "www.playstation.com",
   steam: "store.steampowered.com",
   epic: "epicgames.com",
   nintendo: "www.nintendo.com",
 };
 
+const STORE_ICON: Partial<Record<StoreKey, string>> = {
+  playstation: "/stores/playstation.svg",
+};
+
 function StoreIcon({ store, size }: { store: StoreKey; size: string }) {
+  const src =
+    STORE_ICON[store] ??
+    `https://www.google.com/s2/favicons?domain=${STORE_DOMAIN[store]}&sz=32`;
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src={`https://www.google.com/s2/favicons?domain=${STORE_DOMAIN[store]}&sz=32`}
+      src={src}
       alt=""
       width={32}
       height={32}

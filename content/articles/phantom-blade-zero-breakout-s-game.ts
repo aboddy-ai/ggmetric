@@ -15,7 +15,7 @@ const article: Article = {
   },
   tags: ["Breakout", "Action RPG", "Soulslike", "China"],
   gameSlugs: ["phantom-blade-zero"],
-  studioSlugs: ["s-game-studio"],
+  studioSlugs: ["s-game"],
   highlightIds: [],
   heroGame: "phantom-blade-zero",
   blocks: [
@@ -50,7 +50,7 @@ const article: Article = {
       who: "S-GAME's CEO, to GamesRadar",
       url: "https://www.gamesradar.com/games/action/many-people-are-making-games-for-money-but-we-make-money-for-games-ceo-says-all-the-studios-releases-were-stepping-stones-to-the-end-goal-of-its-big-kung-fu-action-rpg",
     },
-    { type: "studio", slug: "s-game-studio" },
+    { type: "studio", slug: "s-game" },
     {
       type: "timeline",
       items: [

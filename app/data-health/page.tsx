@@ -194,8 +194,10 @@ export default async function DataHealthPage() {
         <div className="border-t border-white/10 px-5 pb-4">
           <NextPassLine nextRunAt={data.nextRunAt} />
           <p className="mt-1 text-xs leading-5 text-white/45">
-            A pass runs every 3 days. It reads the news, gathers measured facts, rates open games, and grades games 90
-            days after release.
+            {data.cadenceMode === "daily"
+              ? "A pass runs daily while a backlog is clearing."
+              : "A pass runs every 3 days once the backlog is clear."}{" "}
+            It reads the news, gathers measured facts, rates open games, and grades games 90 days after release.
           </p>
         </div>
       </section>

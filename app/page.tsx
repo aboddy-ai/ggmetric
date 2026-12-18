@@ -14,6 +14,7 @@ import { isCancelledPhase } from "@/lib/cancelled";
 import {
   bandsOff,
   bandsOffLabel,
+  displayRelease,
   formatPrecision,
   scoreChangeLine,
 } from "@/lib/format";
@@ -179,7 +180,7 @@ export default async function HomePage() {
           slug: game.slug,
           title: game.title,
           releaseDate: game.release_date,
-          releaseWindow: game.release_window,
+          releaseWindow: displayRelease(game.release_date, game.release_window),
           flopRisk: game.flop_risk,
           band: game.predicted_band,
           studioName: game.studio_name,
@@ -380,8 +381,7 @@ export default async function HomePage() {
                         {countdownLabel(game.releaseDate, today)}
                       </p>
                       <p className="text-xs text-white/55">
-                        {game.releaseWindow ??
-                          formatPrecision(game.releaseDate, "day")}
+                        {displayRelease(game.releaseDate, game.releaseWindow)}
                       </p>
                     </div>
                   </Link>
@@ -456,7 +456,10 @@ export default async function HomePage() {
                           key={game.slug}
                           slug={game.slug}
                           title={game.title}
-                          window={game.release_window}
+                          window={displayRelease(
+                            game.release_date,
+                            game.release_window,
+                          )}
                           band={game.outcome_band ?? game.predicted_band}
                           sizes="76px"
                           className="h-full w-[4.75rem] shrink-0 shadow-none"
@@ -725,7 +728,7 @@ function GameRow({
               <GameArt
                 slug={game.slug}
                 title={game.title}
-                window={game.release_window}
+                window={displayRelease(game.release_date, game.release_window)}
                 band={game.outcome_band ?? game.predicted_band}
                 sizes="176px"
                 className="w-full shadow-none"

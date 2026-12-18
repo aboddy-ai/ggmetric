@@ -1,6 +1,12 @@
 import type { NextConfig } from "next";
 import { Pool } from "pg";
-import { LEGACY_GAME_SLUGS, snapshotDateKeys } from "./lib/snapshot-link";
+import {
+  LEGACY_GAME_SLUGS,
+  LEGACY_PUBLISHER_SLUGS,
+  LEGACY_STUDIO_SLUGS,
+  snapshotDateKeys,
+} from "./lib/snapshot-link";
+import { STUDIO_TO_PERSON } from "./content/entity-fixes";
 
 async function legacyRedirects(): Promise<
   { source: string; destination: string; permanent: boolean }[]
@@ -19,6 +25,22 @@ async function legacyRedirects(): Promise<
         permanent: true,
       },
     ]),
+    ...Object.entries(LEGACY_STUDIO_SLUGS).map(([from, to]) => ({
+      source: `/studios/${from}`,
+      destination: `/studios/${to}`,
+      permanent: true,
+    })),
+    ...Object.entries(LEGACY_PUBLISHER_SLUGS).map(([from, to]) => ({
+      source: `/publishers/${from}`,
+      destination: `/publishers/${to}`,
+      permanent: true,
+    })),
+    // People who were filed as studios (Kai Cenat, Kenny Sun, Matthias Linda).
+    ...Object.entries(STUDIO_TO_PERSON).map(([from, to]) => ({
+      source: `/studios/${from}`,
+      destination: `/people/${to}`,
+      permanent: true,
+    })),
     // Accented names lost their accented letter in the slug (fixed Dec 13, 2026).
     ...[
       ["kenz-tsujimoto", "kenzo-tsujimoto"],
@@ -34,12 +56,6 @@ async function legacyRedirects(): Promise<
     {
       source: "/articles/xbox-gta-vi-achievement-ban-vibe-coded",
       destination: "/articles/xbox-gta-vi-achievement-feed-ban",
-      permanent: true,
-    },
-    // A streamer was filed as a studio; the studio is now Wyld Games and Kai Cenat is a person (Dec 12, 2026).
-    {
-      source: "/studios/kai-cenat",
-      destination: "/people/kai-cenat",
       permanent: true,
     },
   ];

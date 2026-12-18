@@ -31,6 +31,19 @@ export function formatPrecision(date: string | null, precision: string | null): 
   return `${MONTHS[(month ?? 1) - 1]} ${day}, ${year}`;
 }
 
+/**
+ * What to print on a game card. A real release_date always wins over release_window, so a shipped game never
+ * shows "TBA" just because the window field was left stale.
+ */
+export function displayRelease(
+  releaseDate: string | null | undefined,
+  releaseWindow: string | null | undefined,
+): string | null {
+  if (releaseDate) return formatPrecision(releaseDate.slice(0, 10), "day");
+  if (releaseWindow) return releaseWindow;
+  return null;
+}
+
 export function formatChicago(timestamp: string): string {
   return new Intl.DateTimeFormat("en-US", {
     timeZone: "America/Chicago",

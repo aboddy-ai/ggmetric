@@ -40,6 +40,7 @@ import {
   type SweepSnapshot,
 } from "./store";
 import { ensureIngestRuns, saveIngestRun, summarizeRun } from "./record";
+import { applyEntityFixes } from "./entity-fixes";
 import { shiftDays } from "./text";
 import type { Cluster } from "./types";
 
@@ -294,6 +295,8 @@ export async function runIngest(options: IngestOptions = {}): Promise<IngestResu
     await client.query(ENSURE_CANCEL_REASON);
     await ensureCurrentWeightVersion(client);
     for (const sql of ENSURE_DOSSIER) await client.query(sql);
+    // Twin studios/publishers, people filed as studios, stale TBA windows (content/entity-fixes.ts).
+    await applyEntityFixes(client).catch(() => undefined);
     await client.query("BEGIN");
     try {
       const written = await writeClusters(client, clusters, catalog);

@@ -29,3 +29,19 @@ export const LEGACY_GAME_SLUGS: Record<string, string> = {
   // Duplicate row merged Dec 13, 2026.
   "freestyle-football-2-standard-edition": "freestyle-football-2",
 };
+
+/** Twin studio rows merged Dec 18, 2026 (content/entity-fixes.ts). */
+export const LEGACY_STUDIO_SLUGS: Record<string, string> = {
+  "s-game-studio": "s-game",
+  rebellion: "rebellion-developments",
+  "milestone-s-r-l": "milestone",
+};
+
+/** Duplicate publisher rows merged Dec 18, 2026. */
+export const LEGACY_PUBLISHER_SLUGS: Record<string, string> = {
+  ea: "electronic-arts",
+  "plaion-formerly-koch-media-part-of-embracer-group": "plaion",
+  "plaion-formerly-koch-media-gmbh-an-embracer-group-company": "plaion",
+  "plaion-gmbh-formerly-koch-media-part-of-embracer-group": "plaion",
+  "sega-sega-europe": "sega-europe",
+};

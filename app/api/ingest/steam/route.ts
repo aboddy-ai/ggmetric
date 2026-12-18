@@ -32,6 +32,7 @@ import { syncArticleFacts } from "@/ingest/article-facts";
 import { runEditorPass } from "@/ingest/editor";
 import { applyHighlightFixes } from "@/ingest/highlight-fixes";
 import { HIGHLIGHT_FIXES } from "@/content/highlight-fixes";
+import { applyEntityFixes } from "@/ingest/entity-fixes";
 import { runSalesPass } from "@/ingest/sales";
 import { runSocialQueue } from "@/ingest/social";
 import { syncCorrections } from "@/lib/corrections";
@@ -238,6 +239,10 @@ export async function POST(request: Request) {
         const highlightFixes = await applyHighlightFixes(client, HIGHLIGHT_FIXES).catch((error: unknown) => ({
           error: error instanceof Error ? error.message : "highlight fixes failed",
         }));
+        // Entity fixes: twin studios/publishers, people filed as studios, stale TBA windows.
+        const entityFixes = await applyEntityFixes(client).catch((error: unknown) => ({
+          error: error instanceof Error ? error.message : "entity fixes failed",
+        }));
         // Editor: merge duplicate highlights and rewrite outlet-credit headlines (every change logged, undoable).
         const editor = await runEditorPass(client, [
           ...Object.keys(HIGHLIGHT_ARTICLES),
@@ -267,6 +272,7 @@ export async function POST(request: Request) {
           articleFacts,
           editor,
           highlightFixes,
+          entityFixes,
           sales,
           social,
           corrections,

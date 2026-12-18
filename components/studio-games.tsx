@@ -7,7 +7,7 @@ import { GameArt } from "@/components/game-art";
 import { ScoreRing } from "@/components/score-ring";
 import { buttonVariants } from "@/components/ui/button";
 import { isCancelledPhase } from "@/lib/cancelled";
-import { bandsOff, bandsOffLabel, listedCall } from "@/lib/format";
+import { bandsOff, bandsOffLabel, displayRelease, listedCall } from "@/lib/format";
 
 const PREVIEW = 5;
 const BAND_COLOR: Record<string, string> = {
@@ -20,6 +20,7 @@ const BAND_COLOR: Record<string, string> = {
 export type StudioGameTile = {
   slug: string;
   title: string;
+  release_date?: string | null;
   release_window: string | null;
   flop_risk: number | null;
   predicted_band: string | null;
@@ -56,9 +57,18 @@ function GameTile({ game }: { game: StudioGameTile }) {
   const gap = bandsOff(game.predicted_band, game.outcome_band);
   return (
     <Link href={`/games/${game.slug}`} className="group flex h-full flex-col">
-      <GameArt slug={game.slug} title={game.title} window={game.release_window} band={game.outcome_band} className="w-full shadow-none" cancelled={isCancelledPhase(game.phase)} />
+      <GameArt
+        slug={game.slug}
+        title={game.title}
+        window={displayRelease(game.release_date, game.release_window)}
+        band={game.outcome_band}
+        className="w-full shadow-none"
+        cancelled={isCancelledPhase(game.phase)}
+      />
       <div className="mt-2 line-clamp-2 min-h-10 text-sm font-semibold leading-snug group-hover:text-[#5ee08a]">{game.title}</div>
-      <div className="truncate text-xs text-white/50">{game.release_window ?? "Date not set"}</div>
+      <div className="truncate text-xs text-white/50">
+        {displayRelease(game.release_date, game.release_window) ?? "Date not set"}
+      </div>
       <div className="mt-2 flex items-end justify-between gap-2">
         <div className="min-w-0">
           <div

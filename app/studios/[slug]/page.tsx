@@ -18,7 +18,7 @@ import { StudioGames } from "@/components/studio-games";
 import { StudioHero } from "@/components/studio-hero";
 import { StudioTimeline } from "@/components/studio-timeline";
 import { isCancelledPhase } from "@/lib/cancelled";
-import { formatLongUtc, studioAnswer } from "@/lib/format";
+import { displayRelease, formatLongUtc, studioAnswer } from "@/lib/format";
 import { leadershipBars } from "@/lib/leadership-bars";
 import { studioLeaders } from "@/lib/studio-leaders";
 import { isUpcomingLaunch } from "@/lib/highlights";
@@ -239,7 +239,7 @@ export default async function StudioPage({
                   <GameArt
                     slug={game.slug}
                     title={game.title}
-                    window={game.release_window}
+                    window={displayRelease(game.release_date, game.release_window)}
                     className="w-full shadow-none"
                     cancelled={isCancelledPhase(game.phase)}
                   />
@@ -247,7 +247,8 @@ export default async function StudioPage({
                     {game.title}
                   </div>
                   <div className="text-xs text-white/50">
-                    {game.release_window ?? "Date not set"}
+                    {displayRelease(game.release_date, game.release_window) ??
+                      "Date not set"}
                     {game.metacritic != null ? ` · ${game.metacritic}` : ""}
                   </div>
                 </Link>

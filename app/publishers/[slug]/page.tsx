@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { JsonLd } from "@/components/json-ld";
 import { MissingSlug } from "@/components/missing";
+import { displayRelease } from "@/lib/format";
 import { crumbGraph, pageMeta, siteOrigin } from "@/lib/search";
 import { getPublisherNote } from "@/lib/site-pages";
 
@@ -58,8 +59,7 @@ export default async function PublisherPage({
           {publisher.name}
         </h1>
         <p className="mt-3 text-base leading-7 text-white/85">
-          Studios and games stored for {publisher.name}. No biography is on
-          file.
+          {publisherSnippet(publisher).description}
         </p>
       </header>
       <section>
@@ -157,7 +157,8 @@ export default async function PublisherPage({
                   </Link>
                 </span>
                 <span className="text-sm text-white/55">
-                  {game.release_window ?? "Date not stored"}
+                  {displayRelease(game.release_date, game.release_window) ??
+                    "Date not stored"}
                 </span>
               </li>
             ))}

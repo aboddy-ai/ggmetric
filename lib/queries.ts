@@ -16,7 +16,7 @@ import { ENSURE_INGEST_RUNS } from "@/ingest/record";
 import { nextScheduledRun } from "@/ingest/schedule";
 import { query } from "./db";
 import { applyOpenFlagPoints, openFlagAdditions } from "./flag-scores";
-import { listedCall } from "./format";
+import { displayRelease, formatPrecision, listedCall } from "./format";
 import { highlightOutletAllowed } from "./outlets";
 import type {
   DecidedAward,
@@ -1017,13 +1017,19 @@ export async function getDataHealth() {
      LIMIT 1`,
   );
   // The adaptive cadence (ingest/cadence.ts) records the next expected pass; fall back to the old 3-day beat.
-  const cadence = await query<{ next_run_at: string }>(
-    "SELECT next_run_at::text FROM ingest_cadence WHERE id = 1",
+  const cadence = await query<{ next_run_at: string; mode: string | null }>(
+    "SELECT next_run_at::text, mode FROM ingest_cadence WHERE id = 1",
   ).catch(() => []);
   const nextRun = cadence[0]
     ? new Date(cadence[0].next_run_at)
     : nextScheduledRun();
-  return { ...counts, run: runs[0] ?? null, nextRunAt: nextRun.toISOString() };
+  const mode = cadence[0]?.mode === "daily" ? "daily" : "quiet";
+  return {
+    ...counts,
+    run: runs[0] ?? null,
+    nextRunAt: nextRun.toISOString(),
+    cadenceMode: mode as "daily" | "quiet",
+  };
 }
 
 export async function loadHeroFacts(): Promise<HeroFacts> {
@@ -1191,7 +1197,9 @@ export async function loadHeroFacts(): Promise<HeroFacts> {
       studioSlug: game.studio_slug,
       studioName: game.studio_name,
       releaseDate: game.release_date,
-      releaseWindow: game.release_window,
+      releaseWindow: game.release_date
+        ? formatPrecision(game.release_date.slice(0, 10), "day")
+        : game.release_window,
       platforms: game.platforms ?? [],
       cancelled: game.phase === "cancelled",
       locked: game.locked,
@@ -1224,7 +1232,7 @@ export async function loadHeroFacts(): Promise<HeroFacts> {
       studioSlug: event.studio_slug,
       studioName: event.studio_name,
       releaseDate: event.release_date,
-      releaseWindow: event.release_window,
+      releaseWindow: displayRelease(event.release_date, event.release_window),
       platforms: event.platforms ?? [],
     })),
   };
@@ -1482,7 +1490,10 @@ export async function recentDecidedAwards(): Promise<DecidedAward[]> {
           studioSlug: winner.studioSlug,
           studioName: winner.studioName,
           releaseDate: winner.releaseDate,
-          releaseWindow: game?.release_window ?? null,
+          releaseWindow: displayRelease(
+            game?.release_date ?? winner.releaseDate,
+            game?.release_window ?? null,
+          ),
           platforms: game?.platforms ?? [],
           cancelled: game?.phase === "cancelled",
           locked: true,

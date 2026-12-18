@@ -1,7 +1,15 @@
+import { STUDIO_TO_PERSON } from "@/content/entity-fixes";
 import { query } from "./db";
 import { indexableSlugs } from "./index-inputs";
+import { LEGACY_PUBLISHER_SLUGS, LEGACY_STUDIO_SLUGS } from "./snapshot-link";
 
 export type SitemapRow = { path: string; updated: string | null };
+
+const HIDDEN_STUDIO_SLUGS = new Set([
+  ...Object.keys(STUDIO_TO_PERSON),
+  ...Object.keys(LEGACY_STUDIO_SLUGS),
+]);
+const HIDDEN_PUBLISHER_SLUGS = new Set(Object.keys(LEGACY_PUBLISHER_SLUGS));
 
 /**
  * Every public page worth crawling: exactly the pages whose robots tag says index (lib/index-inputs.ts).
@@ -28,12 +36,17 @@ export async function listSitemapRows(): Promise<SitemapRow[]> {
     ...games
       .filter((row) => indexable.games.has(row.slug))
       .map((row) => ({ path: `/games/${row.slug}`, updated: row.updated })),
-    ...studios.map((row) => ({
-      path: `/studios/${row.slug}`,
-      updated: row.updated,
-    })),
+    ...studios
+      .filter((row) => !HIDDEN_STUDIO_SLUGS.has(row.slug))
+      .map((row) => ({
+        path: `/studios/${row.slug}`,
+        updated: row.updated,
+      })),
     ...publishers
-      .filter((row) => indexable.publishers.has(row.slug))
+      .filter(
+        (row) =>
+          indexable.publishers.has(row.slug) && !HIDDEN_PUBLISHER_SLUGS.has(row.slug),
+      )
       .map((row) => ({ path: `/publishers/${row.slug}`, updated: null })),
     ...people
       .filter((row) => indexable.people.has(row.slug))
