@@ -9,10 +9,10 @@ import { formatLongUtc } from "@/lib/format";
 export function ArticleCover({ article, sizes = "176px", className = "" }: { article: ArticleLink; sizes?: string; className?: string }) {
   if (article.heroGame) return <GameArt slug={article.heroGame} title={article.title} sizes={sizes} className={`w-full shadow-none ${className}`} />;
   if (article.heroImage) {
-    // Landscape "style cards" (GOTY scoreboard, etc.) must not use object-cover — portrait
-    // crop chops the left-aligned text on mobile shelves and the featured tile.
+    // Landscape "style cards" (GOTY scoreboard, etc.): keep a wide frame + contain so
+    // left-aligned text isn't center-cropped into gibberish on mobile shelves.
     // eslint-disable-next-line @next/next/no-img-element -- our own static SVG art
-    return <img src={article.heroImage} alt="" className={`aspect-[3/4] w-full bg-[#0d0d0d] object-contain object-center ${className}`} />;
+    return <img src={article.heroImage} alt="" className={`aspect-[16/9] w-full bg-[#0d0d0d] object-contain object-center ${className}`} />;
   }
   return (
     <div className={`flex aspect-[3/4] w-full flex-col justify-between bg-gradient-to-br from-[#1f3d24] via-[#141414] to-[#0d0d0d] p-3 ${className}`}>
