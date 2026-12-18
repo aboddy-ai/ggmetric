@@ -16,5 +16,8 @@ export const APPROVED_FACT_REVIEWS: string[] = [
   "a6e40137-b626-4ff7-a4b3-522f4ba189db", // Behold Studios location: Toronto, Canada
   "f2c49ce9-6a42-460e-827a-16956c2dfc47", // Screen Burn founded 2015-08-19
   "09e4c764-e4c6-4ec2-8a3e-4d68df4f10cf", // PlayerUnknown Productions closed 2026-08-18
+  "7261f2c6-ab1c-4185-86ec-ff3e758c53ad", // Jump Over the Age location: London, United Kingdom
 ];
-export const REJECTED_FACT_REVIEWS: string[] = [];
+export const REJECTED_FACT_REVIEWS: string[] = [
+  "c4b02893-0737-48ff-8b52-d7ac7efbf6ec", // Capcom Production Studio 4 closed 2005-01-01 (year placeholder)
+];
