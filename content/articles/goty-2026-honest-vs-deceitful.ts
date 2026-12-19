@@ -64,6 +64,7 @@ const article: Article = {
   highlightIds: [],
   // Local scorecard art only — do not set heroGame (keeps GTA off the cover / share backdrop).
   heroImage: "/articles/goty-2026-honest-vs-deceitful/hero.jpg",
+  coverImage: "/articles/goty-2026-honest-vs-deceitful/cover.jpg",
   blocks: [
     {
       type: "p",

@@ -38,6 +38,7 @@ const article: Article = {
   studioSlugs: [],
   highlightIds: [],
   heroImage: "/articles/sega-universe-2027-vote/hero.jpg",
+  coverImage: "/articles/sega-universe-2027-vote/cover.jpg",
   blocks: [
     {
       type: "p",

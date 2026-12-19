@@ -40,6 +40,7 @@ const article: Article = {
   studioSlugs: [],
   highlightIds: [],
   heroImage: "/articles/ign-masterpieces-70-ten-out-of-tens/hero.jpg",
+  coverImage: "/articles/ign-masterpieces-70-ten-out-of-tens/cover.jpg",
   blocks: [
     {
       type: "p",

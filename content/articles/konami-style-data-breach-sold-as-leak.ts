@@ -39,6 +39,7 @@ const article: Article = {
   studioSlugs: ["konami"],
   highlightIds: [],
   heroImage: "/articles/konami-style-data-breach-sold-as-leak/hero.jpg",
+  coverImage: "/articles/konami-style-data-breach-sold-as-leak/cover.jpg",
   blocks: [
     {
       type: "p",

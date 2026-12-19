@@ -18,6 +18,7 @@ const article: Article = {
   studioSlugs: [],
   highlightIds: [],
   heroImage: "/articles/zombie-war/hero.svg",
+  coverImage: "/articles/zombie-war/cover.jpg",
   blocks: [
     {
       type: "callout",
