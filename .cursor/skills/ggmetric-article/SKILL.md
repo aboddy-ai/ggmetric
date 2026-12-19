@@ -7,6 +7,8 @@ description: "Turn a story, link or screenshot Aaron sends into a sourced, inter
 
 Use when Aaron sends a story, link, tweet or screenshot and wants it on GGMetric, or asks to expand a highlight into an article.
 
+**Also load `.cursor/desk/ARTICLE-RULES.md`.** Those rules win on topic, sources, jokes, banned habits, structure, images, draft summary, and self-review. This skill still owns the reference bank, file wiring, and publish checks.
+
 ## Voice
 Keep comparisons on-genre: compare a space game to space games (Elite Dangerous), not unrelated favorites.
 
@@ -54,17 +56,20 @@ In a `checklist` block, `hit: true` renders a **red X** and `hit: false` renders
 - Labels must agree with their icon. Never put a negative word ("Missed", "No", "Failed") on an item that shows a green check, or a positive word on one that shows a red X. For report cards, label the result directly ("GTA 6: call held" with a check, "Wolverine: call missed" with an X).
 - Before the draft summary, list each item with the icon it will show (X or check) and read it back as a reader would. Include that list in the draft summary.
 
-No walls of text with one picture. Each article should use several interactive or visual blocks: `stats`, `timeline`, `checklist`, `factcheck`, `game`/`studio` cards, `youtube` (verified embeddable IDs only), `poll` (2-6 options, unique id), `callout`, `quote`.
+No walls of text with one picture. Each article mixes prose with **at least 5 different block types**: `stats`, `timeline`, `checklist`, `factcheck`, `game`/`studio` cards, `youtube` (verified embeddable IDs only), `poll` (2-6 options, unique id), `callout`, `quote`, `image`. List blocks are 3-8 items; summarize long source lists and link them.
 
 ## Source-of-truth rules
-- Research first with web search. Every fact links to a source (block `url` or inline `[label](https://...)`). Opinion is clearly ours.
+- Before writing, run the five checks in `.cursor/desk/ARTICLE-RULES.md`. If one fails, stop and tell Aaron.
+- Research first with web search. Need at least 3 independent sources from at least 2 different sites, beyond the subject's own page. Every fact links to a source (block `url` or inline `[label](https://...)`). Opinion is clearly ours.
 - Quotes: at most one per source, under 15 words. Paraphrase everything else.
-- Drama: present both sides with what people actually said. Don't use slurs or group labels as insults. If a claim (mass exodus, cancel campaign, bias) isn't backed by evidence, say so in a `factcheck` item (true / false / mixed / unproven).
+- Drama: present both sides with what people actually said. Don't use slurs or group labels as insults. If a claim (mass exodus, cancel campaign, bias) isn't backed by evidence, say so in a `factcheck` item (true / false / mixed / unproven). Every fact-check claim must be something real people said. No strawmen.
+- Aaron's joke stays in the voice, verdict, poll, and closing take. Never turn a joke into a stated fact. One `unproven` fact-check item is enough; no repeated disclaimers.
 - No photos of real people. Use official game art and screenshots (see Images), plus styled cards, stats and polls.
 - Headlines: capitalize every word except small words (and, if, the, a, of...).
+- No em dashes or spaced hyphens as clause punctuation (at most 2 in the article). No filler punchlines ("Here's the thing.", "Let that sink in.").
 
 ## Images (required on every article)
-Every article gets real game imagery: a hero, plus screenshots in the body where they fit (aim for 2-3, one near each major section). Source images while researching, before writing the draft summary. If a post is short on images, say so in the draft summary and give the reason, so Aaron can help.
+Every article gets real imagery of **its subject**: a hero, plus screenshots in the body where they fit (aim for 2-3, one near each major section). A store, company, or service story with no game screenshots uses fewer images or our own SVG under `public/articles/<slug>/`. Never fill the gap with art from unrelated games. Source images while researching, before writing the draft summary. If a post is short on images, say so in the draft summary and give the reason, so Aaron can help. Look at each screenshot before using it. Captions describe the shot and credit it; no inside jokes, and never admit the image is irrelevant.
 1. **Hero:** set `heroGame` to the main game's slug. It pulls official art from `GAME_ART` in `lib/artwork.ts` (cover 600x900, hero ~1920x620, `shots`). If the game has no entry there, add one in the same commit.
 2. **Finding official art:** use Steam first, then Xbox/PlayStation stores or the publisher's press kit. For a Steam game, in Aaron's personal Chrome on a store.steampowered.com tab, call `https://api.steampowered.com/IStoreBrowseService/GetItems/v1/` with `input_json={"ids":[{"appid":<id>}],"context":{"language":"english","country_code":"US"},"data_request":{"include_assets":true}}`. Build each URL as `https://shared.akamai.steamstatic.com/store_item_assets/` + `asset_url_format` with `${FILENAME}` replaced (drop the `?t=` part). Use `library_capsule_2x` for the cover and `library_hero` for the hero. New Steam apps don't serve the old `/steam/apps/<id>/library_600x900.jpg` paths.
 3. **Screenshots:** on the store page, collect `ss_<hash>.116x65.jpg` thumbnails and swap the suffix to `.1920x1080.jpg`. Look at them first (a contact-sheet screenshot) and pick shots that match what the section says. Skip menus and maps unless that's the point. Never use a shot showing a real person.
@@ -102,9 +107,9 @@ Aaron can also say "make that highlight an article" at any time. Find it in the 
 The sitemap, `/articles` index, NewsArticle JSON-LD, share card and polls (table `article_poll_votes`, created on first vote) are automatic.
 
 ## Review, then publish
-- Show Aaron a short summary of each draft (purpose, verdict, blocks, images used or missing, anything unproven) and get a go before publishing.
-- Commit from his **personal** Chrome profile (bosley.boddy), signed into GitHub as **aboddy-ai**. Never the work profile (signed in as web-onefirefly). Identify the browser by checking `meta[name=user-login]` is `aboddy-ai`. The selected browser can reset to another profile between turns, so re-check the login at the start of every turn that touches GitHub, not just once per session. If unsure, open a recognizable tab and ask him which window it showed up in.
-- Getting files into the page: write the content to a file in the session folder, inject an `<input type=file>` into the GitHub page, upload with the file_upload tool, then read it with `file.text()`.
-- Committing: POST FormData to `/aboddy-ai/ggmetric/create/main` (new files) or `/aboddy-ai/ggmetric/tree-save/main/<path>` (edits). Fields: message, placeholder_message, description (attribution trailer), commit-choice=direct, target_branch=main, commit=<head oid from /latest-commit/main JSON>, same_repo=1, content_changed=true, filename, new_filename, value. Headers: accept: application/json, github-verified-fetch: true, x-requested-with: XMLHttpRequest, x-fetch-nonce from `meta[name=fetch-nonce]`. For edits, fetch raw main and apply anchored replacements (each anchor must match exactly once).
-- Verify: SHA-256 of each committed file at the head commit equals the local file. Build status: `/aboddy-ai/ggmetric/commit/<oid>/status-details` gives `checksHeaderState` (Cloudflare Workers Builds auto-deploys main).
-- Check the live page (`/articles/<slug>`), then tell Aaron in one or two lines with the link.
+- Run `.cursor/desk/ARTICLE-QA.md` and the seven self-review questions in ARTICLE-RULES before the draft summary.
+- Show Aaron the full draft summary from ARTICLE-RULES section 6 (headline, dek, purpose, verdict, seo fields with counts, every block, checklist icons, images, unproven items, source/site counts) and get a go before publishing.
+- Cursor automations and this repo: commit with git and push to `aboddy-ai/ggmetric` `main`. Do not use the GitHub web UI.
+- Claude-in-Chrome fallback only if git is unavailable: commit from his **personal** Chrome profile (bosley.boddy), signed into GitHub as **aboddy-ai**. Never the work profile (signed in as web-onefirefly). Identify the browser by checking `meta[name=user-login]` is `aboddy-ai`.
+- Before overwriting a file, compare it with current main so you don't undo someone else's change. Don't run prettier over article files.
+- After deploy, check the live page (`/articles/<slug>`): images load, cards show names, checklist icons are right. Then tell Aaron in one or two lines with the link.

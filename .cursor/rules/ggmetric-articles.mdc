@@ -1,0 +1,13 @@
+---
+description: How to write and publish GGMetric articles (content/articles/*.ts). Read before creating or editing any article.
+globs: content/articles/**, lib/article-highlight-map.ts, lib/artwork.ts
+alwaysApply: false
+---
+
+# GGMetric Article Rules
+
+Follow `.cursor/desk/ARTICLE-RULES.md` in full before creating or editing any article. Also load `.cursor/skills/ggmetric-article/SKILL.md` for the reference bank and file wiring. If they disagree, ARTICLE-RULES wins.
+
+GGMetric articles add our take on studios and games. Byline is always `xebosley`. Never invent Aaron's hours, anecdotes, or opinions.
+
+Run the five checks, keep jokes out of the facts, skip the banned AI habits, and do not publish without Aaron's OK on the draft summary.
