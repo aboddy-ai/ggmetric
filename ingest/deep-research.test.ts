@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { GATE, normUrl, refreshDue, researchPriority } from "./deep-research";
+import { GATE, extractJsonObject, normUrl, refreshDue, researchPriority } from "./deep-research";
 
 const quiet = { activeGame: false, events30: 0, highImpact90: false, breakout: false, gameCount: 1, foundedYear: 2019, inArticle: false };
 
@@ -47,6 +47,11 @@ test("an empty page next to a game that's out stays below the bar (catalog indie
 
 test("an upcoming game on a filled-in page adds nothing by itself", () => {
   assert.equal(researchPriority({ ...quiet, upcomingScored: true }).score, 0);
+});
+
+test("extractJsonObject reads a fenced object and ignores surrounding prose", () => {
+  assert.equal(extractJsonObject('Here you go:\n```json\n{"ok":true}\n```\n'), '{"ok":true}');
+  assert.equal(extractJsonObject("no object here"), null);
 });
 
 test("a studio with nobody on file crosses the research bar", () => {
