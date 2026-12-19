@@ -47,7 +47,11 @@ async function headlineArt(article: Article): Promise<HeadlineArt> {
   if (article.heroPortrait) {
     return { cover: await artData(article.heroImage, 1_500_000), backdrop: null };
   }
-  return { cover: null, backdrop: await artData(article.heroImage, 1_500_000) };
+  const [cover, backdrop] = await Promise.all([
+    artData(article.coverImage, 1_500_000),
+    artData(article.heroImage, 1_500_000),
+  ]);
+  return { cover, backdrop };
 }
 
 function clip(text: string, max: number): string {
