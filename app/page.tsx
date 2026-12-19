@@ -342,7 +342,7 @@ export default async function HomePage() {
               </p>
             ) : (
               <div className="grid gap-3 lg:grid-cols-3">
-                {calls.slice(0, 3).map((game) => (
+                {calls.slice(0, 3).map((game, index) => (
                   <Link
                     key={game.slug}
                     href={`/games/${game.slug}`}
@@ -356,6 +356,7 @@ export default async function HomePage() {
                       sizes="80px"
                       className="w-20 shrink-0 shadow-none"
                       cancelled={isCancelledPhase(game.phase)}
+                      priority={index === 0}
                     />
                     <ScoreRing
                       value={game.flopRisk}
