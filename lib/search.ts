@@ -23,15 +23,16 @@ export function pageMeta(input: {
   const image = input.image
     ? [{ url: input.image, alt: input.title }]
     : undefined;
+  const canonical = `${siteOrigin()}${input.path === "/" ? "/" : input.path}`;
   return {
     title: input.title,
     description: input.description,
-    alternates: { canonical: input.path },
+    alternates: { canonical },
     robots: { index, follow: true },
     openGraph: {
       title: input.title,
       description: input.description,
-      url: input.path,
+      url: canonical,
       siteName: SITE_NAME,
       type: "website",
       images: image,
