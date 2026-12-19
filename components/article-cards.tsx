@@ -8,13 +8,26 @@ import { formatLongUtc } from "@/lib/format";
 /** Cover for an article: game box art, our own hero art, or a styled title card. */
 export function ArticleCover({ article, sizes = "176px", className = "" }: { article: ArticleLink; sizes?: string; className?: string }) {
   if (article.heroGame) return <GameArt slug={article.heroGame} title={article.title} sizes={sizes} className={`w-full shadow-none ${className}`} />;
+  if (article.coverImage) {
+    // eslint-disable-next-line @next/next/no-img-element -- our own static box-art cover (3:4)
+    return <img src={article.coverImage} alt="" loading="lazy" className={`aspect-[3/4] w-full bg-[#0d0d0d] object-cover ${className}`} />;
+  }
   if (article.heroImage) {
-    // Portrait covers match game box art (3:4). Wide style cards stay 16:9 so text is not cropped.
-    const frame = article.heroPortrait
-      ? "aspect-[3/4] object-cover"
-      : "aspect-[16/9] object-contain object-center";
-    // eslint-disable-next-line @next/next/no-img-element -- our own static SVG art
-    return <img src={article.heroImage} alt="" className={`${frame} w-full bg-[#0d0d0d] ${className}`} />;
+    if (article.heroPortrait) {
+      // The header art is already box-art sized (3:4).
+      // eslint-disable-next-line @next/next/no-img-element -- our own static art
+      return <img src={article.heroImage} alt="" className={`aspect-[3/4] w-full bg-[#0d0d0d] object-cover ${className}`} />;
+    }
+    // No box-art cover yet: keep the 3:4 box-art shape anyway. The wide image sits uncropped in the middle over a
+    // blurred copy of itself, so cards still line up. Make a real cover with scripts/article-cover.py.
+    return (
+      <div className={`relative aspect-[3/4] w-full overflow-hidden bg-[#0d0d0d] ${className}`}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- our own static art */}
+        <img src={article.heroImage} alt="" aria-hidden loading="lazy" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-50 blur-md" />
+        {/* eslint-disable-next-line @next/next/no-img-element -- our own static art */}
+        <img src={article.heroImage} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-contain" />
+      </div>
+    );
   }
   return (
     <div className={`flex aspect-[3/4] w-full flex-col justify-between bg-gradient-to-br from-[#1f3d24] via-[#141414] to-[#0d0d0d] p-3 ${className}`}>
