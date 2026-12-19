@@ -18,6 +18,23 @@ describe("gameAnswer", () => {
     assert.doesNotMatch(text, /case file/);
   });
 
+  it("does not call a post-launch score a pre-launch call", () => {
+    const text = gameAnswer({
+      asOf: "October 22, 2026",
+      title: "Marvel's Wolverine",
+      band: "Mixed",
+      flopRisk: 47,
+      outcome: "Solid",
+      lockLabel: null,
+      hindsight: true,
+    });
+    assert.equal(
+      text,
+      "Marvel's Wolverine is graded Solid. Hindsight score Mixed, Flop Risk 47/100.",
+    );
+    assert.doesNotMatch(text, /Our call/);
+  });
+
   it("asks if an upcoming game will be good, without database phrasing", () => {
     const text = gameAnswer({
       asOf: "December 7, 2026",

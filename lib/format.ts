@@ -193,6 +193,8 @@ export function gameAnswer(input: {
   outcome: string | null;
   lockLabel: string | null;
   released?: boolean;
+  /** Official score saved after release: not a pre-launch call. */
+  hindsight?: boolean;
   /** For games we keep for a studio's record but never scored. */
   context?: {
     studio: string | null;
@@ -208,7 +210,9 @@ export function gameAnswer(input: {
   if (input.outcome && input.outcome !== "Pending") {
     const call =
       input.band !== input.outcome
-        ? ` Our call was ${input.band}, Flop Risk ${risk}/100.`
+        ? input.hindsight
+          ? ` Hindsight score ${input.band}, Flop Risk ${risk}/100.`
+          : ` Our call was ${input.band}, Flop Risk ${risk}/100.`
         : ` Flop Risk ${risk}/100.`;
     return `${input.title} is graded ${input.outcome}.${call}`;
   }

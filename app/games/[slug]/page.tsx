@@ -111,9 +111,14 @@ export async function generateMetadata({
   const closed = data.lock?.band != null && CLOSED_BANDS.has(data.lock.band);
   const reading = closed ? data.prediction : data.shown;
   const metaToday = new Date().toISOString().slice(0, 10);
+  const metaReleaseDay = data.game.release_date?.slice(0, 10) ?? null;
   const metaReleased =
-    data.game.release_date != null &&
-    data.game.release_date.slice(0, 10) <= metaToday;
+    metaReleaseDay != null && metaReleaseDay <= metaToday;
+  const metaHindsight = Boolean(
+    metaReleaseDay &&
+      reading?.created_at &&
+      reading.created_at.slice(0, 10) > metaReleaseDay,
+  );
   const description = gameAnswer({
     asOf: reading ? formatLongUtc(reading.created_at) : "the latest entry",
     title: data.game.title,
@@ -122,6 +127,7 @@ export async function generateMetadata({
     outcome: data.lock?.band ?? null,
     lockLabel: null,
     released: metaReleased && !isCancelledPhase(data.game.phase),
+    hindsight: metaHindsight,
     context: {
       studio: data.game.studio_name ?? null,
       year: data.game.release_date ? data.game.release_date.slice(0, 4) : null,
@@ -990,6 +996,7 @@ export default async function GamePage({
       game.release_date != null &&
       game.release_date.slice(0, 10) <= today &&
       !isCancelledPhase(game.phase),
+    hindsight: Boolean(callView?.hindsight),
     context: {
       studio: game.studio_name ?? null,
       year: game.release_date ? game.release_date.slice(0, 4) : null,
