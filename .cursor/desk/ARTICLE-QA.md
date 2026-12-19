@@ -26,6 +26,7 @@ Run this **after** drafting and **before** the draft summary. Full Pitch, Daily,
 
 ## Images
 - Hero: `heroGame` for a game piece, or a landscape `heroImage` style card when the piece is not about one game.
+- `heroImage` always comes with a portrait `coverImage` (900×1200, 3:4) so cards line up with box art. How: `.cursor/desk/ARTICLE-IMAGES.md`.
 - Do **not** stack hero + game card + cover + key art of the same asset.
 - Body images must **show the story**: official store/publisher screenshots, plus our own SVGs when UI/flow needs explaining. Store/company stories with no game screenshots use fewer images or local SVG, never unrelated game art.
 - Never use outlet screenshots, Reddit/YouTuber photos, or Game Pass promo tiles mistaken for platform art.

@@ -102,6 +102,7 @@ Every article mixes prose with **at least 5 different block types**. A typical s
 - Caption = what's in the shot + credit ("Image: Octopus Embrace, via Steam.").
 - Check every URL loads before committing.
 - Landscape style-card heroes (`heroImage`) are fine when the piece is not about one game. Don't also stack the same game's cover, card, and key art.
+- **Cards are box art (3:4).** Any article with a `heroImage` also needs a 900×1200 `coverImage` for the cards. Make it with `scripts/article-cover.py`. See `.cursor/desk/ARTICLE-IMAGES.md`.
 
 ---
 
