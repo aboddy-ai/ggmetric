@@ -44,6 +44,9 @@ async function headlineArt(article: Article): Promise<HeadlineArt> {
     const [cover, backdrop] = await Promise.all([artData(set?.cover, 1_500_000), artData(hero, 2_500_000)]);
     return { cover, backdrop };
   }
+  if (article.heroPortrait) {
+    return { cover: await artData(article.heroImage, 1_500_000), backdrop: null };
+  }
   return { cover: null, backdrop: await artData(article.heroImage, 1_500_000) };
 }
 

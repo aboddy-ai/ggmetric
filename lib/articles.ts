@@ -70,7 +70,7 @@ export type ArticleBlock =
   | { type: "studio"; slug: string; note?: string }
   | { type: "poll"; id: string; question: string; options: string[] }
   | { type: "youtube"; id: string; title: string }
-  | { type: "image"; src: string; alt: string; caption?: string }
+  | { type: "image"; src: string; alt: string; caption?: string; portrait?: boolean }
   | {
       type: "factcheck";
       items: {
@@ -105,6 +105,8 @@ export type Article = {
   heroGame?: string;
   /** Header art we made ourselves (a path under /public), used when there is no game cover. */
   heroImage?: string;
+  /** True when heroImage is box-art sized (3:4), so cards match game covers instead of a wide banner. */
+  heroPortrait?: boolean;
   blocks: ArticleBlock[];
   sources: { title: string; url: string }[];
   /**
@@ -162,6 +164,7 @@ export type ArticleLink = Pick<
   | "highlightIds"
   | "heroGame"
   | "heroImage"
+  | "heroPortrait"
 >;
 
 export function toLink(article: Article): ArticleLink {
@@ -176,6 +179,7 @@ export function toLink(article: Article): ArticleLink {
     highlightIds,
     heroGame,
     heroImage,
+    heroPortrait,
   } = article;
   return {
     slug,
@@ -188,6 +192,7 @@ export function toLink(article: Article): ArticleLink {
     highlightIds,
     heroGame,
     heroImage,
+    heroPortrait,
   };
 }
 

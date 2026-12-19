@@ -191,9 +191,27 @@ export function ArticleBlocks({ blocks, polls, games }: { blocks: ArticleBlock[]
             );
           case "image":
             return (
-              <figure key={index} className="overflow-hidden rounded-lg ring-1 ring-white/10">
+              <figure
+                key={index}
+                className={
+                  block.portrait
+                    ? "mx-auto w-64 overflow-hidden rounded-lg ring-1 ring-white/10 sm:w-72 md:w-80"
+                    : "overflow-hidden rounded-lg ring-1 ring-white/10"
+                }
+              >
                 {/* eslint-disable-next-line @next/next/no-img-element -- our own static SVG art */}
-                <img src={block.src} alt={block.alt} loading="lazy" className="block h-auto w-full bg-[#0d0d0d]" />
+                <img
+                  src={block.src}
+                  alt={block.alt}
+                  loading="lazy"
+                  width={block.portrait ? 900 : undefined}
+                  height={block.portrait ? 1200 : undefined}
+                  className={
+                    block.portrait
+                      ? "block aspect-[3/4] h-auto w-full bg-[#0d0d0d] object-cover"
+                      : "block h-auto w-full bg-[#0d0d0d]"
+                  }
+                />
                 {block.caption ? <figcaption className="bg-[#141414] px-3 py-2 text-xs leading-5 text-white/60">{block.caption}</figcaption> : null}
               </figure>
             );

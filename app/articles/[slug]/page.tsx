@@ -133,7 +133,7 @@ export default async function ArticlePage({
         <ShareBar path={articleHref(article.slug)} title={article.title} />
       </header>
 
-      {article.heroImage ? (
+      {article.heroImage && !article.heroPortrait ? (
         // eslint-disable-next-line @next/next/no-img-element -- our own static SVG art
         <img
           src={article.heroImage}
@@ -149,6 +149,15 @@ export default async function ArticlePage({
             title={games[article.heroGame] ?? article.title}
             className="w-24 shrink-0 shadow-none md:w-32"
             priority
+          />
+        ) : article.heroImage && article.heroPortrait ? (
+          // eslint-disable-next-line @next/next/no-img-element -- our own static SVG art
+          <img
+            src={article.heroImage}
+            alt=""
+            width={900}
+            height={1200}
+            className="aspect-[3/4] w-24 shrink-0 rounded-sm object-cover ring-1 ring-white/10 md:w-32"
           />
         ) : null}
         <div className="flex flex-col justify-center">
