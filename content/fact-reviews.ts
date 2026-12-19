@@ -17,6 +17,9 @@ export const APPROVED_FACT_REVIEWS: string[] = [
   "f2c49ce9-6a42-460e-827a-16956c2dfc47", // Screen Burn founded 2015-08-19
   "09e4c764-e4c6-4ec2-8a3e-4d68df4f10cf", // PlayerUnknown Productions closed 2026-08-18
   "7261f2c6-ab1c-4185-86ec-ff3e758c53ad", // Jump Over the Age location: London, United Kingdom
+  "f445205f-2db8-4acc-bfe9-3e01f1291932", // Eurocom Entertainment Software closed 2012-12-06
+  "ff1fd619-8a56-4b27-8117-c2d31305a7c5", // Tribute Games founded 2011-05-09
+  "de2fd231-d32c-4489-8eae-be6bf3f119e8", // Blind Squirrel Games location: Irvine, California, United States
 ];
 export const REJECTED_FACT_REVIEWS: string[] = [
   "c4b02893-0737-48ff-8b52-d7ac7efbf6ec", // Capcom Production Studio 4 closed 2005-01-01 (year placeholder)
