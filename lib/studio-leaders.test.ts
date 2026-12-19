@@ -39,3 +39,22 @@ test("founders first, one entry per person, unrelated roles dropped", () => {
   );
   assert.equal(leaders[1].open, false);
 });
+
+test("alias rows for the same founder collapse to one leader", () => {
+  const leaders = studioLeaders([
+    role({
+      person_name: "Liang Qiwei (Soulframe)",
+      person_slug: "liang-qiwei-soulframe",
+      title: "Founder, CEO, and director/producer of Phantom Blade Zero",
+      start_date: "2011-01-01",
+    }),
+    role({
+      person_name: "Liang Qiwei (Soulframe Liang)",
+      person_slug: "liang-qiwei-soulframe-liang",
+      title: "Founder, CEO, director and producer of Phantom Blade Zero",
+      start_date: "2011-08-01",
+    }),
+  ]);
+  assert.equal(leaders.length, 1);
+  assert.equal(leaders[0].slug, "liang-qiwei-soulframe");
+});

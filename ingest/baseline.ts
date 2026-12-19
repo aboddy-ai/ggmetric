@@ -277,17 +277,22 @@ async function scoreGame(
     game,
     previous,
   );
+  const today = new Date().toISOString().slice(0, 10);
+  const released = Boolean(game.release_date && game.release_date.slice(0, 10) <= today);
   const note = previous
     ? `Scheduled re-check by GGMetric with the ${CURRENT_WEIGHT_VERSION} methodology from ${basis} and the news on file. ` +
       `The official prediction is unchanged. ${summary.slice(0, 300)}`
-    : `Starting score, set by GGMetric with the ${CURRENT_WEIGHT_VERSION} methodology from ${basis} and the news on file. ` +
-      `News sweeps move it from here. ${summary.slice(0, 300)}`;
+    : released
+      ? `Scored in hindsight after launch, with the ${CURRENT_WEIGHT_VERSION} methodology from ${basis} and the news on file. ` +
+        `This is not a pre-launch call. ${summary.slice(0, 300)}`
+      : `Starting score, set by GGMetric with the ${CURRENT_WEIGHT_VERSION} methodology from ${basis} and the news on file. ` +
+        `News sweeps move it from here. ${summary.slice(0, 300)}`;
   await insertScoreSnapshot(
     db,
     game.id,
     { values, reasons, risk, band },
     note,
-    previous == null,
+    previous == null && !released,
   );
   return `${risk} ${band}`;
 }
@@ -321,8 +326,12 @@ export async function runBaselinePass(
       `SELECT g.id, g.slug, g.title, g.release_date::text, g.release_window, g.platforms, g.genre,
               s.id AS studio_id, s.name AS studio_name
        FROM (SELECT * FROM games WHERE NOT is_dlc) g JOIN studios s ON s.id = g.studio_id
-       WHERE s.slug = ANY($1::text[]) AND g.phase NOT IN ('locked', 'cancelled', 'post_launch')
-         AND (g.release_date IS NULL OR g.release_date > CURRENT_DATE)
+       WHERE s.slug = ANY($1::text[]) AND g.phase NOT IN ('locked', 'cancelled')
+         AND (
+           g.phase = 'post_launch'
+           OR g.release_date IS NULL
+           OR g.release_date > CURRENT_DATE
+         )
          AND NOT EXISTS (
            SELECT 1 FROM score_snapshots snap JOIN signal_scores sig ON sig.snapshot_id = snap.id
            WHERE snap.game_id = g.id

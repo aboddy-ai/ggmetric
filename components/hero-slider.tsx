@@ -9,8 +9,8 @@ import { ScoreRing } from "@/components/score-ring";
 import { StudioMark } from "@/components/studio-mark";
 import type { HeroLineupItem, HeroSlide } from "@/lib/hero-slides";
 
-const EPIC_LOGO_DARK = "https://cdn.simpleicons.org/epicgames/000000";
-const EPIC_LOGO_LIGHT = "https://cdn.simpleicons.org/epicgames/ffffff";
+const EPIC_LOGO_DARK = "/stores/epic.svg";
+const EPIC_LOGO_LIGHT = "/stores/epic.svg";
 
 /** Subscription slides wear the service's colors: its logo scattered behind the art, a tinted wash, its own button. */
 const SERVICE_BRAND = {
@@ -27,7 +27,7 @@ const SERVICE_BRAND = {
     glow: "radial-gradient(ellipse at 82% 18%, rgba(16,124,16,0.55), transparent 58%), radial-gradient(ellipse at 6% 100%, rgba(16,124,16,0.38), transparent 55%), linear-gradient(to bottom, transparent 62%, rgba(0,0,0,0.6))",
   },
   psplus: {
-    logo: "https://cdn.simpleicons.org/playstation/ffffff",
+    logo: "/stores/playstation.svg",
     label: "PlayStation Plus",
     pillLogo: "h-4 md:h-5",
     marks: ["h-64 w-auto md:h-[30rem]", "h-28 w-auto", "h-44 w-auto"],
@@ -39,7 +39,7 @@ const SERVICE_BRAND = {
   },
   // Store sale slides: each store's own colors; Xbox and Nintendo have no hosted mark we can use, so they get a text pill.
   steam: {
-    logo: "https://cdn.simpleicons.org/steam/ffffff",
+    logo: "/stores/steam.svg",
     label: "Steam Sale",
     pillLogo: "h-4 md:h-5",
     marks: ["h-64 w-auto md:h-[30rem]", "h-28 w-auto", "h-44 w-auto"],
@@ -50,7 +50,7 @@ const SERVICE_BRAND = {
     glow: "radial-gradient(ellipse at 82% 18%, rgba(42,71,94,0.75), transparent 58%), radial-gradient(ellipse at 6% 100%, rgba(102,192,244,0.3), transparent 55%), linear-gradient(to bottom, transparent 62%, rgba(0,0,0,0.6))",
   },
   playstation: {
-    logo: "https://cdn.simpleicons.org/playstation/ffffff",
+    logo: "/stores/playstation.svg",
     label: "PlayStation Store",
     pillLogo: "h-4 md:h-5",
     marks: ["h-64 w-auto md:h-[30rem]", "h-28 w-auto", "h-44 w-auto"],

@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 import { Pool } from "pg";
 import {
   LEGACY_GAME_SLUGS,
+  LEGACY_PERSON_SLUGS,
   LEGACY_PUBLISHER_SLUGS,
   LEGACY_STUDIO_SLUGS,
   snapshotDateKeys,
@@ -33,6 +34,11 @@ async function legacyRedirects(): Promise<
     ...Object.entries(LEGACY_PUBLISHER_SLUGS).map(([from, to]) => ({
       source: `/publishers/${from}`,
       destination: `/publishers/${to}`,
+      permanent: true,
+    })),
+    ...Object.entries(LEGACY_PERSON_SLUGS).map(([from, to]) => ({
+      source: `/people/${from}`,
+      destination: `/people/${to}`,
       permanent: true,
     })),
     // People who were filed as studios (Kai Cenat, Kenny Sun, Matthias Linda).

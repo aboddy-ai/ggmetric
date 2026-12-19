@@ -154,7 +154,8 @@ export function studioSnippet(input: {
     input.graded > 0
       ? `${input.solidOrBetter} of ${input.graded} graded games landed Hit or Solid.`
       : "";
-  return { title, description: sentences([who, runBy, call, record].filter(Boolean), DESC_MAX) };
+  const hook = call || record ? "" : "Flop Risk, founders and track record on GGMetric.";
+  return { title, description: sentences([who, runBy, call, record, hook].filter(Boolean), DESC_MAX) };
 }
 
 export type PersonSnippetRole = {
@@ -250,6 +251,9 @@ export function personSnippet(input: {
         `${input.name}'s studios, games and career moves, tracked by GGMetric.`,
       );
   }
+  if (parts.join(" ").length < 110) {
+    parts.push("Career, studios and games tracked by GGMetric.");
+  }
 
   return {
     title: clip(title, TITLE_MAX),
@@ -286,7 +290,11 @@ export function publisherSnippet(input: {
     );
   if (input.games.length)
     parts.push(
-      `GGMetric Flop Risk and grades for ${list(input.games.map((g) => g.title))} and more.`,
+      `GGMetric Flop Risk and grades for ${list(input.games.map((g) => g.title))}${input.games.length > 3 ? " and more" : ""}.`,
+    );
+  else if (input.studios.length)
+    parts.push(
+      `Studio track records, upcoming games and Flop Risk on GGMetric.`,
     );
   if (parts.length === 0)
     parts.push(

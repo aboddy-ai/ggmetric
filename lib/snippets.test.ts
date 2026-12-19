@@ -109,6 +109,14 @@ describe("search snippets", () => {
         .title,
       /Studios, Games and Flop Risk/,
     );
+    const kadokawa = publisherSnippet({
+      name: "Kadokawa Corporation",
+      studios: [{ name: "FromSoftware" }],
+      games: [{ title: "The Duskbloods" }, { title: "Armored Core Prisoner's Vigil" }],
+    });
+    assert.match(kadokawa.description, /owns FromSoftware/);
+    assert.match(kadokawa.description, /Flop Risk and grades for The Duskbloods and Armored Core Prisoner's Vigil/);
+    assert.ok(kadokawa.description.length <= 155, kadokawa.description);
   });
 
   it("keeps thin people and publisher pages out of the index", () => {

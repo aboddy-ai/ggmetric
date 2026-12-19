@@ -93,3 +93,20 @@ export const STUDIO_TO_PERSON: Record<string, string> = {
   "kenny-sun": "kenny-sun",
   "matthias-linda": "matthias-linda",
 };
+
+export type PersonMerge = {
+  from: string;
+  into: string;
+  name: string;
+  note: string;
+};
+
+/** Duplicate people rows for the same founder. */
+export const PERSON_MERGES: PersonMerge[] = [
+  {
+    from: "liang-qiwei-soulframe-liang",
+    into: "liang-qiwei-soulframe",
+    name: "Liang Qiwei (Soulframe)",
+    note: "S-Game listed Liang Qiwei twice under two alias slugs.",
+  },
+];

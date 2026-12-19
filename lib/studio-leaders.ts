@@ -43,14 +43,27 @@ function rank(role: StudioRole): number {
   return 0;
 }
 
+/** Same person filed twice under alias slugs, e.g. "Liang Qiwei (Soulframe)" and "Liang Qiwei (Soulframe Liang)". */
+export function personKey(name: string, slug: string): string {
+  const bare = name.replace(/\s*\([^)]*\)/g, "").replace(/\s+/g, " ").trim().toLowerCase();
+  return bare || slug;
+}
+
 /** One entry per person, their most senior role here. Founders first, then open studio roles, then game leads. */
 export function studioLeaders(roles: StudioRole[]): StudioLeader[] {
   const best = new Map<string, StudioRole>();
   for (const role of roles) {
     if (rank(role) === 0) continue;
-    const held = best.get(role.person_slug);
+    const key = personKey(role.person_name, role.person_slug);
+    const held = best.get(key);
     if (!held || rank(role) > rank(held) || (rank(role) === rank(held) && !role.end_date && held.end_date))
-      best.set(role.person_slug, role);
+      best.set(key, role);
+    else if (
+      held &&
+      rank(role) === rank(held) &&
+      role.person_slug.length < held.person_slug.length
+    )
+      best.set(key, role);
   }
   return [...best.values()]
     .map((role) => ({

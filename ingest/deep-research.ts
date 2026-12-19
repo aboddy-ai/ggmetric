@@ -309,16 +309,27 @@ export async function askClaude<T = Found>(prompt: string, maxSearches: number):
     .filter((part) => part.type === "text")
     .map((part) => part.text ?? "")
     .join("");
-  const start = text.indexOf("{");
-  const end = text.lastIndexOf("}");
-  if (start < 0 || end < start) throw new Error("research returned no JSON");
-  const raw = text.slice(start, end + 1);
+  const raw = extractJsonObject(text);
+  if (!raw) {
+    // Search-heavy answers sometimes come back as prose. Ask for the same facts as JSON only.
+    return { found: (await repairJson(key, text || "(empty research reply)")) as unknown as T, urls };
+  }
   try {
     return { found: JSON.parse(raw) as T, urls };
   } catch {
     // A stray quote or comma in a long answer: have Claude return the same content as valid JSON (no new facts).
     return { found: (await repairJson(key, raw)) as unknown as T, urls };
   }
+}
+
+/** Pull the first JSON object out of a model reply, including a fenced ```json block. */
+export function extractJsonObject(text: string): string | null {
+  const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  const source = fenced?.[1] ?? text;
+  const start = source.indexOf("{");
+  const end = source.lastIndexOf("}");
+  if (start < 0 || end < start) return null;
+  return source.slice(start, end + 1);
 }
 
 async function repairJson(key: string, raw: string): Promise<Found> {

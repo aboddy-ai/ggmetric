@@ -2,10 +2,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   PEOPLE_FROM_STUDIOS,
+  PERSON_MERGES,
   PUBLISHER_MERGES,
   STUDIO_MERGES,
   STUDIO_TO_PERSON,
 } from "../content/entity-fixes";
+import { LEGACY_PERSON_SLUGS } from "../lib/snapshot-link";
 import {
   LEGACY_PUBLISHER_SLUGS,
   LEGACY_STUDIO_SLUGS,
@@ -36,6 +38,17 @@ test("publisher merges cover EA, Plaion, and Sega Europe twins", () => {
   assert.equal(
     LEGACY_PUBLISHER_SLUGS["plaion-gmbh-formerly-koch-media-part-of-embracer-group"],
     "plaion",
+  );
+});
+
+test("duplicate founder rows merge onto the kept person slug", () => {
+  assert.deepEqual(
+    PERSON_MERGES.map((m) => [m.from, m.into]),
+    [["liang-qiwei-soulframe-liang", "liang-qiwei-soulframe"]],
+  );
+  assert.equal(
+    LEGACY_PERSON_SLUGS["liang-qiwei-soulframe-liang"],
+    "liang-qiwei-soulframe",
   );
 });
 

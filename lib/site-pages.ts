@@ -179,9 +179,9 @@ export async function getPublisherNote(
             s.slug AS studio_slug, s.name AS studio_name
      FROM (SELECT * FROM games WHERE NOT is_dlc) g
      JOIN studios s ON s.id = g.studio_id
-     JOIN publishers p ON p.id = g.publisher_id
-     WHERE p.slug = $1
-     ORDER BY g.release_date NULLS LAST, g.title`,
+     JOIN publishers p ON p.slug = $1
+     WHERE g.publisher_id = p.id OR s.current_owner_id = p.id
+     ORDER BY g.release_date DESC NULLS LAST, g.title`,
     [slug],
   );
   return { ...publisher, studios, ownership, games };

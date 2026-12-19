@@ -192,6 +192,9 @@ export function gameAnswer(input: {
   flopRisk: number | null;
   outcome: string | null;
   lockLabel: string | null;
+  released?: boolean;
+  /** Official score saved after release: not a pre-launch call. */
+  hindsight?: boolean;
   /** For games we keep for a studio's record but never scored. */
   context?: {
     studio: string | null;
@@ -203,12 +206,21 @@ export function gameAnswer(input: {
   };
 }): string {
   if (input.flopRisk == null || !input.band) return unscoredGameAnswer(input.title, input.context);
-  const base = `As of ${input.asOf}, GGMetric rates ${input.title} a ${input.band}, with a Flop Risk of ${input.flopRisk} out of 100, where lower is safer.`;
+  const risk = Math.round(input.flopRisk);
   if (input.outcome && input.outcome !== "Pending") {
-    return `${base} The case file's locked outcome is ${input.outcome}.`;
+    const call =
+      input.band !== input.outcome
+        ? input.hindsight
+          ? ` Hindsight score ${input.band}, Flop Risk ${risk}/100.`
+          : ` Our call was ${input.band}, Flop Risk ${risk}/100.`
+        : ` Flop Risk ${risk}/100.`;
+    return `${input.title} is graded ${input.outcome}.${call}`;
   }
-  if (input.lockLabel) return `${base} The outcome locks ${input.lockLabel}.`;
-  return base;
+  if (input.released) {
+    return `${input.title} is out. GGMetric called it ${input.band}, Flop Risk ${risk}/100. Reviews vs. our call.`;
+  }
+  const lock = input.lockLabel ? ` The outcome locks ${input.lockLabel}.` : "";
+  return `Is ${input.title} going to be good? GGMetric rates it ${input.band}, Flop Risk ${risk}/100. Lower is safer.${lock}`;
 }
 
 /** A back-catalog game: what it is and how it landed, in plain words. Never "database" talk. */

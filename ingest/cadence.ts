@@ -54,8 +54,8 @@ export async function measureBacklog(db: Db, today: string): Promise<Backlog> {
             AND (g.lock_tried_at IS NULL OR g.lock_tried_at < now() - interval '3 days')) AS to_grade,
          (SELECT count(*)::int FROM games WHERE igdb_id IS NULL AND phase NOT IN ('locked', 'cancelled')
             AND (igdb_tried_at IS NULL OR igdb_tried_at < now() - interval '30 days')) AS to_link,
-         (SELECT count(*)::int FROM (SELECT * FROM games WHERE NOT is_dlc) g WHERE g.phase NOT IN ('locked', 'cancelled', 'post_launch')
-            AND (g.release_date IS NULL OR g.release_date > $1::date)
+         (SELECT count(*)::int FROM (SELECT * FROM games WHERE NOT is_dlc) g WHERE g.phase NOT IN ('locked', 'cancelled')
+            AND (g.phase = 'post_launch' OR g.release_date IS NULL OR g.release_date > $1::date)
             AND NOT EXISTS (SELECT 1 FROM score_snapshots s JOIN signal_scores sig ON sig.snapshot_id = s.id WHERE s.game_id = g.id)) AS unscored`,
       [today],
     )
