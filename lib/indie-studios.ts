@@ -7,6 +7,7 @@
  */
 
 export const INDIE_STUDIOS: ReadonlySet<string> = new Set([
+  "mune-studio-limited", "fair-play-labs",
   "screen-burn",
   "fateless", "chucklefish-robotality",
   "alliance-arts", "telltale-games",
@@ -26,6 +27,7 @@ export const INDIE_STUDIOS: ReadonlySet<string> = new Set([
 
 /** Reviewed and not indie: publisher-owned, or big independents (CD Projekt RED, Remedy, Valve). */
 export const NOT_INDIE_STUDIOS: ReadonlySet<string> = new Set([
+  "square-enix", "frozen-district", "s-game-studio", "rebellion", "milestone-s-r-l",
   "naked-rain",
   "eclipse-glow-games", "playerunknown-productions", "blind-squirrel-games", "11-bit-studios", "arrowhead-game-studios",
   "clout-games",
