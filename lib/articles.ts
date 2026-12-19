@@ -103,10 +103,15 @@ export type Article = {
   highlightIds: string[];
   /** Header art: a game's cover from our art set, or none (a styled title card is drawn). */
   heroGame?: string;
-  /** Header art we made ourselves (a path under /public), used when there is no game cover. */
+  /** Header art we made ourselves (a path under /public), used when there is no game cover. Wide is fine here. */
   heroImage?: string;
   /** True when heroImage is box-art sized (3:4), so cards match game covers instead of a wide banner. */
   heroPortrait?: boolean;
+  /**
+   * Box-art cover for the article cards (3:4, 900x1200, a path under /public). Required with heroImage so every
+   * card has the same shape as game box art. Make it with scripts/article-cover.py; see .cursor/desk/ARTICLE-IMAGES.md.
+   */
+  coverImage?: string;
   blocks: ArticleBlock[];
   sources: { title: string; url: string }[];
   /**
@@ -165,6 +170,7 @@ export type ArticleLink = Pick<
   | "heroGame"
   | "heroImage"
   | "heroPortrait"
+  | "coverImage"
 >;
 
 export function toLink(article: Article): ArticleLink {
@@ -180,6 +186,7 @@ export function toLink(article: Article): ArticleLink {
     heroGame,
     heroImage,
     heroPortrait,
+    coverImage,
   } = article;
   return {
     slug,
@@ -193,6 +200,7 @@ export function toLink(article: Article): ArticleLink {
     heroGame,
     heroImage,
     heroPortrait,
+    coverImage,
   };
 }
 

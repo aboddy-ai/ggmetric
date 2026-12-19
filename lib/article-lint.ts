@@ -124,6 +124,14 @@ export function lintArticle(article: Article): LintFinding[] {
   // No game: a styled title card is drawn instead, which is fine.
   if (!article.heroGame && !article.heroImage && article.gameSlugs.length)
     add("error", "Images", "No hero image (heroGame or heroImage)");
+  // Cards are box art (3:4). A made header image needs a matching portrait cover, or the card falls back to a
+  // letterboxed version of the wide image.
+  if (article.heroImage && !article.heroGame && !article.coverImage && !article.heroPortrait)
+    add(
+      "warn",
+      "Images",
+      "heroImage without coverImage; make a 900x1200 cover with scripts/article-cover.py (.cursor/desk/ARTICLE-IMAGES.md)",
+    );
   if (images < 2 && article.purpose !== "concept")
     add(
       "warn",
