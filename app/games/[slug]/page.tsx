@@ -121,6 +121,7 @@ export async function generateMetadata({
     flopRisk: reading?.flop_risk ?? null,
     outcome: data.lock?.band ?? null,
     lockLabel: null,
+    released: metaReleased && !isCancelledPhase(data.game.phase),
     context: {
       studio: data.game.studio_name ?? null,
       year: data.game.release_date ? data.game.release_date.slice(0, 4) : null,
@@ -985,6 +986,10 @@ export default async function GamePage({
     flopRisk: reading?.flop_risk ?? null,
     outcome: lock?.band ?? null,
     lockLabel: null,
+    released:
+      game.release_date != null &&
+      game.release_date.slice(0, 10) <= today &&
+      !isCancelledPhase(game.phase),
     context: {
       studio: game.studio_name ?? null,
       year: game.release_date ? game.release_date.slice(0, 4) : null,
