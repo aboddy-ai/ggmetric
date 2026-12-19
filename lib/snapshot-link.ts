@@ -45,3 +45,8 @@ export const LEGACY_PUBLISHER_SLUGS: Record<string, string> = {
   "plaion-gmbh-formerly-koch-media-part-of-embracer-group": "plaion",
   "sega-sega-europe": "sega-europe",
 };
+
+/** Duplicate people rows merged Dec 19, 2026. */
+export const LEGACY_PERSON_SLUGS: Record<string, string> = {
+  "liang-qiwei-soulframe-liang": "liang-qiwei-soulframe",
+};

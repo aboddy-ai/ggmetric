@@ -1,9 +1,11 @@
 import type { QueryResult, QueryResultRow } from "pg";
 import {
   PEOPLE_FROM_STUDIOS,
+  PERSON_MERGES,
   PUBLISHER_MERGES,
   STUDIO_MERGES,
   type PersonFromStudio,
+  type PersonMerge,
   type PublisherMerge,
   type StudioMerge,
 } from "../content/entity-fixes";
@@ -114,7 +116,7 @@ export async function mergeStudio(db: Db, fix: StudioMerge): Promise<boolean> {
 
 export async function mergePublisher(db: Db, fix: PublisherMerge): Promise<boolean> {
   const fromId = await publisherId(db, fix.from);
-  let intoId = await publisherId(db, fix.into);
+  const intoId = await publisherId(db, fix.into);
   if (!fromId || !intoId || fromId === intoId) return false;
 
   await db.query("UPDATE studios SET current_owner_id = $1 WHERE current_owner_id = $2", [intoId, fromId]);
@@ -238,6 +240,40 @@ export async function clearStaleTbaWindows(db: Db): Promise<number> {
   return result.rowCount ?? 0;
 }
 
+async function personIdBySlug(db: Db, slug: string): Promise<string | null> {
+  const row = (
+    await db.query<{ id: string }>("SELECT id::text AS id FROM people WHERE slug = $1", [slug])
+  ).rows[0];
+  return row?.id ?? null;
+}
+
+/** Move roles onto the kept person, point event credits at them, then retire the twin. */
+export async function mergePerson(db: Db, fix: PersonMerge): Promise<boolean> {
+  const fromId = await personIdBySlug(db, fix.from);
+  const intoId = await personIdBySlug(db, fix.into);
+  if (!fromId || !intoId || fromId === intoId) return false;
+
+  await db.query("UPDATE roles SET person_id = $1 WHERE person_id = $2", [intoId, fromId]);
+  await db.query(
+    `UPDATE events SET person_ids = array_replace(person_ids, $2::uuid, $1::uuid)
+     WHERE $2::uuid = ANY(person_ids)`,
+    [intoId, fromId],
+  );
+  await db.query(
+    `UPDATE people AS keep SET
+       name = $3,
+       bio = COALESCE(keep.bio, twin.bio),
+       bio_source_id = COALESCE(keep.bio_source_id, twin.bio_source_id),
+       nationality = COALESCE(keep.nationality, twin.nationality),
+       born_year = COALESCE(keep.born_year, twin.born_year)
+     FROM people twin
+     WHERE keep.id = $1 AND twin.id = $2`,
+    [intoId, fromId, fix.name],
+  );
+  await db.query("DELETE FROM people WHERE id = $1", [fromId]);
+  return true;
+}
+
 export async function applyEntityFixes(db: Db): Promise<EntityFixSummary> {
   const summary: EntityFixSummary = {
     studios: [],
@@ -258,6 +294,9 @@ export async function applyEntityFixes(db: Db): Promise<EntityFixSummary> {
   }
   for (const fix of PEOPLE_FROM_STUDIOS) {
     if (await filePersonFromStudio(db, fix)) summary.people.push(fix.personSlug);
+  }
+  for (const fix of PERSON_MERGES) {
+    if (await mergePerson(db, fix)) summary.people.push(`${fix.from}→${fix.into}`);
   }
   summary.kaiCenatRole = await ensureKaiCenatRole(db);
   summary.releaseWindows = await clearStaleTbaWindows(db);
