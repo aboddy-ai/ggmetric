@@ -37,6 +37,7 @@ import {
   formatNumber,
   formatPrecision,
   gameAnswer,
+  gameMetaDescription,
   isLaunchDayCall,
   snapshotKindLabel,
 } from "@/lib/format";
@@ -114,21 +115,16 @@ export async function generateMetadata({
   const metaReleased =
     data.game.release_date != null &&
     data.game.release_date.slice(0, 10) <= metaToday;
-  const description = gameAnswer({
-    asOf: reading ? formatLongUtc(reading.created_at) : "the latest entry",
+  const description = gameMetaDescription({
     title: data.game.title,
+    studio: data.game.studio_name ?? null,
+    year: data.game.release_date ? data.game.release_date.slice(0, 4) : null,
+    genre: data.game.genre,
+    closed,
+    outcome: data.lock?.band ?? null,
+    released: metaReleased && !isCancelledPhase(data.game.phase),
     band: reading?.band ?? null,
     flopRisk: reading?.flop_risk ?? null,
-    outcome: data.lock?.band ?? null,
-    lockLabel: null,
-    context: {
-      studio: data.game.studio_name ?? null,
-      year: data.game.release_date ? data.game.release_date.slice(0, 4) : null,
-      genre: data.game.genre,
-      platforms: data.game.platforms ?? [],
-      criticAvg: metricValue(data.metrics, "critic_avg"),
-      steamPositive: metricValue(data.metrics, "owner_review_pct"),
-    },
   });
   return pageMeta({
     title: gameTitle({

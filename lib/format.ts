@@ -211,6 +211,51 @@ export function gameAnswer(input: {
   return base;
 }
 
+/** Search snippet for a game page: the locked grade when we have one, else our call. */
+export function gameMetaDescription(input: {
+  title: string;
+  studio: string | null;
+  year: string | null;
+  genre: string | null;
+  closed: boolean;
+  outcome: string | null;
+  released: boolean;
+  band: string | null;
+  flopRisk: number | null;
+}): string {
+  const genre = input.genre
+    ? input.genre.replace(/\s*\([^)]*\)/g, "").trim().toLowerCase()
+    : null;
+  const what = [input.year, genre].filter(Boolean).join(" ");
+  const from = input.studio ? ` from ${input.studio}` : "";
+  const about = what
+    ? `${input.title} is a ${what} game${from}.`
+    : input.studio
+      ? `${input.title} is a game from ${input.studio}.`
+      : "";
+  if (input.closed && input.outcome && input.outcome !== "Pending") {
+    return [`Did ${input.title} flop? We graded it ${input.outcome}.`, about]
+      .filter(Boolean)
+      .join(" ");
+  }
+  if (input.released) {
+    const call =
+      input.band != null
+        ? `Did ${input.title} flop? Reviews so far vs. our ${input.band} call.`
+        : `Did ${input.title} flop? Reviews so far.`;
+    return [call, about].filter(Boolean).join(" ");
+  }
+  if (input.band != null && input.flopRisk != null) {
+    return [
+      `Is ${input.title} going to be good? We rate it ${input.band}, Flop Risk ${Math.round(input.flopRisk)}/100.`,
+      about,
+    ]
+      .filter(Boolean)
+      .join(" ");
+  }
+  return about || `${input.title} on GGMetric.`;
+}
+
 /** A back-catalog game: what it is and how it landed, in plain words. Never "database" talk. */
 export function unscoredGameAnswer(
   title: string,
