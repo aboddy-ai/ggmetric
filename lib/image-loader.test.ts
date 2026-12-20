@@ -26,6 +26,17 @@ describe("image loader", () => {
     assert.equal(loader({ src: cap, width: 640 }), cap);
   });
 
+  it("asks IGDB for WebP and a medium screenshot in small slots", () => {
+    const shot = "https://images.igdb.com/igdb/image/upload/t_screenshot_big/sc13l9z.jpg";
+    assert.equal(
+      loader({ src: shot, width: 640 }),
+      "https://images.igdb.com/igdb/image/upload/t_screenshot_med/sc13l9z.webp",
+    );
+    assert.equal(loader({ src: shot, width: 1200 }), shot.replace(/\.jpg$/, ".webp"));
+    const cover = "https://images.igdb.com/igdb/image/upload/t_cover_big/coc5rc.jpg";
+    assert.equal(loader({ src: cover, width: 384 }), cover.replace(/\.jpg$/, ".webp"));
+  });
+
   it("leaves other hosts alone", () => {
     const steam =
       "https://cdn.akamai.steamstatic.com/steam/apps/1/library_600x900.jpg";
