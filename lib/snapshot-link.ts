@@ -44,4 +44,6 @@ export const LEGACY_PUBLISHER_SLUGS: Record<string, string> = {
   "plaion-formerly-koch-media-gmbh-an-embracer-group-company": "plaion",
   "plaion-gmbh-formerly-koch-media-part-of-embracer-group": "plaion",
   "sega-sega-europe": "sega-europe",
+  // Short Kalypso slug still ranks; the live publisher is the GmbH row (Dec 20, 2026).
+  "kalypso-media": "kalypso-media-group-gmbh",
 };
