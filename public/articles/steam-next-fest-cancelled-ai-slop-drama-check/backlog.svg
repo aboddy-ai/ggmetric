@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" role="img" aria-label="Steam releases rose from 21,170 in 2025 to 29,555 by December 1 2026, and build reviews took up to 12 business days against a 3 to 5 day target">
+  <rect width="1200" height="675" fill="#131313"/>
+  <rect x="0" y="0" width="14" height="675" fill="#e5564b"/>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="56" y="72" fill="#ffffff" font-size="30" font-weight="800">WHY THE QUEUE BROKE</text>
+    <text x="56" y="110" fill="rgba(255,255,255,0.65)" font-size="20">SteamDB release counts and Valve's own build review update</text>
+    <text x="56" y="190" fill="#c7d5e0" font-size="24" font-weight="700">Games released on Steam</text>
+    <rect x="56" y="215" width="760" height="60" fill="#3d6b8c"/>
+    <text x="836" y="256" fill="#fff" font-size="26" font-weight="700">21,170 in all of 2025</text>
+    <rect x="56" y="290" width="1061" height="60" fill="#66c0f4"/>
+    <text x="80" y="331" fill="#0b1420" font-size="26" font-weight="800">29,555 in 2026, as of December 1</text>
+    <text x="56" y="440" fill="#c7d5e0" font-size="24" font-weight="700">Build review time, business days</text>
+    <rect x="56" y="465" width="380" height="60" fill="#3d6b8c"/>
+    <text x="456" y="506" fill="#fff" font-size="26" font-weight="700">Valve's target: 3 to 5</text>
+    <rect x="56" y="540" width="912" height="60" fill="#e5564b"/>
+    <text x="80" y="581" fill="#fff" font-size="26" font-weight="800">November 3 update: up to 12</text>
+  </g>
+</svg>
