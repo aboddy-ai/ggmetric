@@ -185,6 +185,8 @@ export function formatNumber(value: number): string {
   return new Intl.NumberFormat("en-US").format(value);
 }
 
+const CLOSED_OUTCOMES = new Set(["Hit", "Solid", "Mixed", "Flop"]);
+
 export function gameAnswer(input: {
   asOf: string;
   title: string;
@@ -203,6 +205,11 @@ export function gameAnswer(input: {
   };
 }): string {
   if (input.flopRisk == null || !input.band) return unscoredGameAnswer(input.title, input.context);
+  // A closed game leads with its grade, so the description agrees with the "Graded X" title. The call is dated as a
+  // past call, not "As of <date>, GGMetric rates", which read as a stale current rating when it differed from the grade.
+  if (input.outcome && CLOSED_OUTCOMES.has(input.outcome)) {
+    return `${input.title} was graded ${input.outcome}. GGMetric called it ${input.band} on ${input.asOf}, with a Flop Risk of ${input.flopRisk}/100.`;
+  }
   const base = `As of ${input.asOf}, GGMetric rates ${input.title} a ${input.band}, with a Flop Risk of ${input.flopRisk} out of 100, where lower is safer.`;
   if (input.outcome && input.outcome !== "Pending") {
     return `${base} The case file's locked outcome is ${input.outcome}.`;
