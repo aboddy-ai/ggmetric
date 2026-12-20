@@ -41,6 +41,7 @@ import {
 } from "./store";
 import { ensureIngestRuns, saveIngestRun, summarizeRun } from "./record";
 import { applyEntityFixes } from "./entity-fixes";
+import { applyHandCalls, type HandCallSummary } from "./hand-calls";
 import { shiftDays } from "./text";
 import type { Cluster } from "./types";
 
@@ -98,6 +99,7 @@ export type IngestResult = {
   reception?: ReceptionSummary;
   indexNow?: number | string;
   lifecycle?: LifecycleSummary;
+  handCalls?: HandCallSummary | { error: string };
   factNotes: string[];
   factsRead: number;
 };
@@ -427,6 +429,12 @@ export async function runIngest(options: IngestOptions = {}): Promise<IngestResu
       result.sentiment = await runSentimentPass(client, window.until);
       // Studio dossiers: history, people, owners and back catalog for studios without a case file.
       result.dossiers = await runDossierPass(client, window.until);
+      // Calls Aaron made by hand for games that launched with no score on file (content/hand-calls.ts).
+      try {
+        result.handCalls = await applyHandCalls(client);
+      } catch (error) {
+        result.handCalls = { error: error instanceof Error ? error.message : "hand calls failed" };
+      }
       // Phases, launch-day calls, Steam data, and 90-day locks (after OpenCritic so locks see fresh scores).
       try {
         result.lifecycle = await runLifecycle(client, window.until, caps.locks);
