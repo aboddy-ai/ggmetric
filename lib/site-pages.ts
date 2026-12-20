@@ -146,7 +146,7 @@ export type PublisherNote = {
     end_date: string | null;
   }[];
   games: CalendarGame[];
-  /** Newest games made by the studios it owns (for the description when it published none itself). */
+  /** Newest games made by the studios it owns, upcoming ones included (for the description when it published none itself). */
   studioGames: { title: string }[];
 };
 
@@ -191,8 +191,8 @@ export async function getPublisherNote(
      FROM (SELECT * FROM games WHERE NOT is_dlc) g
      JOIN studios s ON s.id = g.studio_id
      JOIN publishers p ON p.id = s.current_owner_id
-     WHERE p.slug = $1 AND g.release_date IS NOT NULL AND g.release_date <= CURRENT_DATE
-     ORDER BY g.release_date DESC
+     WHERE p.slug = $1
+     ORDER BY g.release_date DESC NULLS LAST, g.title
      LIMIT 3`,
     [slug],
   );
