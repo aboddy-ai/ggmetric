@@ -259,8 +259,10 @@ export function personSnippet(input: {
 
 export function publisherSnippet(input: {
   name: string;
-  studios: { name: string }[];
+  studios: { name: string; location?: string | null; founded?: string | null }[];
   games: { title: string }[];
+  /** Newest games by its studios, used when it published none of the tracked games itself. */
+  studioGames?: { title: string }[];
 }): { title: string; description: string } {
   const top = input.studios[0]?.name;
   const title = fit(
@@ -278,8 +280,17 @@ export function publisherSnippet(input: {
     TITLE_MAX,
   );
   const parts: string[] = [];
-  if (input.studios.length === 1)
-    parts.push(`${input.name} owns ${input.studios[0].name}.`);
+  if (input.studios.length === 1) {
+    // "Kadokawa Corporation owns FromSoftware." was the whole snippet: 929 impressions a week, 0 clicks.
+    const studio = input.studios[0];
+    const where = [studio.location, studio.founded ? `founded ${year(studio.founded)}` : null]
+      .filter(Boolean)
+      .join(", ");
+    const made = input.studioGames?.length
+      ? `, the studio behind ${list(input.studioGames.map((g) => g.title))}`
+      : "";
+    parts.push(`${input.name} owns ${studio.name}${where ? ` (${where})` : ""}${made}.`);
+  }
   else if (input.studios.length > 1)
     parts.push(
       `${input.name} owns ${input.studios.length} tracked studios, including ${list(input.studios.map((s) => s.name))}.`,
@@ -288,6 +299,8 @@ export function publisherSnippet(input: {
     parts.push(
       `GGMetric Flop Risk and grades for ${list(input.games.map((g) => g.title))} and more.`,
     );
+  else if (input.studioGames?.length)
+    parts.push("GGMetric grades every game its studios ship and tracks Flop Risk before launch.");
   if (parts.length === 0)
     parts.push(
       `${input.name}'s studios and games, with Flop Risk and grades from GGMetric.`,
