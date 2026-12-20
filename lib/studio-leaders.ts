@@ -43,18 +43,32 @@ function rank(role: StudioRole): number {
   return 0;
 }
 
+/** "Liang Qiwei (Soulframe Liang)" and "Liang Qiwei (Soulframe)" are the same founder. */
+export function leaderNameKey(name: string): string {
+  return name
+    .replace(/\s*\([^)]*\)/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+}
+
+function displayLeaderName(name: string): string {
+  return name.replace(/\s*\([^)]*\)/g, "").replace(/\s+/g, " ").trim() || name;
+}
+
 /** One entry per person, their most senior role here. Founders first, then open studio roles, then game leads. */
 export function studioLeaders(roles: StudioRole[]): StudioLeader[] {
   const best = new Map<string, StudioRole>();
   for (const role of roles) {
     if (rank(role) === 0) continue;
-    const held = best.get(role.person_slug);
+    const key = leaderNameKey(role.person_name) || role.person_slug;
+    const held = best.get(key);
     if (!held || rank(role) > rank(held) || (rank(role) === rank(held) && !role.end_date && held.end_date))
-      best.set(role.person_slug, role);
+      best.set(key, role);
   }
   return [...best.values()]
     .map((role) => ({
-      name: role.person_name,
+      name: displayLeaderName(role.person_name),
       slug: role.person_slug,
       title: shortTitle(role.title),
       founder: FOUNDER.test(role.title),
