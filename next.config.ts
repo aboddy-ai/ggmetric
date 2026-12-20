@@ -98,6 +98,10 @@ async function legacyRedirects(): Promise<
 }
 
 const nextConfig: NextConfig = {
+  // Put title, description, canonical and robots in <head> for every visitor. With streaming metadata (Next 15.2+)
+  // they landed in <body> after ~130KB of HTML, and Google ignores a canonical in <body>: Search Console showed
+  // "User-declared canonical: None" and 157 "Duplicate without user-selected canonical" pages (Dec 20, 2026).
+  htmlLimitedBots: /.*/,
   async redirects() {
     return legacyRedirects();
   },
