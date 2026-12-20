@@ -2070,9 +2070,13 @@ export const GAME_ART: Record<string, GameArtSet> = {
     shots: [],
   },
   "doom-the-dark-ages": {
-    cover: "https://cdn.akamai.steamstatic.com/steam/apps/3017860/library_600x900.jpg",
-    hero: "https://cdn.akamai.steamstatic.com/steam/apps/3017860/library_600x900.jpg",
-    shots: [],
+    cover: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3017860/e670b2a17acb4bfd60dfb8fb6d4d8cb5b1d5c07c/library_600x900_2x.jpg",
+    hero: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3017860/cb7f48519b32b084790349feefe924cdeaa6d027/library_hero.jpg",
+    shots: [
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3017860/ss_bbb5ead71b9321c6ba9bfc8941917136f9961fdb.1920x1080.jpg",
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3017860/ss_18de5ba08a6468e26bdc7a991fb00d3383e36d0c.1920x1080.jpg",
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3017860/ss_16b0964c1f3cd34f6952deafc0d82d7a1ec0a90e.1920x1080.jpg",
+    ],
   },
   "doom-the-dark-ages-revelations": {
     cover: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3469450/315561e6663dbda1fa28f3907cb2d4208df53302/library_capsule.jpg",
