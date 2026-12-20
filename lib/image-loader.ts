@@ -25,6 +25,11 @@ export default function cloudflareLoader({
   ) {
     return src.replace(/library_capsule_2x\.jpg/, "library_capsule.jpg");
   }
+  // IGDB serves WebP at the same path, and a 569px screenshot is enough for small slots (68KB JPEG vs 24KB WebP).
+  if (/^https:\/\/images\.igdb\.com\/igdb\/image\/upload\/t_[a-z0-9_]+\/[^/]+\.jpg$/.test(src)) {
+    const shot = width <= 640 ? src.replace(/\/t_(screenshot_big|screenshot_huge|720p|1080p)\//, "/t_screenshot_med/") : src;
+    return shot.replace(/\.jpg$/, ".webp");
+  }
   if (
     /^https:\/\/(store-images\.s-microsoft\.com|image\.api\.playstation\.com)\//.test(
       src,
