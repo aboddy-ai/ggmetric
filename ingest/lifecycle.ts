@@ -137,12 +137,14 @@ async function advancePhases(db: Db, today: string, summary: LifecycleSummary) {
     }
     // Launch-day call: the score as it stood when the game shipped (only near the release day).
     if (next === "post_launch" && daysBetween(game.release_date, today) <= 14) {
+      // A hand-set Hindsight Score (content/hand-calls.ts) also counts, so it isn't copied into a misleading launch-day call.
       // A launch snapshot counts only if saved within LAUNCH_CALL_LEAD_DAYS of release. The case-file import filed some
       // early predictions as "launch" (Fable's, four months before release); those don't count.
       const has = await db.query(
         `SELECT 1 FROM score_snapshots WHERE game_id = $1 AND is_official_prediction
-           AND created_at >= $2::date - ${Math.max(LAUNCH_CALL_LEAD_DAYS, CALL_LEAD_DAYS)}
-           AND created_at < $2::date + 1`,
+           AND ((created_at >= $2::date - ${Math.max(LAUNCH_CALL_LEAD_DAYS, CALL_LEAD_DAYS)}
+                 AND created_at < $2::date + 1)
+                OR change_note LIKE 'Hindsight Score,%')`,
         [game.id, game.release_date],
       );
       if (has.rows.length) continue;
