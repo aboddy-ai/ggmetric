@@ -111,6 +111,17 @@ describe("search snippets", () => {
     );
   });
 
+  it("gives a one-studio publisher a full snippet", () => {
+    const d = publisherSnippet({
+      name: "Kadokawa Corporation",
+      studios: [{ name: "FromSoftware", location: "Tokyo, Japan", founded: "1986-11-01" }],
+      games: [],
+      studioGames: [{ title: "Elden Ring Nightreign" }, { title: "Elden Ring" }],
+    }).description;
+    assert.match(d, /owns FromSoftware \(Tokyo, Japan, founded 1986\), the studio behind Elden Ring Nightreign and Elden Ring\./);
+    assert.ok(d.length <= 155);
+  });
+
   it("keeps thin people and publisher pages out of the index", () => {
     assert.equal(personIndexable({ roles: 1, roleGames: 0, events: 0 }), false);
     assert.equal(personIndexable({ roles: 2, roleGames: 0, events: 0 }), true);
