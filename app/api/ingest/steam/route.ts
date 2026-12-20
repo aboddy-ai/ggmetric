@@ -33,6 +33,7 @@ import { runEditorPass } from "@/ingest/editor";
 import { applyHighlightFixes } from "@/ingest/highlight-fixes";
 import { HIGHLIGHT_FIXES } from "@/content/highlight-fixes";
 import { applyEntityFixes } from "@/ingest/entity-fixes";
+import { applyHandCalls } from "@/ingest/hand-calls";
 import { runSalesPass } from "@/ingest/sales";
 import { runSocialQueue } from "@/ingest/social";
 import { syncCorrections } from "@/lib/corrections";
@@ -243,6 +244,10 @@ export async function POST(request: Request) {
         const entityFixes = await applyEntityFixes(client).catch((error: unknown) => ({
           error: error instanceof Error ? error.message : "entity fixes failed",
         }));
+        // Hand calls: scores Aaron set by hand for games that launched with none on file (content/hand-calls.ts).
+        const handCalls = await applyHandCalls(client).catch((error: unknown) => ({
+          error: error instanceof Error ? error.message : "hand calls failed",
+        }));
         // Editor: merge duplicate highlights and rewrite outlet-credit headlines (every change logged, undoable).
         const editor = await runEditorPass(client, [
           ...Object.keys(HIGHLIGHT_ARTICLES),
@@ -273,6 +278,7 @@ export async function POST(request: Request) {
           editor,
           highlightFixes,
           entityFixes,
+          handCalls,
           sales,
           social,
           corrections,
