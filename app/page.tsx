@@ -30,6 +30,7 @@ import { listGames, listStudios, loadHeroFacts } from "@/lib/queries";
 import { bandMatchRate, splitRankings } from "@/lib/rankings";
 import { crumbGraph, pageMeta, siteOrigin } from "@/lib/search";
 import { JsonLd } from "@/components/json-ld";
+import { ARTICLES } from "@/content/articles";
 import {
   gamePassEntry,
   listGamePass,
@@ -406,6 +407,31 @@ export default async function HomePage() {
           >
             See the receipts →
           </Link>
+        </section>
+
+        {/* New articles had no link from anywhere but /articles, so Google found them only in the sitemap
+            ("Discovered - currently not indexed", no referring page). The homepage links the newest four. */}
+        <section className="flex flex-col gap-2 border-b border-white/10 pb-4 text-sm">
+          <div className="flex items-center gap-4">
+            <span className="font-mono text-[11px] tracking-[0.16em] text-[#5ee08a] uppercase">
+              Latest Articles
+            </span>
+            <Link
+              href="/articles"
+              className="ml-auto font-semibold text-[#5ee08a] hover:underline"
+            >
+              All articles →
+            </Link>
+          </div>
+          <ul className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
+            {ARTICLES.slice(0, 4).map((article) => (
+              <li key={article.slug} className="min-w-0 truncate">
+                <Link href={`/articles/${article.slug}`} className="hover:underline">
+                  {article.title}
+                </Link>
+              </li>
+            ))}
+          </ul>
         </section>
 
         <Shelf
