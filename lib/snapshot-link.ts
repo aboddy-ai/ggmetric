@@ -44,4 +44,6 @@ export const LEGACY_PUBLISHER_SLUGS: Record<string, string> = {
   "plaion-formerly-koch-media-gmbh-an-embracer-group-company": "plaion",
   "plaion-gmbh-formerly-koch-media-part-of-embracer-group": "plaion",
   "sega-sega-europe": "sega-europe",
+  // Duplicate publisher row; its studio moved to kalypso-media (Dec 20, 2026).
+  "kalypso-media-group-gmbh": "kalypso-media",
 };
