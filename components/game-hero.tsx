@@ -93,6 +93,9 @@ export async function GameHero({
             alt={`${title} cover`}
             className="w-40 sm:w-56"
             cancelled={cancelled}
+            // The cover is the page's largest element: load it first instead of lazily (mobile LCP was 12.4s).
+            priority
+            sizes="(min-width: 640px) 224px, 160px"
           />
           <div className="min-w-0 pb-1">
             <p className="flex max-w-full flex-wrap items-center gap-2 text-sm text-white/80">
