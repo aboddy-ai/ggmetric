@@ -146,6 +146,8 @@ export type PublisherNote = {
     end_date: string | null;
   }[];
   games: CalendarGame[];
+  /** Newest games made by the studios it owns (for the description when it published none itself). */
+  studioGames: { title: string }[];
 };
 
 export async function getPublisherNote(
@@ -184,7 +186,17 @@ export async function getPublisherNote(
      ORDER BY g.release_date NULLS LAST, g.title`,
     [slug],
   );
-  return { ...publisher, studios, ownership, games };
+  const studioGames = await query<{ title: string }>(
+    `SELECT g.title
+     FROM (SELECT * FROM games WHERE NOT is_dlc) g
+     JOIN studios s ON s.id = g.studio_id
+     JOIN publishers p ON p.id = s.current_owner_id
+     WHERE p.slug = $1 AND g.release_date IS NOT NULL AND g.release_date <= CURRENT_DATE
+     ORDER BY g.release_date DESC
+     LIMIT 3`,
+    [slug],
+  );
+  return { ...publisher, studios, ownership, games, studioGames };
 }
 
 export async function listUnscoredLocked(): Promise<CalendarGame[]> {
