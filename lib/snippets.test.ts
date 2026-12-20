@@ -93,7 +93,8 @@ describe("search snippets", () => {
       s.title,
       "Mike Laidlaw: Chief Creative Officer at Yellow Brick Games",
     );
-    assert.match(s.description, /Worked on Dragon Age: Inquisition/);
+    assert.match(s.description, /known for Dragon Age: Inquisition/);
+    assert.match(s.description, /Chief Creative Officer at Yellow Brick Games/);
     assert.match(s.description, /Career across Yellow Brick Games and BioWare/);
     assert.doesNotMatch(s.description, /now\)/);
     assert.doesNotMatch(s.description, /No biography/);
@@ -109,6 +110,17 @@ describe("search snippets", () => {
         .title,
       /Studios, Games and Flop Risk/,
     );
+  });
+
+  it("names a publisher's studio and a notable game", () => {
+    const s = publisherSnippet({
+      name: "Kadokawa Corporation",
+      studios: [{ name: "FromSoftware" }],
+      games: [{ title: "Elden Ring" }, { title: "Armored Core VI" }],
+    });
+    assert.match(s.description, /owns FromSoftware, the studio behind Elden Ring/);
+    assert.doesNotMatch(s.description, /^Kadokawa Corporation owns FromSoftware\.$/);
+    assert.ok(s.description.length <= 155, s.description);
   });
 
   it("keeps thin people and publisher pages out of the index", () => {

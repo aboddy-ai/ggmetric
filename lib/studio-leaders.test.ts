@@ -1,6 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { shortTitle, studioLeaders, type StudioRole } from "./studio-leaders";
+import {
+  leaderNameKey,
+  shortTitle,
+  studioLeaders,
+  type StudioRole,
+} from "./studio-leaders";
 
 const role = (over: Partial<StudioRole>): StudioRole => ({
   title: "Director",
@@ -38,4 +43,26 @@ test("founders first, one entry per person, unrelated roles dropped", () => {
     ],
   );
   assert.equal(leaders[1].open, false);
+});
+
+test("alias twins of the same founder collapse to one leader", () => {
+  assert.equal(leaderNameKey("Liang Qiwei (Soulframe)"), "liang qiwei");
+  const leaders = studioLeaders([
+    role({
+      person_name: "Liang Qiwei (Soulframe)",
+      person_slug: "liang-qiwei-soulframe",
+      title: "Founder",
+      start_date: "2011-01-01",
+    }),
+    role({
+      person_name: "Liang Qiwei (Soulframe Liang)",
+      person_slug: "liang-qiwei-soulframe-liang",
+      title: "Founder",
+      start_date: "2011-01-01",
+    }),
+  ]);
+  assert.deepEqual(
+    leaders.map((l) => l.name),
+    ["Liang Qiwei"],
+  );
 });

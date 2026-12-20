@@ -32,6 +32,10 @@ test("publisher merges cover EA, Plaion, and Sega Europe twins", () => {
   assert.ok(from.has("sega-sega-europe"));
   assert.ok([...from].some((slug) => slug.startsWith("plaion-")));
   assert.equal(LEGACY_PUBLISHER_SLUGS.ea, "electronic-arts");
+  assert.equal(
+    LEGACY_PUBLISHER_SLUGS["kalypso-media"],
+    "kalypso-media-group-gmbh",
+  );
   assert.equal(LEGACY_PUBLISHER_SLUGS["sega-sega-europe"], "sega-europe");
   assert.equal(
     LEGACY_PUBLISHER_SLUGS["plaion-gmbh-formerly-koch-media-part-of-embracer-group"],

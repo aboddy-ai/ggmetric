@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { gameMetaDescription } from "./format";
 import {
   datasetStructuredData,
   gameFaq,
@@ -74,6 +75,24 @@ describe("search markup", () => {
       studioTitle("Playground Games"),
       "Playground Games Track Record and Studio Health",
     );
+  });
+
+  it("uses the locked grade in the game search snippet", () => {
+    const description = gameMetaDescription({
+      title: "Ghost of Tsushima",
+      studio: "Sucker Punch",
+      year: "2020",
+      genre: "Action",
+      closed: true,
+      outcome: "Hit",
+      released: true,
+      band: "Solid",
+      flopRisk: 22,
+    });
+    assert.match(description, /We graded it Hit/);
+    assert.doesNotMatch(description, /Solid/);
+    assert.doesNotMatch(description, /Flop Risk of/);
+    assert.ok(description.length <= 155, description);
   });
 
   it("indexes a game only with three signals, three highlights, and five sources", () => {

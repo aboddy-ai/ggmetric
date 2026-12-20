@@ -90,7 +90,9 @@ export function studioSnippet(input: {
 }): { title: string; description: string } {
   const today = input.today ?? new Date().toISOString().slice(0, 10);
   const leaders = input.leaders ?? [];
-  const founders = leaders.filter((l) => l.founder).map((l) => l.name);
+  const founders = [
+    ...new Set(leaders.filter((l) => l.founder).map((l) => l.name)),
+  ];
   const heads = leaders.filter((l) => !l.founder && !l.game).map((l) => l.name);
   // Only promise founders or leadership in the title when the page actually names them.
   const peopleWord = founders.length ? "Founders" : heads.length ? "Leadership" : null;
@@ -208,7 +210,15 @@ export function personSnippet(input: {
     (b.start_date ?? b.end_date ?? "").localeCompare(a.start_date ?? a.end_date ?? ""),
   );
   const studios = list(roles.map((r) => employerName(r) ?? ""));
-  const games = list(roles.map((r) => r.game_title ?? ""));
+  const games = list(
+    [...roles]
+      .sort((a, b) =>
+        (b.start_date ?? b.end_date ?? "").localeCompare(
+          a.start_date ?? a.end_date ?? "",
+        ),
+      )
+      .map((r) => r.game_title ?? ""),
+  );
 
   const options: string[] = [];
   if (latest && latestAt) {
@@ -229,27 +239,35 @@ export function personSnippet(input: {
   const title = fit(options, TITLE_MAX);
 
   const parts: string[] = [];
-  if (input.bio) {
-    parts.push(...sentences(input.bio.split(/(?<=\.)\s+/), DESC_MAX).split(/(?<=\.)\s+/));
-  } else {
-    if (latest) {
-      // An open-ended role often just means the end date isn't recorded, so never claim "now".
-      const from = year(latest.start_date);
-      const to = latest.end_date ? year(latest.end_date) : null;
-      const span = from && to ? `${from}–${to}` : from ? `from ${from}` : "";
-      parts.push(
-        `${input.name}, ${latest.title}${latestAt ? ` at ${latestAt}` : ""}${span ? ` (${span})` : ""}.`,
-      );
-    }
-    const studioCount = new Set(roles.map(employerName).filter(Boolean)).size;
-    if (studios && studioCount > 1) parts.push(`Career across ${studios}.`);
-    if (games) parts.push(`Worked on ${games}.`);
-    if (input.events[0]) parts.push(`Latest: ${input.events[0].headline}`);
-    if (parts.length === 0)
-      parts.push(
-        `${input.name}'s studios, games and career moves, tracked by GGMetric.`,
-      );
+  if (games) parts.push(`${input.name} is known for ${games}.`);
+  if (latest) {
+    // An open-ended role often just means the end date isn't recorded, so never claim "now".
+    const from = year(latest.start_date);
+    const to = latest.end_date ? year(latest.end_date) : null;
+    const span = from && to ? `${from}–${to}` : from ? `from ${from}` : "";
+    const role = roleTitle(latest.title);
+    parts.push(
+      `${role}${latestAt ? ` at ${latestAt}` : ""}${span ? ` (${span})` : ""}.`,
+    );
+  } else if (input.bio) {
+    parts.push(
+      ...sentences(input.bio.split(/(?<=\.)\s+/), DESC_MAX).split(/(?<=\.)\s+/),
+    );
   }
+  const studioCount = new Set(roles.map(employerName).filter(Boolean)).size;
+  if (studios && studioCount > 1) parts.push(`Career across ${studios}.`);
+  if (!games && input.bio && latest) {
+    const bioLead = sentences(
+      input.bio.split(/(?<=\.)\s+/),
+      DESC_MAX,
+    ).split(/(?<=\.)\s+/)[0];
+    if (bioLead) parts.push(bioLead);
+  }
+  if (input.events[0]) parts.push(`Latest: ${input.events[0].headline}`);
+  if (parts.length === 0)
+    parts.push(
+      `${input.name}'s studios, games and career moves, tracked by GGMetric.`,
+    );
 
   return {
     title: clip(title, TITLE_MAX),
@@ -278,16 +296,27 @@ export function publisherSnippet(input: {
     TITLE_MAX,
   );
   const parts: string[] = [];
-  if (input.studios.length === 1)
-    parts.push(`${input.name} owns ${input.studios[0].name}.`);
+  const studioNames = input.studios.map((s) => s.name);
+  const gameTitles = input.games.map((g) => g.title);
+  const notableGame = gameTitles[0];
+  if (input.studios.length === 1 && notableGame)
+    parts.push(
+      `${input.name} owns ${studioNames[0]}, the studio behind ${notableGame}.`,
+    );
+  else if (input.studios.length === 1)
+    parts.push(`${input.name} owns ${studioNames[0]}.`);
+  else if (input.studios.length > 1 && notableGame)
+    parts.push(
+      `${input.name} owns ${list(studioNames)}, and its games include ${notableGame}.`,
+    );
   else if (input.studios.length > 1)
     parts.push(
-      `${input.name} owns ${input.studios.length} tracked studios, including ${list(input.studios.map((s) => s.name))}.`,
+      `${input.name} owns ${input.studios.length} tracked studios, including ${list(studioNames)}.`,
     );
-  if (input.games.length)
-    parts.push(
-      `GGMetric Flop Risk and grades for ${list(input.games.map((g) => g.title))} and more.`,
-    );
+  if (gameTitles.length > 1)
+    parts.push(`Also on the record: ${list(gameTitles.slice(1), 2)}.`);
+  else if (gameTitles.length === 1 && input.studios.length !== 1)
+    parts.push(`Known for ${gameTitles[0]}.`);
   if (parts.length === 0)
     parts.push(
       `${input.name}'s studios and games, with Flop Risk and grades from GGMetric.`,

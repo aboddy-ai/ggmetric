@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 
 const GAME_PASS_LOGO = "https://cms-assets.xboxservices.com/assets/dc/a1/dca12e01-f367-4d86-a2c8-1ef23bfd593a.png";
-const EPIC_LOGO = "https://cdn.simpleicons.org/epicgames/ffffff";
+const EPIC_LOGO = "/stores/epic-games-white.svg";
 const PS_PLUS_LOGO = "https://gmedia.playstation.com/is/image/SIEPDC/ps-plus-white-badge-01-22sep20?$400px--t$";
 
 type Mark = { icon: LucideIcon } | { logo: string; wide?: boolean };
