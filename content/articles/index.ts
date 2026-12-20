@@ -26,9 +26,11 @@ import ignMasterpieces70TenOutOfTens from "./ign-masterpieces-70-ten-out-of-tens
 import goty2026HonestVsDeceitful from "./goty-2026-honest-vs-deceitful";
 import konamiStyleDataBreachSoldAsLeak from "./konami-style-data-breach-sold-as-leak";
 import criticsDontSpeakForGamers from "./critics-dont-speak-for-gamers";
+import steamNextFestCancelledAiSlopDramaCheck from "./steam-next-fest-cancelled-ai-slop-drama-check";
+import idSoftwareLayoffsNewGameStudioCall from "./id-software-layoffs-new-game-studio-call";
 
 /** Every published article. Add new ones here (newest-first sorting is automatic). */
-export const ARTICLES: Article[] = sortArticles([criticsDontSpeakForGamers, konamiStyleDataBreachSoldAsLeak, goty2026HonestVsDeceitful, ignMasterpieces70TenOutOfTens, pcGamerGotyBigWalkXboxIrony, segaUniverse2027Vote, xboxGtaViAchievementFeedBan, pathOfExile2BreakoutGrindingGear, gta6ForTheGirlsStatCheck, eaBiowareMerchDramaCheck, bonfireStudiosClosesArkheron, phantomBladeZeroBreakoutSGame, robRunBreakoutKefir, eaClosesBiowareTrackRecord, gameIWantHometownZombieWar, gtaVi99MetacriticAngryPlayers, syndualityEchoOfAdaOfflineNotDead, pubgCreatorStudioBankrupt, twitchNewCeoStephenGillett, faaGamersAirTrafficControllers, zerohook34PercentFpsClaim, drunkenGoddessRefluxBreakout, gameAwards2026OurCallsAndReveals, houseHouseXboxBoycottDramaCheck, exodusMassEffectVoidBiowareGone, destinyPreservationProjectsBungieDramaCheck]);
+export const ARTICLES: Article[] = sortArticles([idSoftwareLayoffsNewGameStudioCall, steamNextFestCancelledAiSlopDramaCheck, criticsDontSpeakForGamers, konamiStyleDataBreachSoldAsLeak, goty2026HonestVsDeceitful, ignMasterpieces70TenOutOfTens, pcGamerGotyBigWalkXboxIrony, segaUniverse2027Vote, xboxGtaViAchievementFeedBan, pathOfExile2BreakoutGrindingGear, gta6ForTheGirlsStatCheck, eaBiowareMerchDramaCheck, bonfireStudiosClosesArkheron, phantomBladeZeroBreakoutSGame, robRunBreakoutKefir, eaClosesBiowareTrackRecord, gameIWantHometownZombieWar, gtaVi99MetacriticAngryPlayers, syndualityEchoOfAdaOfflineNotDead, pubgCreatorStudioBankrupt, twitchNewCeoStephenGillett, faaGamersAirTrafficControllers, zerohook34PercentFpsClaim, drunkenGoddessRefluxBreakout, gameAwards2026OurCallsAndReveals, houseHouseXboxBoycottDramaCheck, exodusMassEffectVoidBiowareGone, destinyPreservationProjectsBungieDramaCheck]);
 
 export function getArticle(slug: string): Article | undefined {
   return ARTICLES.find((article) => article.slug === slug);
