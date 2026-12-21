@@ -8,6 +8,15 @@ export type GameArtSet = {
 
 /** Official box art and key art from Steam, Microsoft, PlayStation, Nintendo, and publisher sites. */
 export const GAME_ART: Record<string, GameArtSet> = {
+  "pokemon-home": {
+    cover: "https://images.igdb.com/igdb/image/upload/t_cover_big_2x/co2n5b.jpg",
+    hero: "https://images.igdb.com/igdb/image/upload/t_1080p/ar98d.jpg",
+    shots: [
+      "https://images.igdb.com/igdb/image/upload/t_1080p/sc9ihd.jpg",
+      "https://images.igdb.com/igdb/image/upload/t_1080p/sc9ih8.jpg",
+      "https://images.igdb.com/igdb/image/upload/t_1080p/sc9ihc.jpg",
+    ],
+  },
   "path-of-exile-2": {
     cover: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2694490/c7c5fdc822e3dcb4cc39faf79d90d2d7d9a8834e/library_capsule_2x.jpg",
     hero: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2694490/38d0e2e13e32f2f140fdda780b66fd02c850db76/library_hero.jpg",
