@@ -4,6 +4,7 @@ import { useEffect, useState, type ChangeEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  Ban,
   Clock,
   Cpu,
   Eye,
@@ -12,19 +13,19 @@ import {
   Handshake,
   History,
   Layers,
+  Newspaper,
   PenLine,
   Power,
   Rocket,
   RotateCcw,
   ScrollText,
+  ShoppingCart,
   Star,
+  TrendingUp,
   UserMinus,
   Users,
   Wrench,
-  Ban,
   type LucideIcon,
-  Newspaper,
-  TrendingUp,
 } from "lucide-react";
 import { CiteControl } from "@/components/cite-control";
 import { GameArt } from "@/components/game-art";
@@ -77,6 +78,8 @@ const TYPE_LABEL: Record<string, string> = {
   policy: "Policy",
   restructure: "Restructure",
   article: "Article",
+  // Demand signals (pre-order charts, analyst estimates): context on the page, never a red flag.
+  preorders: "Pre-Orders",
 };
 
 const TYPE_ICON: Record<string, LucideIcon> = {
@@ -101,6 +104,7 @@ const TYPE_ICON: Record<string, LucideIcon> = {
   policy: ScrollText,
   restructure: Layers,
   article: Newspaper,
+  preorders: ShoppingCart,
 };
 
 const TYPE_CLASS: Record<string, string> = {
@@ -109,6 +113,7 @@ const TYPE_CLASS: Record<string, string> = {
   layoffs: "text-flop",
   acquisition: "text-sky-300",
   reveal: "text-teal-200",
+  preorders: "text-hit",
   launch: "text-hit",
   review: "text-[var(--gold)]",
   patch: "text-muted-foreground",

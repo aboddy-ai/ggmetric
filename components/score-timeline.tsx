@@ -22,6 +22,7 @@ const TYPE_LABEL: Record<string, string> = {
   revival: "Revived",
   note: "Note",
   policy: "Policy",
+  preorders: "Pre-Orders",
 };
 
 const BAND_COLOR: Record<string, string> = {
