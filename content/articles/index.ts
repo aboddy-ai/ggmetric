@@ -1,5 +1,6 @@
 import type { Article } from "@/lib/articles";
 import { sortArticles } from "@/lib/articles";
+import godOfWarLaufeyPreordersBacklash from "./god-of-war-laufey-preorders-backlash";
 import gta6ForTheGirlsStatCheck from "./gta-6-for-the-girls-stat-check";
 import eaBiowareMerchDramaCheck from "./ea-bioware-merch-drama-check";
 import bonfireStudiosClosesArkheron from "./bonfire-studios-closes-arkheron";
@@ -32,7 +33,7 @@ import idSoftwareLayoffsNewGameStudioCall from "./id-software-layoffs-new-game-s
 import steamReplay2026OlderGamesPlaytime from "./steam-replay-2026-older-games-playtime";
 
 /** Every published article. Add new ones here (newest-first sorting is automatic). */
-export const ARTICLES: Article[] = sortArticles([steamReplay2026OlderGamesPlaytime, pokemonBankShutdownLifelongPartnersReaction, idSoftwareLayoffsNewGameStudioCall, steamNextFestCancelledAiSlopDramaCheck, criticsDontSpeakForGamers, konamiStyleDataBreachSoldAsLeak, goty2026HonestVsDeceitful, ignMasterpieces70TenOutOfTens, pcGamerGotyBigWalkXboxIrony, segaUniverse2027Vote, xboxGtaViAchievementFeedBan, pathOfExile2BreakoutGrindingGear, gta6ForTheGirlsStatCheck, eaBiowareMerchDramaCheck, bonfireStudiosClosesArkheron, phantomBladeZeroBreakoutSGame, robRunBreakoutKefir, eaClosesBiowareTrackRecord, gameIWantHometownZombieWar, gtaVi99MetacriticAngryPlayers, syndualityEchoOfAdaOfflineNotDead, pubgCreatorStudioBankrupt, twitchNewCeoStephenGillett, faaGamersAirTrafficControllers, zerohook34PercentFpsClaim, drunkenGoddessRefluxBreakout, gameAwards2026OurCallsAndReveals, houseHouseXboxBoycottDramaCheck, exodusMassEffectVoidBiowareGone, destinyPreservationProjectsBungieDramaCheck]);
+export const ARTICLES: Article[] = sortArticles([steamReplay2026OlderGamesPlaytime, pokemonBankShutdownLifelongPartnersReaction, idSoftwareLayoffsNewGameStudioCall, steamNextFestCancelledAiSlopDramaCheck, criticsDontSpeakForGamers, konamiStyleDataBreachSoldAsLeak, goty2026HonestVsDeceitful, ignMasterpieces70TenOutOfTens, pcGamerGotyBigWalkXboxIrony, segaUniverse2027Vote, xboxGtaViAchievementFeedBan, pathOfExile2BreakoutGrindingGear, gta6ForTheGirlsStatCheck, eaBiowareMerchDramaCheck, bonfireStudiosClosesArkheron, phantomBladeZeroBreakoutSGame, robRunBreakoutKefir, eaClosesBiowareTrackRecord, gameIWantHometownZombieWar, gtaVi99MetacriticAngryPlayers, syndualityEchoOfAdaOfflineNotDead, pubgCreatorStudioBankrupt, twitchNewCeoStephenGillett, faaGamersAirTrafficControllers, zerohook34PercentFpsClaim, drunkenGoddessRefluxBreakout, gameAwards2026OurCallsAndReveals, houseHouseXboxBoycottDramaCheck, exodusMassEffectVoidBiowareGone, destinyPreservationProjectsBungieDramaCheck, godOfWarLaufeyPreordersBacklash]);
 
 export function getArticle(slug: string): Article | undefined {
   return ARTICLES.find((article) => article.slug === slug);
