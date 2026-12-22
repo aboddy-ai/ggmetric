@@ -2578,7 +2578,15 @@ export const GAME_ART: Record<string, GameArtSet> = {
   "god-of-war-laufey": {
     cover: "https://vulcan.dl.playstation.net/ap/rnd/202609/1800/e1e187126032636435888915f17e26c3645661746a38362d.png",
     hero: "https://vulcan.dl.playstation.net/ap/rnd/202609/1800/e1e187126032636435888915f17e26c3645661746a38362d.png",
-    shots: [],
+    // Official screenshots from playstation.com (Dec 2026).
+    shots: [
+      "https://gmedia.playstation.com/is/image/SIEPDC/god-of-war-laufey-wm-screenshot-battle-en-30may26?$1600px$",
+      "https://gmedia.playstation.com/is/image/SIEPDC/god-of-war-laufey-wm-screenshot-02-en-1oct26?$1600px$",
+      "https://gmedia.playstation.com/is/image/SIEPDC/god-of-war-laufey-wm-screenshot-gods-en-30may26?$1600px$",
+      "https://gmedia.playstation.com/is/image/SIEPDC/god-of-war-laufey-wm-screenshot-everywhen-en-30may26?$1600px$",
+      "https://gmedia.playstation.com/is/image/SIEPDC/god-of-war-laufey-wm-screenshot-magic-test-en-30may26?$1600px$",
+      "https://gmedia.playstation.com/is/image/SIEPDC/god-of-war-laufey-wm-screenshot-leviathan-en-30may26?$1600px$",
+    ],
     fit: "contain",
   },
   "marvels-blade": {
