@@ -218,7 +218,7 @@ export default async function ReceiptsPage() {
         {calls.length === 0 ? (
           <p className="px-5 py-4 text-sm text-white/60">
             No game we called before launch has been graded yet. The first ones
-            are graded 90 days after release.
+            are graded 60 days after release.
           </p>
         ) : (
           <ul className="divide-y divide-white/10">
@@ -389,7 +389,7 @@ export default async function ReceiptsPage() {
         {crowd.length === 0 ? (
           <p className="px-5 py-4 text-sm text-white/60">
             No game with at least 5 reader votes has been graded yet. The first
-            ones show here 90 days after they launch.
+            ones show here 60 days after they launch.
           </p>
         ) : (
           <>
@@ -437,7 +437,7 @@ export default async function ReceiptsPage() {
           <h3 className="text-sm font-bold">Your Calls</h3>
           <p className="mb-2 text-xs text-white/50">
             The calls you made on game pages (under Your Call), saved in this
-            browser. They&apos;re graded with ours 90 days after each launch.
+            browser. They&apos;re graded with ours 60 days after each launch.
           </p>
           <YourRecord />
         </div>
