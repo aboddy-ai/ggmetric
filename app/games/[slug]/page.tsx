@@ -10,7 +10,6 @@ import { Lock } from "lucide-react";
 import { CallStory, HeroSummary } from "@/components/call-story";
 import { CiteControl } from "@/components/cite-control";
 import { JsonLd } from "@/components/json-ld";
-import { EverywhereHub } from "@/components/everywhere-hub";
 import { GameHero } from "@/components/game-hero";
 import {
   HighlightBoard,
@@ -34,7 +33,6 @@ import {
   FINAL_SCORE_LABEL,
   finalFlopScore,
   formatLongUtc,
-  formatNumber,
   formatPrecision,
   gameAnswer,
   isLaunchDayCall,
@@ -55,7 +53,6 @@ import { TrailerStrip } from "@/components/trailer-strip";
 import { GameFaq } from "@/components/game-faq";
 import { ShareKit } from "@/components/share-kit";
 import { SuccessBreakdown } from "@/components/success-breakdown";
-import { listViewerCounts } from "@/lib/site-pages";
 import { loadStoreInfo } from "@/lib/store-info";
 import { storeButtons } from "@/lib/stores";
 import { StoreButtons } from "@/components/store-buttons";
@@ -200,8 +197,15 @@ export default async function GamePage({
     aboutThisGame.length > 0
       ? highlightRows.filter((row) => row.game_slug !== game.slug)
       : [];
-  const shownHighlights =
+  const allHighlights =
     aboutThisGame.length > 0 ? aboutThisGame : highlightRows;
+  // Keep the page light: the 3 newest highlights show, everything older sits in the Earlier events dropdown.
+  const byNewest = [...allHighlights].sort((a, b) =>
+    (b.date ?? "").localeCompare(a.date ?? ""),
+  );
+  const shownHighlights = byNewest.slice(0, 3);
+  const olderHighlights = byNewest.slice(3);
+  const earlierEvents = [...olderHighlights, ...studioRecord];
   const lockDate = lockDateFor(game.release_date);
   const lockLabel =
     game.phase === "post_launch" && lockDate
@@ -554,12 +558,9 @@ export default async function GamePage({
     reading?.flop_risk == null || !assessment.range
       ? null
       : confidenceRange(reading.flop_risk, assessment.range.halfWidth);
-  const [storeInfo, viewerCounts] = await Promise.all([
-    isCancelledPhase(game.phase)
-      ? Promise.resolve(null)
-      : loadStoreInfo(game.slug).catch(() => null),
-    listViewerCounts(game.id),
-  ]);
+  const storeInfo = isCancelledPhase(game.phase)
+    ? null
+    : await loadStoreInfo(game.slug).catch(() => null);
   const buyButtons = storeInfo ? storeButtons(storeInfo) : [];
   // Add-ons shown on the full game's page, each with its own store buttons. Never graded.
   const expansions = isDlc ? [] : await listExpansions(game.id).catch(() => []);
@@ -577,8 +578,9 @@ export default async function GamePage({
     .filter((metric): metric is NonNullable<typeof metric> => metric != null)
     .filter(
       (metric) =>
-        !(metric.metric === "steam_peak" && metric.value <= 0) &&
-        !["player_ratings", "critic_reviews"].includes(metric.metric),
+        // Only metrics with a reader-facing name, and never a zero (a 0 viewers tile reads as broken).
+        metric.value > 0 &&
+        METRIC_NAMES[metric.metric] != null,
     );
 
   const overview = (
@@ -782,15 +784,15 @@ export default async function GamePage({
               showSummary
             />
           )}
-          {studioRecord.length > 0 ? (
+          {earlierEvents.length > 0 ? (
             <details className="mt-3 border-t border-white/10 pt-3">
               <summary className="cursor-pointer text-sm font-semibold text-[#5ee08a]">
-                Earlier studio events ({studioRecord.length})
+                Earlier events ({earlierEvents.length})
               </summary>
               <div className="mt-2">
                 <HighlightBoard
-                  rows={studioRecord}
-                  types={[...new Set(studioRecord.map((row) => row.type))]}
+                  rows={earlierEvents}
+                  types={[...new Set(earlierEvents.map((row) => row.type))]}
                   games={[{ slug: game.slug, title: game.title }]}
                   studios={[{ slug: game.studio_slug, name: game.studio_name }]}
                   filters={{
@@ -987,7 +989,6 @@ export default async function GamePage({
         post={sharePost}
       />
 
-      <EverywhereHub buy={[]} viewers={viewerCounts} />
     </div>
   );
 
@@ -1072,18 +1073,27 @@ function scoreCitation(
   return `Flop Risk ${reading.flop_risk}${reading.band ? ` (${reading.band})` : ""}, ${when}`;
 }
 
+/** Score Details tiles. A metric with no name here isn't shown (raw keys like TWITCH_VIEWERS were leaking). */
+const METRIC_NAMES: Record<string, string> = {
+  critic_avg: "Critic average",
+  player_rating: "Player rating",
+  units_sold: "Units sold",
+  steam_peak: "Steam peak players",
+  owner_review_pct: "Owner reviews positive",
+  owner_review_count: "Owner reviews",
+  twitch_viewers: "Twitch viewers",
+  yt_views: "Trailer views",
+};
+
 function metricName(metric: string) {
-  if (metric === "critic_avg") return "Critic average";
-  if (metric === "player_rating") return "Player rating";
-  if (metric === "units_sold") return "Units sold";
-  if (metric === "steam_peak") return "Steam peak";
-  if (metric === "owner_review_pct") return "Owner reviews";
-  return metric;
+  return METRIC_NAMES[metric] ?? metric;
 }
 
 function metricLabel(metric: string, value: number) {
   if (metric === "units_sold") return `${value}M`;
-  if (metric === "steam_peak") return formatNumber(value);
   if (metric === "owner_review_pct") return `${value}%`;
+  if (["steam_peak", "owner_review_count", "twitch_viewers", "yt_views"].includes(metric)) {
+    return new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(value);
+  }
   return String(value);
 }
