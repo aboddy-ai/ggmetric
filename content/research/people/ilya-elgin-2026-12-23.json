@@ -1,0 +1,41 @@
+{
+  "kind": "person",
+  "slug": "ilya-elgin",
+  "researched": "2026-12-23",
+  "by": "cursor",
+  "data": {
+    "bio": "Ilya Elgin is a designer who helped start the Volgograd game studio Kefir in 2009 and designed the studio logo. He later worked as a designer and art director on Kefir projects including the social game Tyuryaga.",
+    "bio_url": "https://www.rbc.ru/business/24/12/2018/5c1ba6129a794708fef59fd0",
+    "nationality": null,
+    "nationality_url": null,
+    "born_year": null,
+    "born_url": null,
+    "current": null,
+    "roles": [
+      {
+        "title": "Designer, Logo Author",
+        "company": "Kefir",
+        "start": "2009-01-01",
+        "end": null,
+        "game": null,
+        "url": "https://www.rbc.ru/business/24/12/2018/5c1ba6129a794708fef59fd0"
+      },
+      {
+        "title": "Designer, Art Director",
+        "company": "Kefir",
+        "start": "2009-11-01",
+        "end": "2014-11-01",
+        "game": "Tyuryaga",
+        "url": "https://spb.careerist.ru/resume/yolgin-ilya-2494930.html"
+      },
+      {
+        "title": "Creative Producer",
+        "company": "Gamanoid",
+        "start": "2015-06-01",
+        "end": "2015-11-01",
+        "game": null,
+        "url": "https://spb.careerist.ru/resume/yolgin-ilya-2494930.html"
+      }
+    ]
+  }
+}

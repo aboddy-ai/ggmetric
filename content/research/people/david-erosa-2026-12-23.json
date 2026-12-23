@@ -1,0 +1,54 @@
+{
+  "kind": "person",
+  "slug": "david-erosa",
+  "researched": "2026-12-23",
+  "by": "cursor",
+  "data": {
+    "bio": "David Erosa is a producer at The Game Kitchen in Seville. He joined the studio in 2019 as a programmer, became lead programmer on Blasphemous 2, and has produced the game and later work including Blasphemous 2: The Third Sin.",
+    "bio_url": "https://en.bilbaogamesconference.com/david-erosa/",
+    "nationality": "Spanish",
+    "nationality_url": "https://bokmassan.se/programs/game-making/",
+    "born_year": null,
+    "born_url": null,
+    "current": {
+      "title": "Producer",
+      "company": "The Game Kitchen",
+      "since": "2021-09-01",
+      "url": "https://bokmassan.se/programs/game-making/"
+    },
+    "roles": [
+      {
+        "title": "Programmer",
+        "company": "The Game Kitchen",
+        "start": "2019-09-01",
+        "end": "2021-09-01",
+        "game": "Blasphemous",
+        "url": "https://en.bilbaogamesconference.com/david-erosa/"
+      },
+      {
+        "title": "Lead Programmer",
+        "company": "The Game Kitchen",
+        "start": "2019-09-01",
+        "end": "2021-09-01",
+        "game": "Blasphemous 2",
+        "url": "https://web.fdi.ucm.es/fdi/Documentos.aspx?cod=48102"
+      },
+      {
+        "title": "Producer",
+        "company": "The Game Kitchen",
+        "start": "2021-09-01",
+        "end": null,
+        "game": "Blasphemous 2",
+        "url": "https://en.bilbaogamesconference.com/david-erosa/"
+      },
+      {
+        "title": "Producer",
+        "company": "The Game Kitchen",
+        "start": null,
+        "end": null,
+        "game": "Blasphemous 2: The Third Sin",
+        "url": "https://www.devuego.es/en/developments/blasphemous-2-the-third-sin"
+      }
+    ]
+  }
+}

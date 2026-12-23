@@ -1,0 +1,46 @@
+{
+  "kind": "person",
+  "slug": "ankit-trivedi",
+  "researched": "2026-12-23",
+  "by": "cursor",
+  "data": {
+    "bio": "Ankit Trivedi co-founded Moonlight Kids and handles code and tools on the studio's games, including Echo Weaver. He previously co-founded Crystal Fish Games with Chris Sumsky and worked on The Wild at Heart.",
+    "bio_url": "https://www.gamedeveloper.com/business/making-i-the-wild-at-heart-i-",
+    "nationality": null,
+    "nationality_url": null,
+    "born_year": null,
+    "born_url": null,
+    "current": {
+      "title": "Co-founder, Code and Tools",
+      "company": "Moonlight Kids",
+      "since": "2018-08-01",
+      "url": "https://www.moonlightkids.co/echo-weaver"
+    },
+    "roles": [
+      {
+        "title": "Co-founder",
+        "company": "Crystal Fish Games",
+        "start": null,
+        "end": null,
+        "game": null,
+        "url": "https://www.cbr.com/wild-at-heart-developer-interview/"
+      },
+      {
+        "title": "Co-founder, Code and Tools",
+        "company": "Moonlight Kids",
+        "start": "2018-08-01",
+        "end": null,
+        "game": "The Wild at Heart",
+        "url": "https://www.gamedeveloper.com/business/making-i-the-wild-at-heart-i-"
+      },
+      {
+        "title": "Programmer",
+        "company": "Moonlight Kids",
+        "start": null,
+        "end": null,
+        "game": "Echo Weaver",
+        "url": "https://unity.com/blog/echo-weaver-time-loop-unity"
+      }
+    ]
+  }
+}
