@@ -211,7 +211,7 @@ export default async function GamePage({
     game.phase === "post_launch" && lockDate
       ? formatPrecision(lockDate, "day")
       : null;
-  // Our call: the last official prediction made before launch (or at launch, when there wasn't one).
+  // Our call: the last official prediction by launch day. The launch-day call locks it (it can be saved a few days late).
   const releaseDay = game.release_date?.slice(0, 10) ?? null;
   const officials = data.snapshots.filter(
     (snapshot) => snapshot.is_official_prediction && snapshot.flop_risk != null,
@@ -221,7 +221,10 @@ export default async function GamePage({
       .reverse()
       .find(
         (snapshot) =>
-          !releaseDay || snapshot.created_at.slice(0, 10) <= releaseDay,
+          !releaseDay ||
+          snapshot.created_at.slice(0, 10) <= releaseDay ||
+          (snapshot.kind === "launch" &&
+            snapshot.created_at.slice(0, 10) < addDaysIso(releaseDay, 15)),
       ) ??
     [...officials].reverse().find((snapshot) => snapshot.kind === "launch") ??
     null;
@@ -370,8 +373,20 @@ export default async function GamePage({
           expectedPeak,
         })
       : null;
-  const callView =
-    !isDlc && callSnap?.band
+  // Before launch there is one number: our call is the current score and moves with confirmed news. It locks on
+  // launch day; after that the call stays put and the early read tracks reviews and players.
+  const liveCall =
+    !isDlc && stage === "upcoming" && shownBand != null && shownRisk != null;
+  const callView = liveCall
+    ? {
+        band: shownBand,
+        flopRisk: shownRisk,
+        dateLabel: formatPrecision(today, "day"),
+        daysBefore: null,
+        hindsight: false,
+        live: true,
+      }
+    : !isDlc && callSnap?.band
       ? {
           band: callSnap.band,
           flopRisk:
@@ -386,23 +401,26 @@ export default async function GamePage({
             : null,
           // Saved after release (back-catalog and late imports): a hindsight score, not a pre-launch call.
           hindsight: Boolean(
-            releaseDay && callSnap.created_at.slice(0, 10) > releaseDay,
+            releaseDay &&
+            callSnap.created_at.slice(0, 10) > releaseDay &&
+            callSnap.kind !== "launch",
           ),
+          live: false,
         }
       : null;
   const currentView = shownBand
     ? { band: shownBand, flopRisk: shownRisk }
     : null;
-  // Grade Day reveal: a call made before launch, graded on its 90-day run, within the last 30 days.
+  // Grade Day reveal: a call made before launch, graded on its final-grade run, within the last 30 days.
   const gradeReveal = Boolean(
     stage === "final" &&
-      callView &&
-      !callView.hindsight &&
-      (callView.daysBefore ?? 0) > 0 &&
-      lock?.success_score != null &&
-      lockDate &&
-      today >= lockDate &&
-      today <= addDaysIso(lockDate, 30),
+    callView &&
+    !callView.hindsight &&
+    (callView.daysBefore ?? 0) > 0 &&
+    lock?.success_score != null &&
+    lockDate &&
+    today >= lockDate &&
+    today <= addDaysIso(lockDate, 30),
   );
   const callDate = callDateFor(releaseDay);
   const callDateLabel =
@@ -516,6 +534,7 @@ export default async function GamePage({
     cancelReason: cancelReason?.headline ?? null,
     flopRisk: closed ? (prediction?.flop_risk ?? null) : shownRisk,
     band: shownBand,
+    hindsight: callView?.hindsight ?? false,
     closed,
     outcome: lock?.band ?? null,
     topRisks,
@@ -579,8 +598,97 @@ export default async function GamePage({
     .filter(
       (metric) =>
         // Only metrics with a reader-facing name, and never a zero (a 0 viewers tile reads as broken).
-        metric.value > 0 &&
-        METRIC_NAMES[metric.metric] != null,
+        metric.value > 0 && METRIC_NAMES[metric.metric] != null,
+    );
+
+  const flagsAndTimeline = (
+    <>
+      <RedFlagList
+        flags={assessment.flags}
+        baselineLabel={
+          baselineDate ? formatPrecision(baselineDate, "day") : null
+        }
+        added={closed ? 0 : assessment.added}
+      />
+
+      <ScoreTimeline
+        model={buildScoreTimeline({
+          title: game.title,
+          gameSlug: game.slug,
+          devStart: game.dev_start,
+          today,
+          releaseDate: game.release_date,
+          confidence: chartRange
+            ? {
+                low: chartRange.low,
+                high: chartRange.high,
+                label: chartRange.label,
+              }
+            : null,
+          // Only news shown on this page, so every pin links to its story here.
+          events: highlightRows.map((event) => ({
+            id: event.id,
+            type: event.type,
+            date: event.date,
+            datePrecision: event.date_precision,
+            headline: event.headline,
+            status: event.status,
+            gameSlug: event.game_slug,
+          })),
+          snapshots: data.snapshots.map((snapshot) => {
+            const launchCall = isLaunchDayCall({
+              official: snapshot.is_official_prediction,
+              snapshotAt: snapshot.created_at,
+              releaseDate: game.release_date,
+              phase: game.phase,
+              today,
+            });
+            const ours = snapshot.id === callSnap?.id;
+            return {
+              id: snapshot.id,
+              createdAt: snapshot.created_at,
+              kind: ours
+                ? callView?.hindsight
+                  ? "Hindsight score"
+                  : "Our call"
+                : snapshotKindLabel(snapshot.kind, launchCall),
+              flopRisk: snapshot.flop_risk,
+              band: snapshot.band,
+              official: ours,
+              note: snapshot.change_note,
+              href: `/games/${game.slug}/snapshots/${snapshotKeys.get(snapshot.id) ?? snapshot.id}`,
+            };
+          }),
+        })}
+      />
+    </>
+  );
+  const metricRanking = (
+    <section>
+      <h2 className="text-2xl font-extrabold tracking-tight">Metric ranking</h2>
+      <p className="mt-1 mb-3 text-sm text-muted-foreground">
+        Highest risk first, on the same 0–100 scale as Flop Risk: 0 is safe, 100
+        is high risk. The percent next to each is how much it counts.
+      </p>
+      <SignalPanel
+        heading={null}
+        ranked
+        signals={data.signals}
+        used={data.usedVersion?.weights ?? null}
+        latest={data.latestVersion?.weights ?? null}
+        note={null}
+      />
+    </section>
+  );
+  // Graded games tuck the working (red flags, score history, signals) into one dropdown so the result leads.
+  const scoringSections =
+    stage === "final" ? (
+      <>
+        {flagsAndTimeline}
+        {metricRanking}
+      </>
+    ) : (
+      metricRanking
     );
 
   const overview = (
@@ -629,9 +737,7 @@ export default async function GamePage({
                   ? callView.hindsight
                     ? "Hindsight Score"
                     : "Our Call"
-                  : stage === "upcoming"
-                    ? "Our Current Read"
-                    : "No Call Made"
+                  : "No Call Made"
               }
               flopRisk={callView?.flopRisk ?? shownRisk}
               resultBand={
@@ -640,10 +746,14 @@ export default async function GamePage({
               lockLabel={lockLabel}
               verdict={
                 stage === "final"
-                  ? shiftLabel(callView?.band ?? null, lock?.band ?? null)
+                  ? shiftLabel(
+                      callView?.band ?? null,
+                      lock?.band ?? null,
+                      callView?.hindsight ? "hindsight" : "we",
+                    )
                   : stage === "landing" && read
                     ? read.band
-                      ? `${shiftLabel(callView?.band ?? null, read.band) ?? "Early read"}, so far`
+                      ? `${shiftLabel(callView?.band ?? null, read.band, callView?.hindsight ? "hindsight" : "we") ?? "Early read"}, so far`
                       : "Too early to call"
                     : null
               }
@@ -697,62 +807,7 @@ export default async function GamePage({
 
       <TrailerStrip title={game.title} videos={videos} />
 
-      <RedFlagList
-        flags={assessment.flags}
-        baselineLabel={
-          baselineDate ? formatPrecision(baselineDate, "day") : null
-        }
-        added={closed ? 0 : assessment.added}
-      />
-
-      <ScoreTimeline
-        model={buildScoreTimeline({
-          title: game.title,
-          gameSlug: game.slug,
-          devStart: game.dev_start,
-          today,
-          releaseDate: game.release_date,
-          confidence: chartRange
-            ? {
-                low: chartRange.low,
-                high: chartRange.high,
-                label: chartRange.label,
-              }
-            : null,
-          // Only news shown on this page, so every pin links to its story here.
-          events: highlightRows.map((event) => ({
-            id: event.id,
-            type: event.type,
-            date: event.date,
-            datePrecision: event.date_precision,
-            headline: event.headline,
-            status: event.status,
-            gameSlug: event.game_slug,
-          })),
-          snapshots: data.snapshots.map((snapshot) => {
-            const launchCall = isLaunchDayCall({
-              official: snapshot.is_official_prediction,
-              snapshotAt: snapshot.created_at,
-              releaseDate: game.release_date,
-              phase: game.phase,
-              today,
-            });
-            const ours = snapshot.id === callSnap?.id;
-            return {
-              id: snapshot.id,
-              createdAt: snapshot.created_at,
-              kind: ours
-                ? "Our call"
-                : snapshotKindLabel(snapshot.kind, launchCall),
-              flopRisk: snapshot.flop_risk,
-              band: snapshot.band,
-              official: ours,
-              note: snapshot.change_note,
-              href: `/games/${game.slug}/snapshots/${snapshotKeys.get(snapshot.id) ?? snapshot.id}`,
-            };
-          }),
-        })}
-      />
+      {stage === "final" ? null : flagsAndTimeline}
 
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,24rem)]">
         <section className="min-w-0 max-lg:order-2">
@@ -839,21 +894,34 @@ export default async function GamePage({
               </div>
             ) : (
               <div className="flex items-center gap-4">
+                {/* After launch the call is locked, so the ring shows the call; before launch it is the live call. */}
                 <ScoreRing
-                  value={shownRisk}
-                  caption="FLOP RISK"
-                  band={shownBand}
+                  value={
+                    stage === "landing" && callView?.flopRisk != null
+                      ? callView.flopRisk
+                      : shownRisk
+                  }
+                  caption={
+                    stage === "landing" && callView ? "OUR CALL" : "FLOP RISK"
+                  }
+                  band={
+                    stage === "landing" && callView ? callView.band : shownBand
+                  }
                 />
                 <div>
-                  {rangeLabel ? (
+                  {rangeLabel && stage !== "landing" ? (
                     <p className="text-lg font-semibold tabular-nums">
                       {rangeLabel}
                     </p>
                   ) : null}
                   <p className="max-w-xs text-sm text-muted-foreground">
-                    {shownBand
-                      ? `Still open. ${shownBand}.`
-                      : "Still open. This game was not given a Flop Risk."}
+                    {stage === "landing"
+                      ? callView
+                        ? `Call locked at launch. ${read?.band ? `Landing ${read.band} so far.` : "Early read still coming in."}${lockLabel ? ` Final grade ${lockLabel}.` : ""}`
+                        : `No call before launch.${lockLabel ? ` Final grade ${lockLabel}.` : ""}`
+                      : shownBand
+                        ? `Our call: ${shownBand}. Moves with confirmed news until launch day.`
+                        : "Still open. This game was not given a Flop Risk."}
                   </p>
                 </div>
               </div>
@@ -964,22 +1032,26 @@ export default async function GamePage({
         </section>
       </div>
 
-      <section>
-        <h2 className="text-2xl font-extrabold tracking-tight">
-          Metric ranking
-        </h2>
-        <p className="mt-1 mb-3 text-sm text-muted-foreground">
-          Highest risk first. 0 is safe, 10 is risk.
-        </p>
-        <SignalPanel
-          heading={null}
-          ranked
-          signals={data.signals}
-          used={data.usedVersion?.weights ?? null}
-          latest={data.latestVersion?.weights ?? null}
-          note={null}
-        />
-      </section>
+      {stage === "final" ? (
+        <details className="group rounded-md bg-card px-5 py-4 ring-1 ring-white/10">
+          <summary className="cursor-pointer list-none text-lg font-extrabold tracking-tight [&::-webkit-details-marker]:hidden">
+            How we scored it
+            <span className="ml-2 text-sm font-semibold text-[#5ee08a] group-open:hidden">
+              Show
+            </span>
+            <span className="ml-2 hidden text-sm font-semibold text-[#5ee08a] group-open:inline">
+              Hide
+            </span>
+          </summary>
+          <p className="mt-1 text-sm text-muted-foreground">
+            The red flags, score history and the eight risk signals behind{" "}
+            {callView?.hindsight ? "our hindsight score" : "our call"}.
+          </p>
+          <div className="mt-5 flex flex-col gap-8">{scoringSections}</div>
+        </details>
+      ) : (
+        scoringSections
+      )}
 
       <GameFaq items={faq} />
 
@@ -988,7 +1060,6 @@ export default async function GamePage({
         title={game.title}
         post={sharePost}
       />
-
     </div>
   );
 
@@ -1092,8 +1163,15 @@ function metricName(metric: string) {
 function metricLabel(metric: string, value: number) {
   if (metric === "units_sold") return `${value}M`;
   if (metric === "owner_review_pct") return `${value}%`;
-  if (["steam_peak", "owner_review_count", "twitch_viewers", "yt_views"].includes(metric)) {
-    return new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(value);
+  if (
+    ["steam_peak", "owner_review_count", "twitch_viewers", "yt_views"].includes(
+      metric,
+    )
+  ) {
+    return new Intl.NumberFormat("en-US", {
+      notation: "compact",
+      maximumFractionDigits: 1,
+    }).format(value);
   }
   return String(value);
 }
