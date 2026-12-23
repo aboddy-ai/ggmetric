@@ -13,7 +13,7 @@ import {
 } from "./awards";
 
 function game(partial: Partial<AwardGame> & Pick<AwardGame, "slug" | "title" | "releaseDate" | "launchFlopRisk" | "outcomeBand">): AwardGame {
-  return { studioSlug: "a", studioName: "A", hindsight: true, ...partial };
+  return { studioSlug: "a", studioName: "A", hindsight: false, ...partial };
 }
 
 // Year 2026, released early enough that the 90-day final score also lands in 2026.
@@ -99,10 +99,19 @@ describe("awards", () => {
     );
   });
 
-  it("needs release and final score in the same period", () => {
-    // Q2 2026: released in Q2, final score 90 days later lands in Q3, so nothing qualifies for Q2.
+  it("counts a game in the period its final score lands", () => {
+    // Released in Q2 2026, graded 90 days later in Q3: it belongs to Q3, not Q2.
     assert.equal(biggestFlop(games, "2026-04-01", "2026-06-30", "2026-12-31"), null);
     assert.equal(safestBet(games, "2026-04-01", "2026-06-30", "2026-12-31"), null);
+    assert.equal(biggestFlop(games, "2026-07-01", "2026-09-30", "2026-12-31")?.slug, "flop-big-miss");
+    // Released Nov 20, graded Feb 2027: a Q1 2027 contender.
+    assert.equal(safestBet(games, "2027-01-01", "2027-03-31", "2027-03-31")?.slug, "late-hit");
+  });
+
+  it("never awards a game we only scored after launch (hindsight)", () => {
+    const hindsight = games.map((entry) => ({ ...entry, hindsight: true }));
+    assert.equal(biggestFlop(hindsight, "2026-01-01", "2026-12-31", "2026-12-31"), null);
+    assert.equal(safestBet(hindsight, "2026-01-01", "2026-12-31", "2026-12-31"), null);
   });
 
   it("Safest Bet goes to the lowest launch risk among closed Hit or Solid games", () => {

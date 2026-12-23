@@ -134,13 +134,16 @@ function lockDateFor(game: AwardGame): string | null {
 }
 
 /**
- * Award rules: a game qualifies for a period only when it was released in that period and its final score
- * (the lock, 90 days after release) also landed in that period. Open games never win.
+ * Award rules (grading update, Dec 22 2026): a game qualifies for the period its final score (the lock, 90 days
+ * after release) lands in, and only when our call was on file before release. Hindsight games scored from case
+ * files after launch never win, and open games never win. The old rule also needed the release inside the same
+ * period, which a 90-day grade almost never allows for a quarter.
  */
 function decidedInPeriod(game: AwardGame, start: string, end: string, asOf: string): string | null {
+  if (game.hindsight) return null;
   const lockDate = lockDateFor(game);
   if (!lockDate || !game.releaseDate || game.launchFlopRisk == null) return null;
-  if (!inPeriod(game.releaseDate, start, end, asOf) || !inPeriod(lockDate, start, end, asOf)) return null;
+  if (!inPeriod(lockDate, start, end, asOf)) return null;
   return lockDate;
 }
 
