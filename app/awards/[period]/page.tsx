@@ -74,7 +74,7 @@ export default async function AwardPeriodPage({ params }: { params: Promise<{ pe
         <h2 className="text-lg font-bold text-white">How These Are Picked</h2>
         <p className="mt-1">
           Best Game and Worst Game are the highest and lowest final scores graded in the period. A quarter counts
-          games whose final grade (90 days after release) landed in it; a year counts games released that year and
+          games whose final grade (60 days after release) landed in it; a year counts games released that year and
           graded by December 31. Games we only scored after launch can win and are marked Hindsight. Winners freeze
           when the period ends and never change.{" "}
           <Link href="/awards" className="text-[#5ee08a] hover:underline">See the open awards</Link>.
