@@ -41,7 +41,7 @@ export const REFRESH_DAYS = 120;
 /** A failed or empty attempt waits this long before another try. */
 export const RETRY_DAYS = 7;
 
-type FoundPerson = {
+export type FoundPerson = {
   bio?: string | null;
   bio_url?: string | null;
   nationality?: string | null;
@@ -149,6 +149,19 @@ async function researchOne(db: Db, person: { id: string; slug: string; name: str
   const { found, urls } = await askClaude<FoundPerson>(prompt, 5);
   const seen = new Set([...urls].map(normUrl));
   const backed = (url: unknown): url is string => typeof url === "string" && seen.has(normUrl(url));
+  return savePersonFindings(db, person, found, backed);
+}
+
+/**
+ * File research findings for a person. `backed` decides which source links count (search hits for the API path,
+ * links that load for the Cursor research desk). Both paths use this, so they keep the same rules.
+ */
+export async function savePersonFindings(
+  db: Db,
+  person: { id: string; slug: string; name: string },
+  found: FoundPerson,
+  backed: (url: unknown) => url is string,
+): Promise<string> {
 
   const notes: string[] = [];
   const bio = backed(found.bio_url) ? cleanBio(found.bio, person.name) : null;

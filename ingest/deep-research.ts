@@ -231,7 +231,7 @@ export async function scanResearchQueue(db: Db, today: string, articleStudios: s
   return { queued };
 }
 
-type Found = {
+export type Found = {
   summary?: string;
   founded?: string | null;
   location?: string | null;
@@ -433,7 +433,49 @@ export async function runDeepResearch(db: Db): Promise<ResearchSummary> {
     const { found, urls } = await askClaude(prompt, refresh ? 4 : 8);
     const seen = new Set([...urls].map(normUrl));
     const backed = (url: unknown): url is string => typeof url === "string" && seen.has(normUrl(url));
+    const { added, reviews } = await saveStudioFindings(db, next, found, backed, Boolean(refresh));
+    return { studio: next.slug, mode: next.mode, added, reviews };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "research failed";
+    await db.query("UPDATE studio_research SET status = 'queued', last_error = $2 WHERE studio_id = $1", [next.id, message]);
+    return { studio: next.slug, mode: next.mode, error: message };
+  }
+}
 
+export type StudioForResearch = {
+  id: string;
+  slug: string;
+  name: string;
+  has_eras: boolean;
+  founded: string | null;
+  location: string | null;
+  owner: string | null;
+};
+
+/** The studio row research is filed against (same fields runDeepResearch claims from the queue). */
+export async function studioForResearch(db: Db, slug: string): Promise<StudioForResearch | null> {
+  await ensure(db);
+  const rows = await db.query<StudioForResearch>(
+    `SELECT s.id, s.slug, s.name, s.founded::text, s.location, p.name AS owner,
+            EXISTS (SELECT 1 FROM eras e WHERE e.studio_id = s.id) AS has_eras
+     FROM studios s LEFT JOIN publishers p ON p.id = s.current_owner_id WHERE s.slug = $1`,
+    [slug],
+  );
+  return rows.rows[0] ?? null;
+}
+
+/**
+ * File research findings for a studio. `backed` decides which source links count (search hits for the API path,
+ * links that load for the Cursor research desk). Both paths use this, so they keep the same rules.
+ */
+export async function saveStudioFindings(
+  db: Db,
+  next: StudioForResearch,
+  found: Found,
+  backed: (url: unknown) => url is string,
+  refresh: boolean,
+): Promise<{ added: string; reviews: number }> {
+  {
     await db.query(
       "UPDATE studios SET founded = COALESCE(founded, $2::date), location = COALESCE(location, $3) WHERE id = $1",
       [next.id, isDate(found.founded) ? found.founded : null, found.location || null],
@@ -510,11 +552,7 @@ export async function runDeepResearch(db: Db): Promise<ResearchSummary> {
          last_summary = $2, last_error = NULL WHERE studio_id = $1`,
       [next.id, `${found.summary ?? ""} (${added})`.slice(0, 1000)],
     );
-    return { studio: next.slug, mode: next.mode, added, reviews };
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "research failed";
-    await db.query("UPDATE studio_research SET status = 'queued', last_error = $2 WHERE studio_id = $1", [next.id, message]);
-    return { studio: next.slug, mode: next.mode, error: message };
+    return { added, reviews };
   }
 }
 
