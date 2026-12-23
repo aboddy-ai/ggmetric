@@ -18,6 +18,8 @@ const eslintConfig = [
       "out/**",
       "build/**",
       "next-env.d.ts",
+      // Remotion clips: own package.json and tooling, not part of the site build.
+      "video/**",
     ],
   },
 ];
