@@ -4,6 +4,25 @@
  * as WebP/AVIF from Cloudflare's edge. Without it, hosts that resize on their own (Microsoft Store, PlayStation)
  * are asked for the needed width, and everything else is used as-is.
  */
+import optimized from "./optimized-art.json";
+
+type Optimized = { base?: string; widths?: number[]; svg?: string };
+const OPTIMIZED = optimized as Record<string, Optimized>;
+
+/**
+ * Our own covers and studio logos: the GitHub Action (scripts/optimize-images.mjs) keeps resized WebP copies in
+ * public/<folder>/opt/. Pick the smallest copy at least as wide as the slot; anything not optimized yet falls back
+ * to the original file.
+ */
+export function optimizedLocal(src: string, width: number): string | null {
+  const entry = OPTIMIZED[src.split("?")[0]];
+  if (!entry) return null;
+  if (entry.svg) return entry.svg;
+  if (!entry.base || !entry.widths?.length) return null;
+  const pick = entry.widths.find((w) => w >= width) ?? entry.widths[entry.widths.length - 1];
+  return `${entry.base}-${pick}.webp`;
+}
+
 export default function cloudflareLoader({
   src,
   width,
@@ -13,7 +32,12 @@ export default function cloudflareLoader({
   width: number;
   quality?: number;
 }): string {
-  if (src.startsWith("data:") || src.endsWith(".svg")) return src;
+  if (src.startsWith("data:")) return src;
+  if (src.startsWith("/covers/") || src.startsWith("/logos/")) {
+    const local = optimizedLocal(src, width);
+    if (local) return local;
+  }
+  if (src.endsWith(".svg")) return src;
   if (process.env.NEXT_PUBLIC_IMAGE_RESIZE === "1") {
     const options = `width=${width},quality=${quality ?? 80},format=auto,fit=scale-down`;
     return `/cdn-cgi/image/${options}/${src.startsWith("/") ? src.slice(1) : src}`;

@@ -43,3 +43,15 @@ describe("image loader", () => {
     assert.equal(loader({ src: steam, width: 128 }), steam);
   });
 });
+
+describe("optimized local art", () => {
+  it("points a cover at the smallest WebP copy that fills the slot, and leaves unknown files alone", async () => {
+    const { optimizedLocal } = await import("./image-loader");
+    const manifest = (await import("./optimized-art.json")).default as Record<string, { base?: string; widths?: number[] }>;
+    const [key, entry] = Object.entries(manifest).find(([k, v]) => k.startsWith("/covers/") && v.widths?.length) ?? [];
+    if (!key || !entry?.widths) return;
+    const want = entry.widths[0];
+    assert.equal(optimizedLocal(key, want), `${entry.base}-${want}.webp`);
+    assert.equal(optimizedLocal("/covers/not-a-real-cover.jpg", 384), null);
+  });
+});
