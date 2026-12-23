@@ -1,0 +1,53 @@
+name: Optimize images
+
+# Resized WebP copies of game covers and studio logos, plus SVGO-cleaned SVG logos, so pages load smaller files.
+# sharp can't run inside the Cloudflare Worker, so it runs here and the results are committed back; the normal
+# deploy picks them up. Originals are never changed. The image loader (lib/image-loader.ts) reads
+# lib/optimized-art.json and falls back to the original when a file has no optimized copy.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "public/covers/**"
+      - "public/logos/**"
+      - "!public/covers/opt/**"
+      - "!public/logos/opt/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: optimize-images
+  cancel-in-progress: false
+
+jobs:
+  optimize:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install sharp and SVGO (outside the app's package.json)
+        run: |
+          mkdir -p /tmp/imgtools && cd /tmp/imgtools
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund sharp@0.33 svgo@3
+      - name: Optimize
+        # ES modules resolve packages from the script's folder, so run a copy that sits next to node_modules.
+        run: |
+          cp scripts/optimize-images.mjs /tmp/imgtools/
+          node /tmp/imgtools/optimize-images.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Commit optimized files
+        run: |
+          # The cover and logo folders are gitignored (third-party art is force-added on purpose).
+          git add -f public/covers/opt public/logos/opt lib/optimized-art.json
+          if git diff --cached --quiet; then
+            echo "Nothing new to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Optimized images (sharp + SVGO)"
+          git push
