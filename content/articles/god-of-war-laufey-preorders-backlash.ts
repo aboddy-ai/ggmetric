@@ -149,7 +149,7 @@ const article: Article = {
       type: "callout",
       tone: "warn",
       title: "Remember Kids: No Pre-Orders",
-      text: "People who pre-order games are a special kind of person. True gamers don't pre-order. They wait for reviews, read our grade 90 days after launch, and then buy it on sale like civilized people.",
+      text: "People who pre-order games are a special kind of person. True gamers don't pre-order. They wait for reviews, read our grade 60 days after launch, and then buy it on sale like civilized people.",
     },
     {
       type: "poll",
