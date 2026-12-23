@@ -81,7 +81,7 @@ export default async function GamePassPage({ searchParams }: { searchParams: Pro
         <h1 className="mt-5 text-4xl font-extrabold tracking-tight">Game Pass Tracker</h1>
         <p className="mt-2 max-w-3xl text-white/65">
           What&apos;s coming to Game Pass, what&apos;s back, and what&apos;s about to leave. Day-one releases get our call before
-          launch; games that are already out get graded on how they actually did, 90 days after release. Games that left
+          launch; games that are already out get graded on how they actually did, 60 days after release. Games that left
           the service and came back are marked Returning.
         </p>
         <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -130,7 +130,7 @@ export default async function GamePassPage({ searchParams }: { searchParams: Pro
         <Link href="/methodology" className="text-[#5ee08a] hover:underline">
           method
         </Link>{" "}
-        as everything else, and every game is graded 90 days after release. Dates are US availability. Join dates are on
+        as everything else, and every game is graded 60 days after release. Dates are US availability. Join dates are on
         the{" "}
         <Link href="/calendar" className="text-[#5ee08a] hover:underline">
           calendar
