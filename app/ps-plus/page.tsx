@@ -77,7 +77,7 @@ export default async function PsPlusPage({ searchParams }: { searchParams: Promi
         <p className="mt-2 max-w-3xl text-white/65">
           Every month&apos;s PlayStation Plus Monthly Games (Essential) and Game Catalog additions (Extra and Premium),
           ranked. New releases get our call before launch; games that are already out get graded on how they actually did,
-          90 days after release. Games that were in an earlier lineup are marked Returning.
+          60 days after release. Games that were in an earlier lineup are marked Returning.
         </p>
         <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <Tile value={monthEntries.length} label={selected ? `In ${monthName(selected)}` : "This month"} note="Across all tiers" />
