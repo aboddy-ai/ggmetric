@@ -142,12 +142,13 @@ export default async function ArticlePage({
         />
       ) : null}
 
-      <div className="flex items-stretch gap-4 rounded-xl bg-gradient-to-br from-[#1f3d24] to-[#101010] p-4 ring-1 ring-white/10">
+      {/* items-start: the cover keeps its 3:4 box-art shape instead of stretching to the verdict text (tall on mobile). */}
+      <div className="flex items-start gap-4 rounded-xl bg-gradient-to-br from-[#1f3d24] to-[#101010] p-4 ring-1 ring-white/10">
         {article.heroGame ? (
           <GameArt
             slug={article.heroGame}
             title={games[article.heroGame] ?? article.title}
-            className="w-24 shrink-0 shadow-none md:w-32"
+            className="w-24 shrink-0 self-start shadow-none md:w-32"
             priority
           />
         ) : article.heroImage && article.heroPortrait ? (
@@ -157,7 +158,7 @@ export default async function ArticlePage({
             alt=""
             width={900}
             height={1200}
-            className="aspect-[3/4] w-24 shrink-0 rounded-sm object-cover ring-1 ring-white/10 md:w-32"
+            className="aspect-[3/4] w-24 shrink-0 self-start rounded-sm object-cover ring-1 ring-white/10 md:w-32"
           />
         ) : null}
         <div className="flex flex-col justify-center">
