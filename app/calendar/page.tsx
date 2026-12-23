@@ -98,8 +98,8 @@ export default async function CalendarPage() {
           <Link href="/highlights?type=delay" className="font-semibold text-[#5ee08a] hover:underline">
             the delay list
           </Link>
-          . A gold Final Score tag marks the day a game&apos;s grade posts: our first update on or after 90 days past launch.
-          Updates run every three days, so it can land up to two days after the 90-day mark. Days marked Game Pass or PS Plus are when a game joins the subscription; the full lists are on the{" "}
+          . A gold Final Score tag marks the day a game&apos;s grade posts: our first update on or after 60 days past launch.
+          Updates run every three days, so it can land up to two days after the 60-day mark. Days marked Game Pass or PS Plus are when a game joins the subscription; the full lists are on the{" "}
           <Link href="/game-pass" className="font-semibold text-[#5ee08a] hover:underline">
             Game Pass
           </Link>{" "}
