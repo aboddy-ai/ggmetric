@@ -403,7 +403,11 @@ export default async function GamePage({
           hindsight: Boolean(
             releaseDay &&
             callSnap.created_at.slice(0, 10) > releaseDay &&
-            callSnap.kind !== "launch",
+            // A launch-day call saved a few days late is still a launch call, not hindsight.
+            !(
+              callSnap.kind === "launch" &&
+              callSnap.created_at.slice(0, 10) < addDaysIso(releaseDay, 15)
+            ),
           ),
           live: false,
         }
