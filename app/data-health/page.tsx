@@ -84,7 +84,7 @@ export default async function DataHealthPage() {
         <Tile label="Open games" value={data.open_games} note="Outcome not locked" />
         <Tile label="Locked games" value={data.locked_games} note="Outcome on file" />
         <Tile label="Cancelled" value={activity.cancelled} note="Kept on record" />
-        <Tile label="Headlines kept" value={activity.headlines} note="For 90-day grading" />
+        <Tile label="Headlines kept" value={activity.headlines} note="For final grading" />
       </section>
 
       <section className="rounded-lg border border-white/10 px-5 py-4">
@@ -197,7 +197,7 @@ export default async function DataHealthPage() {
             {data.cadenceMode === "daily"
               ? "A pass runs daily while a backlog is clearing."
               : "A pass runs every 3 days once the backlog is clear."}{" "}
-            It reads the news, gathers measured facts, rates open games, and grades games 90 days after release.
+            It reads the news, gathers measured facts, rates open games, and grades games 60 days after release.
           </p>
         </div>
       </section>
