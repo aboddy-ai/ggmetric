@@ -275,7 +275,7 @@ export function CallStory(props: CallStoryProps) {
             <p className="mt-3 text-xs leading-5 text-white/55">
               Made {call.dateLabel}
               {call.daysBefore != null && call.daysBefore > 0
-                ? `, ${call.daysBefore} days before launch`
+                ? `, ${call.daysBefore} day${call.daysBefore === 1 ? "" : "s"} before launch`
                 : ""}
               . Flop Risk {call.flopRisk ?? "—"}/100, where lower is safer. This
               is the call we&apos;re graded on.
