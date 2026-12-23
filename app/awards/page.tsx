@@ -173,6 +173,7 @@ function Honoree({
         <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-[radial-gradient(ellipse_at_top,rgba(16,124,16,0.7),transparent_70%)]" />
         <Trophy aria-hidden className="relative size-9 text-primary drop-shadow-[0_0_12px_rgba(94,224,138,0.95)] sm:size-11" strokeWidth={2.25} />
         <p className="relative mt-2 font-mono text-[10px] tracking-[0.18em] text-[#5ee08a] uppercase sm:text-[11px]">Best Game</p>
+        {winner?.hindsight ? <p className="relative mt-1 font-mono text-[10px] tracking-[0.16em] text-white/60 uppercase">Hindsight</p> : null}
         <div className="relative mt-4 w-full">{body}</div>
       </article>
     </div>
