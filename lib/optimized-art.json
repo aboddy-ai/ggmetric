@@ -1,1 +1,724 @@
-{}
+{
+  "/covers/burnout-3-takedown.jpg": {
+    "base": "/covers/opt/burnout-3-takedown",
+    "widths": [
+      64,
+      128,
+      256,
+      275
+    ]
+  },
+  "/covers/burnout-revenge.jpg": {
+    "base": "/covers/opt/burnout-revenge",
+    "widths": [
+      64,
+      128,
+      256,
+      275
+    ]
+  },
+  "/covers/cars-3-driven-to-win.jpg": {
+    "base": "/covers/opt/cars-3-driven-to-win",
+    "widths": [
+      64,
+      128,
+      256,
+      273
+    ]
+  },
+  "/covers/condemned-criminal-origins.jpg": {
+    "base": "/covers/opt/condemned-criminal-origins",
+    "widths": [
+      64,
+      128,
+      256
+    ]
+  },
+  "/covers/crossfirex.jpg": {
+    "base": "/covers/opt/crossfirex",
+    "widths": [
+      64,
+      128,
+      256,
+      316
+    ]
+  },
+  "/covers/demons-souls.jpg": {
+    "base": "/covers/opt/demons-souls",
+    "widths": [
+      64,
+      128,
+      256,
+      290
+    ]
+  },
+  "/covers/destiny.jpg": {
+    "base": "/covers/opt/destiny",
+    "widths": [
+      64,
+      128,
+      256,
+      275
+    ]
+  },
+  "/covers/divinity.png": {
+    "base": "/covers/opt/divinity",
+    "widths": [
+      64,
+      128,
+      256,
+      350
+    ]
+  },
+  "/covers/dokev.jpg": {
+    "base": "/covers/opt/dokev",
+    "widths": [
+      64,
+      128,
+      256,
+      384,
+      640,
+      828,
+      1200
+    ]
+  },
+  "/covers/donkey-kong-country-returns.jpg": {
+    "base": "/covers/opt/donkey-kong-country-returns",
+    "widths": [
+      64,
+      128,
+      250
+    ]
+  },
+  "/covers/donkey-kong-country-tropical-freeze.jpg": {
+    "base": "/covers/opt/donkey-kong-country-tropical-freeze",
+    "widths": [
+      64,
+      128,
+      250
+    ]
+  },
+  "/covers/final-fantasy-xiv-evercold.jpg": {
+    "base": "/covers/opt/final-fantasy-xiv-evercold",
+    "widths": [
+      64,
+      128,
+      256,
+      384,
+      640,
+      828,
+      1200,
+      1280
+    ]
+  },
+  "/covers/final-fantasy-xiv.jpg": {
+    "base": "/covers/opt/final-fantasy-xiv",
+    "widths": [
+      64,
+      128,
+      256,
+      260
+    ]
+  },
+  "/covers/forza-horizon-2.png": {
+    "base": "/covers/opt/forza-horizon-2",
+    "widths": [
+      64,
+      128,
+      250
+    ]
+  },
+  "/covers/forza-horizon.jpg": {
+    "base": "/covers/opt/forza-horizon",
+    "widths": [
+      64,
+      128,
+      256,
+      280
+    ]
+  },
+  "/covers/freelancer.jpg": {
+    "base": "/covers/opt/freelancer",
+    "widths": [
+      64,
+      128,
+      256,
+      265
+    ]
+  },
+  "/covers/gran-turismo-4.jpg": {
+    "base": "/covers/opt/gran-turismo-4",
+    "widths": [
+      64,
+      128,
+      256,
+      265
+    ]
+  },
+  "/covers/gran-turismo-5.jpg": {
+    "base": "/covers/opt/gran-turismo-5",
+    "widths": [
+      64,
+      128,
+      256
+    ]
+  },
+  "/covers/gran-turismo-6.jpg": {
+    "base": "/covers/opt/gran-turismo-6",
+    "widths": [
+      64,
+      128,
+      250
+    ]
+  },
+  "/covers/gran-turismo-sport.jpg": {
+    "base": "/covers/opt/gran-turismo-sport",
+    "widths": [
+      64,
+      128,
+      256,
+      270
+    ]
+  },
+  "/covers/guardians-of-middle-earth.jpg": {
+    "base": "/covers/opt/guardians-of-middle-earth",
+    "widths": [
+      64,
+      128,
+      250
+    ]
+  },
+  "/covers/heavenly-sword.jpg": {
+    "base": "/covers/opt/heavenly-sword",
+    "widths": [
+      64,
+      128,
+      256,
+      294
+    ]
+  },
+  "/covers/horizon-steel-frontiers.webp": {
+    "base": "/covers/opt/horizon-steel-frontiers",
+    "widths": [
+      64,
+      128,
+      256,
+      384,
+      640,
+      828,
+      1200
+    ]
+  },
+  "/covers/infamous.jpg": {
+    "base": "/covers/opt/infamous",
+    "widths": [
+      64,
+      128,
+      250
+    ]
+  },
+  "/covers/killzone-2.jpg": {
+    "base": "/covers/opt/killzone-2",
+    "widths": [
+      64,
+      128,
+      256,
+      299
+    ]
+  },
+  "/covers/killzone-3.jpg": {
+    "base": "/covers/opt/killzone-3",
+    "widths": [
+      64,
+      128,
+      256
+    ]
+  },
+  "/covers/marvel-ultimate-alliance.png": {
+    "base": "/covers/opt/marvel-ultimate-alliance",
+    "widths": [
+      64,
+      128,
+      256,
+      257
+    ]
+  },
+  "/covers/marvels-blade.png": {
+    "base": "/covers/opt/marvels-blade",
+    "widths": [
+      64,
+      128,
+      256,
+      295
+    ]
+  },
+  "/covers/metroid-prime-2-echoes.jpg": {
+    "base": "/covers/opt/metroid-prime-2-echoes",
+    "widths": [
+      64,
+      128,
+      256
+    ]
+  },
+  "/covers/metroid-prime-3-corruption.jpg": {
+    "base": "/covers/opt/metroid-prime-3-corruption",
+    "widths": [
+      64,
+      128,
+      256
+    ]
+  },
+  "/covers/metroid-prime-4-beyond.png": {
+    "base": "/covers/opt/metroid-prime-4-beyond",
+    "widths": [
+      64,
+      128,
+      256,
+      316
+    ]
+  },
+  "/covers/metroid-prime.jpg": {
+    "base": "/covers/opt/metroid-prime",
+    "widths": [
+      64,
+      128,
+      256,
+      268
+    ]
+  },
+  "/covers/ninja-gaiden-3.jpg": {
+    "base": "/covers/opt/ninja-gaiden-3",
+    "widths": [
+      64,
+      128,
+      250
+    ]
+  },
+  "/covers/ninja-gaiden-ii.jpg": {
+    "base": "/covers/opt/ninja-gaiden-ii",
+    "widths": [
+      64,
+      128,
+      256
+    ]
+  },
+  "/covers/od.jpg": {
+    "base": "/covers/opt/od",
+    "widths": [
+      64,
+      128,
+      237
+    ]
+  },
+  "/covers/overwatch.jpg": {
+    "base": "/covers/opt/overwatch",
+    "widths": [
+      64,
+      128,
+      256,
+      264
+    ]
+  },
+  "/covers/perfect-dark.webp": {
+    "base": "/covers/opt/perfect-dark",
+    "widths": [
+      64,
+      128,
+      256,
+      300
+    ]
+  },
+  "/covers/persona-3.jpg": {
+    "base": "/covers/opt/persona-3",
+    "widths": [
+      64,
+      128,
+      250
+    ]
+  },
+  "/covers/persona-5.jpg": {
+    "base": "/covers/opt/persona-5",
+    "widths": [
+      64,
+      128,
+      250
+    ]
+  },
+  "/covers/plan-8.jpg": {
+    "base": "/covers/opt/plan-8",
+    "widths": [
+      64,
+      128,
+      256,
+      384,
+      640,
+      828,
+      1200
+    ]
+  },
+  "/covers/pubg-mobile.webp": {
+    "base": "/covers/opt/pubg-mobile",
+    "widths": [
+      64,
+      128,
+      240
+    ]
+  },
+  "/covers/resistance-3.png": {
+    "base": "/covers/opt/resistance-3",
+    "widths": [
+      64,
+      128,
+      250
+    ]
+  },
+  "/covers/shin-megami-tensei-iv.jpg": {
+    "base": "/covers/opt/shin-megami-tensei-iv",
+    "widths": [
+      64,
+      128,
+      256
+    ]
+  },
+  "/covers/shin-megami-tensei-v.png": {
+    "base": "/covers/opt/shin-megami-tensei-v",
+    "widths": [
+      64,
+      128,
+      256,
+      265
+    ]
+  },
+  "/covers/star-citizen.png": {
+    "base": "/covers/opt/star-citizen",
+    "widths": [
+      64,
+      128,
+      256,
+      286
+    ]
+  },
+  "/covers/syphon-filter-logans-shadow.jpg": {
+    "base": "/covers/opt/syphon-filter-logans-shadow",
+    "widths": [
+      64,
+      128,
+      240
+    ]
+  },
+  "/covers/tomb-raider-catalyst.png": {
+    "base": "/covers/opt/tomb-raider-catalyst",
+    "widths": [
+      64,
+      128,
+      256,
+      339
+    ]
+  },
+  "/covers/urban-chaos-riot-response.jpg": {
+    "base": "/covers/opt/urban-chaos-riot-response",
+    "widths": [
+      64,
+      128,
+      256,
+      264
+    ]
+  },
+  "/covers/virtua-fighter-crossroads.png": {
+    "base": "/covers/opt/virtua-fighter-crossroads",
+    "widths": [
+      64,
+      128,
+      256,
+      384,
+      640,
+      828,
+      1200
+    ]
+  },
+  "/covers/wolfenstein.jpg": {
+    "base": "/covers/opt/wolfenstein",
+    "widths": [
+      64,
+      128,
+      256,
+      267
+    ]
+  },
+  "/covers/x-men-legends-ii.png": {
+    "base": "/covers/opt/x-men-legends-ii",
+    "widths": [
+      64,
+      128,
+      256,
+      268
+    ]
+  },
+  "/covers/x-men-origins-wolverine.jpg": {
+    "base": "/covers/opt/x-men-origins-wolverine",
+    "widths": [
+      64,
+      128,
+      256
+    ]
+  },
+  "/logos/arkane.png": {
+    "base": "/logos/opt/arkane",
+    "widths": [
+      64,
+      128,
+      256,
+      384,
+      640,
+      828,
+      1024
+    ]
+  },
+  "/logos/arrowhead.svg": {
+    "svg": "/logos/opt/arrowhead.svg"
+  },
+  "/logos/atlus.svg": {
+    "svg": "/logos/opt/atlus.svg"
+  },
+  "/logos/avalanche-software.svg": {
+    "svg": "/logos/opt/avalanche-software.svg"
+  },
+  "/logos/bend.svg": {
+    "svg": "/logos/opt/bend.svg"
+  },
+  "/logos/bethesda.svg": {
+    "svg": "/logos/opt/bethesda.svg"
+  },
+  "/logos/bioware.svg": {
+    "svg": "/logos/opt/bioware.svg"
+  },
+  "/logos/bungie.svg": {
+    "svg": "/logos/opt/bungie.svg"
+  },
+  "/logos/capcom.png": {
+    "base": "/logos/opt/capcom",
+    "widths": [
+      64,
+      128,
+      181
+    ]
+  },
+  "/logos/cd-projekt-red.svg": {
+    "svg": "/logos/opt/cd-projekt-red.svg"
+  },
+  "/logos/cloud-imperium.svg": {
+    "svg": "/logos/opt/cloud-imperium.svg"
+  },
+  "/logos/criterion.svg": {
+    "svg": "/logos/opt/criterion.svg"
+  },
+  "/logos/crystal-dynamics.svg": {
+    "svg": "/logos/opt/crystal-dynamics.svg"
+  },
+  "/logos/dice.webp": {
+    "base": "/logos/opt/dice",
+    "widths": [
+      64,
+      128,
+      256,
+      384,
+      640,
+      828,
+      1000
+    ]
+  },
+  "/logos/ea-motive.svg": {
+    "svg": "/logos/opt/ea-motive.svg"
+  },
+  "/logos/embark.svg": {
+    "svg": "/logos/opt/embark.svg"
+  },
+  "/logos/epic-games.svg": {
+    "svg": "/logos/opt/epic-games.svg"
+  },
+  "/logos/firaxis.svg": {
+    "svg": "/logos/opt/firaxis.svg"
+  },
+  "/logos/fromsoftware.svg": {
+    "svg": "/logos/opt/fromsoftware.svg"
+  },
+  "/logos/gearbox.svg": {
+    "svg": "/logos/opt/gearbox.svg"
+  },
+  "/logos/guerrilla.svg": {
+    "svg": "/logos/opt/guerrilla.svg"
+  },
+  "/logos/halo-studios.svg": {
+    "svg": "/logos/opt/halo-studios.svg"
+  },
+  "/logos/hangar-13.svg": {
+    "svg": "/logos/opt/hangar-13.svg"
+  },
+  "/logos/infinity-ward.svg": {
+    "svg": "/logos/opt/infinity-ward.svg"
+  },
+  "/logos/insomniac.svg": {
+    "svg": "/logos/opt/insomniac.svg"
+  },
+  "/logos/kojima-productions.png": {
+    "base": "/logos/opt/kojima-productions",
+    "widths": [
+      64,
+      128,
+      256,
+      301
+    ]
+  },
+  "/logos/konami.svg": {
+    "svg": "/logos/opt/konami.svg"
+  },
+  "/logos/krafton.svg": {
+    "svg": "/logos/opt/krafton.svg"
+  },
+  "/logos/larian.png": {
+    "base": "/logos/opt/larian",
+    "widths": [
+      64,
+      128,
+      256,
+      384,
+      419
+    ]
+  },
+  "/logos/machinegames.svg": {
+    "svg": "/logos/opt/machinegames.svg"
+  },
+  "/logos/massive.svg": {
+    "svg": "/logos/opt/massive.svg"
+  },
+  "/logos/monolith.svg": {
+    "svg": "/logos/opt/monolith.svg"
+  },
+  "/logos/naughty-dog.png": {
+    "base": "/logos/opt/naughty-dog",
+    "widths": [
+      64,
+      128,
+      256,
+      384,
+      600
+    ]
+  },
+  "/logos/ninja-theory.svg": {
+    "svg": "/logos/opt/ninja-theory.svg"
+  },
+  "/logos/obsidian.svg": {
+    "svg": "/logos/opt/obsidian.svg"
+  },
+  "/logos/pearl-abyss.png": {
+    "base": "/logos/opt/pearl-abyss",
+    "widths": [
+      64,
+      128,
+      256,
+      384,
+      640,
+      828,
+      1200,
+      1920
+    ]
+  },
+  "/logos/playground.svg": {
+    "svg": "/logos/opt/playground.svg"
+  },
+  "/logos/polyphony.svg": {
+    "svg": "/logos/opt/polyphony.svg"
+  },
+  "/logos/raven.svg": {
+    "svg": "/logos/opt/raven.svg"
+  },
+  "/logos/remedy.svg": {
+    "svg": "/logos/opt/remedy.svg"
+  },
+  "/logos/respawn.svg": {
+    "svg": "/logos/opt/respawn.svg"
+  },
+  "/logos/retro.png": {
+    "base": "/logos/opt/retro",
+    "widths": [
+      64,
+      128,
+      256,
+      384,
+      640,
+      806
+    ]
+  },
+  "/logos/rockstar.svg": {
+    "svg": "/logos/opt/rockstar.svg"
+  },
+  "/logos/rocksteady.png": {
+    "base": "/logos/opt/rocksteady",
+    "widths": [
+      64,
+      128,
+      256,
+      318
+    ]
+  },
+  "/logos/ryu-ga-gotoku.svg": {
+    "svg": "/logos/opt/ryu-ga-gotoku.svg"
+  },
+  "/logos/santa-monica.svg": {
+    "svg": "/logos/opt/santa-monica.svg"
+  },
+  "/logos/sledgehammer.png": {
+    "base": "/logos/opt/sledgehammer",
+    "widths": [
+      64,
+      128,
+      256,
+      384,
+      640,
+      828,
+      840
+    ]
+  },
+  "/logos/square-enix-ff.svg": {
+    "svg": "/logos/opt/square-enix-ff.svg"
+  },
+  "/logos/sucker-punch.svg": {
+    "svg": "/logos/opt/sucker-punch.svg"
+  },
+  "/logos/team-ninja.svg": {
+    "svg": "/logos/opt/team-ninja.svg"
+  },
+  "/logos/the-coalition.svg": {
+    "svg": "/logos/opt/the-coalition.svg"
+  },
+  "/logos/treyarch.png": {
+    "base": "/logos/opt/treyarch",
+    "widths": [
+      64,
+      128,
+      242
+    ]
+  },
+  "/logos/ubisoft-montreal.png": {
+    "base": "/logos/opt/ubisoft-montreal",
+    "widths": [
+      64,
+      128,
+      256,
+      384,
+      640,
+      828,
+      1010
+    ]
+  },
+  "/logos/ubisoft-quebec.png": {
+    "base": "/logos/opt/ubisoft-quebec",
+    "widths": [
+      64,
+      128,
+      256,
+      384,
+      594
+    ]
+  }
+}
