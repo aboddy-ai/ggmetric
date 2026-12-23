@@ -38,7 +38,7 @@ The live site runs on Cloudflare Workers (OpenNext adapter) with Postgres on Neo
 
 ## Research desk
 
-Studio and people research comes from the daily desk in `.cursor/desk/RESEARCH.md`, which commits sourced JSON under `content/research/`. The hourly run files those records. A fact whose source link does not load is dropped. A closure or a correction stays held for review, and scores still move only after Aaron approves them.
+Studio and people research comes from two places, side by side for now: the site's own once-a-day Claude research, and the daily Cursor desk in `.cursor/desk/RESEARCH.md`, which commits sourced JSON under `content/research/`. The hourly run files those records. A fact whose source link does not load is dropped. A closure or a correction stays held for review, and scores still move only after Aaron approves them.
 
 `GET /api/research/status` is the studio queue. `GET /api/research/people-queue` is the people queue. Before a research commit, run `node scripts/check-research.mjs`.
 
