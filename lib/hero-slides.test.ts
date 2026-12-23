@@ -39,6 +39,7 @@ function game(
     calledBand: "Solid",
     outcomeBand: "Solid",
     successScore: null,
+    calledPreLaunch: true,
     ...partial,
   };
 }
@@ -874,6 +875,73 @@ describe("hero slides", () => {
         (slide) => slide.type === "grade-day",
       )?.kicker,
       "Grade Day is today",
+    );
+  });
+
+  it("never gives Grade Day, Called It or Biggest Flop to a game we didn't call before launch", () => {
+    // Choplifter HD: a 2012 game locked today for studio history, no prediction on file.
+    const backCatalog = game({
+      slug: "choplifter-hd",
+      title: "Choplifter HD",
+      calledBand: null,
+      outcomeBand: "Solid",
+      successScore: 66,
+      releaseDate: "2012-01-10",
+      gradedAt: "2026-10-24",
+      calledPreLaunch: false,
+    });
+    // Called after release, then locked: still not a pre-launch call.
+    const lateCall = game({
+      slug: "late-call",
+      title: "Late Call",
+      calledBand: "Hit",
+      outcomeBand: "Mixed",
+      successScore: 45,
+      releaseDate: "2026-07-26",
+      gradedAt: "2026-10-24",
+      calledPreLaunch: false,
+    });
+    // Called before launch but graded long after its 90-day run.
+    const offSchedule = game({
+      slug: "off-schedule",
+      title: "Off Schedule",
+      outcomeBand: "Solid",
+      successScore: 70,
+      releaseDate: "2026-03-01",
+      gradedAt: "2026-10-24",
+    });
+    const slides = buildHeroSlides(
+      facts({ games: [backCatalog, lateCall, offSchedule] }),
+      TODAY,
+    );
+    assert.equal(
+      slides.some((slide) => slide.type === "grade-day"),
+      false,
+    );
+    for (const slug of ["choplifter-hd", "late-call"]) {
+      assert.equal(
+        slides.some(
+          (slide) =>
+            ["grade-day", "called-it", "biggest-flop"].includes(slide.type) &&
+            slide.href?.includes(slug),
+        ),
+        false,
+      );
+    }
+    const dueUncalled = game({
+      slug: "due-uncalled",
+      title: "Due Uncalled",
+      locked: false,
+      outcomeBand: null,
+      releaseDate: "2026-07-26",
+      gradedAt: null,
+      calledPreLaunch: false,
+    });
+    assert.equal(
+      buildHeroSlides(facts({ games: [dueUncalled] }), "2026-10-25").some(
+        (slide) => slide.type === "grade-day",
+      ),
+      false,
     );
   });
 

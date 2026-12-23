@@ -1078,6 +1078,7 @@ export async function loadHeroFacts(): Promise<HeroFacts> {
       outcome_band: string | null;
       success_score: number | null;
       graded_at: string | null;
+      called_pre_launch: boolean;
     }>(
       `SELECT g.slug, g.title,
               s.slug AS studio_slug, s.name AS studio_name,
@@ -1088,7 +1089,12 @@ export async function loadHeroFacts(): Promise<HeroFacts> {
               pred.band AS called_band,
               lock.band AS outcome_band,
               lock.success_score::float8 AS success_score,
-              lock.created_at::date::text AS graded_at
+              lock.created_at::date::text AS graded_at,
+              (g.release_date IS NOT NULL AND EXISTS (
+                SELECT 1 FROM score_snapshots early
+                WHERE early.game_id = g.id AND early.is_official_prediction
+                  AND early.flop_risk IS NOT NULL AND early.created_at < g.release_date
+              )) AS called_pre_launch
        FROM (SELECT * FROM games WHERE NOT is_dlc) g
        JOIN studios s ON s.id = g.studio_id
        LEFT JOIN LATERAL (
@@ -1209,6 +1215,7 @@ export async function loadHeroFacts(): Promise<HeroFacts> {
       outcomeBand: game.outcome_band,
       successScore: game.success_score,
       gradedAt: game.graded_at,
+      calledPreLaunch: game.called_pre_launch,
     })),
     moves: moves.map((move) => ({
       slug: move.slug,

@@ -38,6 +38,11 @@ export type HeroGame = {
   successScore: number | null;
   /** Day the final score posted (the lock), when graded. */
   gradedAt?: string | null;
+  /**
+   * We had an official Flop Risk on file before release. Without it there's no call to grade:
+   * back-catalog games locked for studio history never get Grade Day, Called It or Biggest Flop.
+   */
+  calledPreLaunch?: boolean;
 };
 
 /** An open game where readers' Your Call disagrees with ours. */
@@ -798,6 +803,7 @@ function biggestFlop(games: HeroGame[], today: string): HeroSlide | null {
     .filter(
       (game) =>
         game.locked &&
+        game.calledPreLaunch === true &&
         CLOSED.has(game.outcomeBand ?? "") &&
         inWindow(game.releaseDate, today, GRADED_FRESH_DAYS),
     )
@@ -921,6 +927,7 @@ function calledIt(games: HeroGame[], today: string): HeroSlide | null {
   const matches = games.filter(
     (game) =>
       game.locked &&
+      game.calledPreLaunch === true &&
       inWindow(game.releaseDate, today, GRADED_FRESH_DAYS) &&
       game.calledBand &&
       game.outcomeBand &&
@@ -1290,7 +1297,10 @@ function onSchedule(game: HeroGame): boolean {
   );
 }
 
-/** Grade Day: a game's final score posted in the last three days, or posts today. */
+/**
+ * Grade Day: a game we called before launch, graded on its 90-day run (final score posted in the
+ * last three days), or whose 90-day grade posts today. Back-catalog locks never qualify.
+ */
 function gradeDaySlides(
   games: HeroGame[],
   today: string,
@@ -1299,6 +1309,8 @@ function gradeDaySlides(
     .filter(
       (game) =>
         game.locked &&
+        game.calledPreLaunch === true &&
+        onSchedule(game) &&
         game.gradedAt &&
         inWindow(game.gradedAt, today, 3) &&
         CLOSED.has(game.outcomeBand ?? ""),
@@ -1327,7 +1339,7 @@ function gradeDaySlides(
         secondary: game.outcomeBand,
         secondaryLabel: "Final grade",
         secondaryColor: `var(--${game.outcomeBand!.toLowerCase()})`,
-        line: `${onSchedule(game) ? "90 days after launch, the" : "The"} final score is in. We called it ${game.calledBand ?? "—"} before launch; it landed ${game.outcomeBand}. ${verdict}`.trim(),
+        line: `90 days after launch, the final score is in. We called it ${game.calledBand ?? "—"} before launch; it landed ${game.outcomeBand}. ${verdict}`.trim(),
       });
       slide.cta = "See How We Did";
       slide.theme = "celebration";
@@ -1340,6 +1352,7 @@ function gradeDaySlides(
       (game) =>
         !game.locked &&
         !game.cancelled &&
+        game.calledPreLaunch === true &&
         game.releaseDate &&
         gradeRunDate(game.releaseDate) === today,
     )
