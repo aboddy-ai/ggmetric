@@ -43,7 +43,7 @@ export default async function AwardsPage() {
       </section>
       <p className="mx-auto w-full max-w-3xl text-sm text-white/60">
         Best Game and Worst Game are the highest and lowest final scores graded in the period. A quarter counts games
-        whose 90-day final grade landed in it; a year counts games released that year and graded by December 31.
+        whose final grade landed in it; a year counts games released that year and graded by December 31.
         Games we only scored after launch can win and are marked Hindsight.
       </p>
       <section className="mx-auto w-full max-w-3xl">
