@@ -6,8 +6,8 @@ import { checkResearchFile, linkCounts, researchUrls, type ResearchFile } from "
 type Db = Pick<pg.Client, "query">;
 
 /**
- * Files research the Cursor research desk committed (content/research/index.ts). The hourly job saves these
- * files instead of paying for Claude web search. Each file is filed once.
+ * Files research the Cursor research desk committed (content/research/index.ts). Runs alongside the site's own
+ * once-a-day Claude research until Aaron decides the Cursor desk can take over. Each file is filed once.
  */
 const ENSURE = `CREATE TABLE IF NOT EXISTS research_files (
   path text PRIMARY KEY,
