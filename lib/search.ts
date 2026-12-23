@@ -105,6 +105,8 @@ export function gameFaq(input: {
   cancelReason: string | null;
   flopRisk: number | null;
   band: string | null;
+  /** The score was set after launch: say "hindsight score", not "call". */
+  hindsight?: boolean;
   closed: boolean;
   outcome: string | null;
   topRisks: string[];
@@ -135,7 +137,7 @@ export function gameFaq(input: {
   if (input.flopRisk == null || !input.band)
     flop = `GGMetric has not scored ${t} yet.`;
   else if (input.closed && input.outcome)
-    flop = `${t} closed as ${input.outcome}. GGMetric's call was ${input.band}, at a Flop Risk of ${input.flopRisk}.`;
+    flop = `${t} closed as ${input.outcome}. GGMetric's ${input.hindsight ? "hindsight score" : "call"} was ${input.band}, at a Flop Risk of ${input.flopRisk}.`;
   else if (input.cancelled)
     flop = `${t} was cancelled, so it can't flop or succeed. Its last Flop Risk was ${input.flopRisk} (${input.band}).`;
   else

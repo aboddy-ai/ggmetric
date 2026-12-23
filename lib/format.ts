@@ -40,7 +40,8 @@ export function displayRelease(
   releaseWindow: string | null | undefined,
 ): string | null {
   if (releaseDate) return formatPrecision(releaseDate.slice(0, 10), "day");
-  if (releaseWindow) return releaseWindow;
+  // One word for an unknown date: TBA (some sources say TBD).
+  if (releaseWindow) return /^tbd$/i.test(releaseWindow.trim()) ? "TBA" : releaseWindow;
   return null;
 }
 

@@ -1,3 +1,4 @@
+import { lockDateFor as gradeDueDate } from "./reception";
 import { bandsOff, FINAL_SCORE_LABEL, finalFlopScore } from "./format";
 import { bandFromFlopRisk, type Band } from "./scoring";
 
@@ -131,12 +132,10 @@ function calledBand(risk: number): Band {
   return bandFromFlopRisk(risk);
 }
 
-/** Games lock and get their final score 90 days after release (methodology v1.1). */
-const LOCK_DAYS = 90;
-
+/** Games get their final score 60 days after release (90 for games graded before Dec 23, 2026). */
 function lockDateFor(game: AwardGame): string | null {
   if (!game.releaseDate || !game.outcomeBand || !CLOSED.has(game.outcomeBand)) return null;
-  return addDays(game.releaseDate, LOCK_DAYS);
+  return gradeDueDate(game.releaseDate);
 }
 
 /** What each award is called on the site. The stored keys stay biggest_flop and safest_bet. */
@@ -150,8 +149,8 @@ function fullYear(start: string, end: string): boolean {
 
 /**
  * Award rules (Dec 22, 2026): the best and worst graded games of each quarter and year, ranked by final score.
- * A year counts games released that year whose 90-day final grade also landed by Dec 31. A quarter counts games
- * whose final grade landed in it (a 90-day grade can almost never fit release and grade in one quarter).
+ * A year counts games released that year whose final grade also landed by Dec 31. A quarter counts games
+ * whose final grade landed in it (a 60-day grade rarely fits release and grade in one quarter).
  * Games graded without a call before release can win and are marked Hindsight. Open games never win.
  */
 function decidedInPeriod(game: AwardGame, start: string, end: string, asOf: string): string | null {
@@ -255,12 +254,12 @@ export function safestBet(games: AwardGame[], start: string, end: string, asOf: 
 /** What an empty award says. Picked by period, so it stays the same on every visit. */
 export function emptyAwardLine(kind: "flop" | "safe", periodKey: string): string {
   const flop = [
-    "No game has been graded in this period yet. Games get their final grade 90 days after release.",
+    "No game has been graded in this period yet. Games get their final grade 60 days after release.",
     "Nothing graded here yet. The worst game is picked once a final grade lands.",
     "No final grades in this period yet, so there's no worst game to name.",
   ];
   const safe = [
-    "No game has been graded in this period yet. Games get their final grade 90 days after release.",
+    "No game has been graded in this period yet. Games get their final grade 60 days after release.",
     "Nothing graded here yet. The best game is picked once a final grade lands.",
     "No final grades in this period yet, so there's no best game to name.",
   ];

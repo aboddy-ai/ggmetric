@@ -31,7 +31,7 @@ function releaseLabel(iso: string): string {
 }
 
 const POINTS = [
-  ["Called before launch", "A dated Flop Risk call 90 days out, not a review score after"],
+  ["Called before launch", "A dated Flop Risk call locked at launch, not a review score after"],
   ["Graded in public", "Every call is checked against how the game actually landed"],
   ["Built on studio track records", "Delays, departures, past hits and flops, not hype"],
 ];

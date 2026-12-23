@@ -146,7 +146,7 @@ export function gameTrivia(input: TriviaInput): FaqItem[] {
   if (open) {
     out.push({
       q: `Can I bet on ${t} flopping?`,
-      a: "Not with money here. But you can make your own call under Your Call on this page, and we grade every reader 90 days after launch, the same way we grade ourselves.",
+      a: "Not with money here. But you can make your own call under Your Call on this page, and we grade every reader 60 days after launch, the same way we grade ourselves.",
     });
   }
 

@@ -7,6 +7,7 @@ import {
   earlyRead,
   gradeRunDate,
   lockDateFor,
+  lockDaysFor,
   shiftLabel,
   splitNote,
   stageAnswer,
@@ -62,10 +63,19 @@ describe("call story", () => {
     );
   });
 
-  it("dates the call 90 days before and the grade 90 days after", () => {
+  it("dates the call 90 days before and the grade 60 days after", () => {
     assert.equal(callDateFor("2027-02-23"), "2026-11-25");
-    assert.equal(lockDateFor("2026-11-19"), "2027-02-17");
+    assert.equal(lockDateFor("2026-11-19"), "2027-01-18");
     assert.equal(lockDateFor(null), null);
+  });
+
+  it("keeps 90-day grades made before the switch, and grades day 60-90 games on the switch day", () => {
+    // Past day 90 before Dec 23, 2026: graded at 90.
+    assert.equal(lockDaysFor("2026-09-01"), 90);
+    assert.equal(lockDateFor("2026-09-01"), "2026-11-30");
+    // Between day 60 and 90 on Dec 23: graded at the switch.
+    assert.equal(lockDaysFor("2026-10-10"), 60);
+    assert.equal(lockDateFor("2026-10-10"), "2026-12-23");
   });
 
   it("builds the early read from critics and players, from real samples", () => {
@@ -152,11 +162,11 @@ describe("call story", () => {
     assert.doesNotMatch(text, /going to/);
   });
 
-  it("doesn't repeat itself when the call and the current read match", () => {
+  it("gives one number before launch: our call is the current score", () => {
     const text = stageAnswer({
       title: "Fable",
       stage: "upcoming",
-      call: { band: "Mixed", flopRisk: 44, dateLabel: "October 22, 2026" },
+      call: { band: "Mixed", flopRisk: 40, dateLabel: "October 22, 2026" },
       current: { band: "Mixed", flopRisk: 44 },
       read: null,
       outcome: null,
@@ -165,8 +175,9 @@ describe("call story", () => {
     });
     assert.equal(
       text,
-      "On October 22, 2026 we called it a Mixed (Flop Risk 44, where lower is safer). That's the call we're graded on.",
+      "Our call: Fable is a Mixed, with a Flop Risk of 44 out of 100 (lower is safer). It moves with confirmed news until launch day, then it locks and that's the number we're graded on.",
     );
+    assert.doesNotMatch(text, /40/);
   });
 
   it("takes the crowd's call from the most votes, once there are enough", () => {
@@ -178,11 +189,11 @@ describe("call story", () => {
     assert.equal(crowdBand(counts, 6), "Mixed");
   });
 
-  it("posts the final score at the first 3-day run on or after the 90-day mark", () => {
-    // Released Dec 3: 90 days is Mar 3; runs fall on the 1st, 4th, 7th..., so Mar 4.
-    assert.equal(gradeRunDate("2026-12-03"), "2027-03-04");
-    // A 90-day mark that lands on a run day posts that day.
-    assert.equal(gradeRunDate("2026-11-30"), "2027-02-28");
+  it("posts the final score at the first 3-day run on or after the 60-day mark", () => {
+    // Released Dec 3: 60 days is Feb 1, a run day, so it posts that day.
+    assert.equal(gradeRunDate("2026-12-03"), "2027-02-01");
+    // Released Nov 30: 60 days is Jan 29; runs fall on the 1st, 4th, ... 28th, 31st, so Jan 31.
+    assert.equal(gradeRunDate("2026-11-30"), "2027-01-31");
     assert.equal(gradeRunDate(null), null);
   });
 });

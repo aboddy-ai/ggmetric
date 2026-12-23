@@ -1,6 +1,8 @@
 import {
   bandFromSuccess,
+  GRADE_60_FROM,
   LOCK_AFTER_DAYS,
+  OLD_LOCK_AFTER_DAYS,
   SUCCESS_WEIGHTS,
   type Band,
 } from "./scoring";
@@ -17,7 +19,10 @@ export type Stage = "upcoming" | "landing" | "final" | "cancelled";
 const DAY = 86_400_000;
 const BAND_ORDER: Band[] = ["Hit", "Solid", "Mixed", "Flop"];
 
-/** Days before release when our call is made and dated. */
+/**
+ * Days before release when our first dated call is saved. The call keeps following the score until launch day, when
+ * it locks (a launch-day call); that launch-day number is the one we're graded on.
+ */
 export const CALL_LEAD_DAYS = 90;
 /** Fewest IGDB player ratings before we show them. */
 export const MIN_PLAYER_RATINGS = 10;
@@ -41,13 +46,26 @@ export function addDaysIso(date: string, days: number): string {
     .slice(0, 10);
 }
 
+/**
+ * How many days after release a game is graded. Games that reached day 90 before the switch to 60 days
+ * (GRADE_60_FROM) kept their 90-day grade; everything else is graded at 60.
+ */
+export function lockDaysFor(release: string | null): number {
+  if (release && addDaysIso(release, OLD_LOCK_AFTER_DAYS) < GRADE_60_FROM) return OLD_LOCK_AFTER_DAYS;
+  return LOCK_AFTER_DAYS;
+}
+
+/** The day a game's final grade is due. Games between day 60 and 90 at the switch are due on the switch day. */
 export function lockDateFor(release: string | null): string | null {
-  return release ? addDaysIso(release, LOCK_AFTER_DAYS) : null;
+  if (!release) return null;
+  const days = lockDaysFor(release);
+  const due = addDaysIso(release, days);
+  return days === LOCK_AFTER_DAYS && due < GRADE_60_FROM ? GRADE_60_FROM : due;
 }
 
 /**
  * The day the final score actually posts. Updates run every third day of the month (the 1st, 4th, 7th, ... 31st,
- * 09:00 UTC), so a game is graded at the first run on or after its 90-day mark: up to two days late, never early.
+ * 09:00 UTC), so a game is graded at the first run on or after its 60-day mark: up to two days late, never early.
  */
 export function gradeRunDate(release: string | null): string | null {
   const due = lockDateFor(release);
@@ -438,6 +456,7 @@ export function shiftLabel(
   if (shift === 0) return "Right on";
   const n = Math.abs(shift);
   const count = n === 1 ? "One band" : n === 2 ? "Two bands" : "Three bands";
+  if (who === "hindsight") return `${count} ${shift > 0 ? "better" : "worse"} than our hindsight score`;
   return `${count} ${shift > 0 ? "better" : "worse"} than ${who} called`;
 }
 
@@ -479,7 +498,7 @@ export function stageAnswer(input: {
       : `${input.call.dateLabel ? `On ${input.call.dateLabel} we` : "We"} called it ${articleBand(input.call.band)} (Flop Risk ${input.call.flopRisk}, where lower is safer)`
     : null;
   if (input.stage === "final") {
-    const verdict = shiftLabel(input.call?.band ?? null, input.outcome);
+    const verdict = shiftLabel(input.call?.band ?? null, input.outcome, input.call?.hindsight ? "hindsight" : "we");
     return `${t} is graded: ${articleBand(input.outcome ?? "")}. ${call ? `${call}. ` : "We had no call on file before launch. "}${verdict ? `${verdict}.` : ""}`.trim();
   }
   if (input.stage === "landing") {
@@ -494,19 +513,9 @@ export function stageAnswer(input: {
     return `${out}${call ? ` ${call}.` : " We didn't make a call before launch."}${read}${input.keyDate ? ` We grade it for good on ${input.keyDate}.` : ""}`;
   }
   if (input.stage === "upcoming") {
+    // Before launch there is one number: our call is the current score, and it moves with confirmed news.
     if (!input.current?.band) return `${t} isn't scored yet.`;
-    const now = `We currently rate ${t} ${articleBand(input.current.band)}, with a Flop Risk of ${input.current.flopRisk} out of 100 (lower is safer).`;
-    if (
-      call &&
-      input.call?.band === input.current.band &&
-      input.call?.flopRisk === input.current.flopRisk
-    ) {
-      return `${call}. That's the call we're graded on.`;
-    }
-    if (call) return `${now} ${call}, and that's the call we're graded on.`;
-    return input.keyDate
-      ? `${now} We lock in our call on ${input.keyDate}, ${CALL_LEAD_DAYS} days before launch.`
-      : `${now} We lock in a dated call ${CALL_LEAD_DAYS} days before launch.`;
+    return `Our call: ${t} is ${articleBand(input.current.band)}, with a Flop Risk of ${input.current.flopRisk} out of 100 (lower is safer). It moves with confirmed news until launch day, then it locks and that's the number we're graded on.`;
   }
   return `${t} is cancelled.`;
 }

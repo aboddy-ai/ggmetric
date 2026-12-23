@@ -1,3 +1,4 @@
+import { lockDateFor } from "./reception";
 import { gameArt } from "./artwork";
 import { query } from "./db";
 import { addDays } from "./gamepass";
@@ -48,7 +49,7 @@ export function psPlusEntry(row: PsPlusRow, today: string): PsPlusEntry {
   if (row.outcome_band) score = { kind: "graded", band: row.outcome_band, value: row.success_score };
   else if (row.flop_risk != null && row.band && row.phase && row.phase !== "post_launch") score = { kind: "call", band: row.band, value: row.flop_risk };
   else if (row.slug && row.release_date && row.release_date <= today) {
-    const until = addDays(row.release_date, 90);
+    const until = lockDateFor(row.release_date) ?? addDays(row.release_date, 60);
     score = { kind: "pending", until: until > today ? until : null };
   } else if (row.slug) score = { kind: "awaiting" };
   const poster = (row.slug ? gameArt(row.slug)?.cover : null) ?? row.cover_url;

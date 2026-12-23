@@ -713,7 +713,7 @@ function newRelease(games: HeroGame[], today: string): HeroSlide | null {
     secondary: band,
     secondaryLabel: "Our call",
     secondaryColor: `var(--${band.toLowerCase()})`,
-    line: `${out}We called it a ${band} before launch. See how it's landing so far; we grade it 90 days after release.`,
+    line: `${out}We called it a ${band} before launch. See how it's landing so far; we grade it 60 days after release.`,
   });
 }
 
@@ -1290,7 +1290,7 @@ function holidayGift(games: HeroGame[], today: string): HeroSlide | null {
   return slide;
 }
 
-/** Graded on its 90-day run, not a back-catalog game graded long after. */
+/** Graded on its final-grade run, not a back-catalog game graded long after. */
 function onSchedule(game: HeroGame): boolean {
   const due = gradeRunDate(game.releaseDate);
   return (
@@ -1301,8 +1301,8 @@ function onSchedule(game: HeroGame): boolean {
 }
 
 /**
- * Grade Day: a game we called before launch, graded on its 90-day run (final score posted in the
- * last three days), or whose 90-day grade posts today. Back-catalog locks never qualify.
+ * Grade Day: a game we called before launch, graded on its final-grade run (final score posted in the
+ * last three days), or whose final grade posts today. Back-catalog locks never qualify.
  */
 function gradeDaySlides(
   games: HeroGame[],
@@ -1342,7 +1342,7 @@ function gradeDaySlides(
         secondary: game.outcomeBand,
         secondaryLabel: "Final grade",
         secondaryColor: `var(--${game.outcomeBand!.toLowerCase()})`,
-        line: `90 days after launch, the final score is in. We called it ${game.calledBand ?? "—"} before launch; it landed ${game.outcomeBand}. ${verdict}`.trim(),
+        line: `The final score is in. We called it ${game.calledBand ?? "—"} before launch; it landed ${game.outcomeBand}. ${verdict}`.trim(),
       });
       slide.cta = "See How We Did";
       slide.theme = "celebration";
@@ -1372,7 +1372,7 @@ function gradeDaySlides(
         secondary: band,
         secondaryLabel: band ? "Our call" : null,
         secondaryColor: band ? `var(--${band.toLowerCase()})` : null,
-        line: `90 days since launch. The final score posts at today's update${band ? `, and we find out if our ${band} call holds` : ""}.`,
+        line: `Final grade day. The final score posts at today's update${band ? `, and we find out if our ${band} call holds` : ""}.`,
       });
       slide.cta = "Watch the Grade";
       slide.theme = "celebration";

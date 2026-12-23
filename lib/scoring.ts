@@ -125,6 +125,13 @@ const FORMULAS: WeightDocument["formulas"] = {
     "Flop Risk is rounded with Math.round (half away from zero for positive numbers), which is what the case-file scorer does. The spec does not name a rounding rule. Success Score, Live Risk, and Studio Success Score stay unrounded.",
 };
 
+/** Version 1.2: same formulas, with the 60-day lock window. */
+const FORMULAS_60: WeightDocument["formulas"] = {
+  ...FORMULAS,
+  liveRisk:
+    "Live Risk(t) = (1 − α_t) × Flop Risk at launch + α_t × (100 − Success Score at t). α_t = 0.5 + 0.5 × (t / 60 days). t is clamped to 0–60.",
+};
+
 /** Version 1.1: same formulas, with the 90-day lock window. */
 const FORMULAS_90: WeightDocument["formulas"] = {
   ...FORMULAS,
@@ -150,7 +157,7 @@ const SUCCESS_META: WeightDocument["successMeta"] = {
   },
   player_retention: {
     name: "Player retention",
-    measures: "Concurrent players at 30 and 90 days as a share of the launch peak.",
+    measures: "Concurrent players at 30 days and at the final grade as a share of the launch peak, averaged with launch size against the studio's earlier games.",
   },
   studio_aftermath: {
     name: "Studio aftermath",
@@ -328,13 +335,38 @@ export const WEIGHT_VERSIONS: {
       guardrails: GUARDRAILS,
     },
   },
+  {
+    id: "v1.2",
+    effectiveDate: "2026-12-23",
+    note: "Version 1.2. Signals, weights, and bands are unchanged. Games now get their final grade 60 days after release instead of 90, and the Live Risk window is 60 days to match. Our call follows the score until launch day, then it locks.",
+    weights: {
+      title: "Version 1.2",
+      signals: VERSION_1_SIGNALS,
+      signalOrder: [...SIGNAL_ORDER],
+      signalMeta: signalMeta(true, false),
+      success: SUCCESS_WEIGHTS,
+      successMeta: SUCCESS_META,
+      studio: { halfLifeYears: 5, priorWeight: 2, priorScore: 50 },
+      studioFlopRisk: { signals: [...STUDIO_FLOP_SIGNALS], formula: null, gap: STUDIO_FLOP_GAP },
+      liveRisk: { alphaAtLaunch: 0.5, alphaAtLock: 1, lockDays: 60 },
+      bands: { Hit: [80, 100], Solid: [60, 79], Mixed: [40, 59], Flop: [0, 39] },
+      flopRiskBands: { Hit: [0, 20], Solid: [21, 40], Mixed: [41, 60], Flop: [61, 100] },
+      formulas: FORMULAS_60,
+      successGap: SUCCESS_GAP,
+      guardrails: GUARDRAILS,
+    },
+  },
 ];
 
 /** The weight version new automatic scores are filed under. */
-export const CURRENT_WEIGHT_VERSION = "v1.1";
+export const CURRENT_WEIGHT_VERSION = "v1.2";
 
-/** Days after release when a game is graded and locked (version 1.1). */
-export const LOCK_AFTER_DAYS = 90;
+/** Days after release when a game is graded and locked (version 1.2; it was 90 under version 1.1). */
+export const LOCK_AFTER_DAYS = 60;
+/** Games still open on this day or later get the 60-day grade. Games already past day 90 kept their 90-day grade. */
+export const GRADE_60_FROM = "2026-12-23";
+/** The lock window under version 1.1, for games graded before GRADE_60_FROM. */
+export const OLD_LOCK_AFTER_DAYS = 90;
 
 export const CASE_FILE_WEIGHTS = CASE_FILE_SIGNALS;
 export const VERSION_1_WEIGHTS = VERSION_1_SIGNALS;
@@ -410,7 +442,7 @@ export function liveRisk(
   flopRiskLaunch: number,
   successScoreAtT: number,
   tDays: number,
-  lockDays = 90,
+  lockDays = LOCK_AFTER_DAYS,
 ): number {
   const t = Math.min(lockDays, Math.max(0, tDays));
   const alpha = 0.5 + 0.5 * (t / lockDays);

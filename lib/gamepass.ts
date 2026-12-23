@@ -1,3 +1,4 @@
+import { lockDateFor } from "./reception";
 import { query } from "./db";
 
 export type GamePassRow = {
@@ -67,8 +68,8 @@ export function gamePassEntry(row: GamePassRow, today: string, firstLook: string
   if (row.outcome_band) score = { kind: "graded", band: row.outcome_band, value: row.success_score };
   else if (row.flop_risk != null && row.band && row.phase && row.phase !== "post_launch") score = { kind: "call", band: row.band, value: row.flop_risk };
   else if (row.slug && row.release_date && row.release_date <= today) {
-    // Older games are graded on the next run; recent ones 90 days after release.
-    const until = addDays(row.release_date, 90);
+    // Older games are graded on the next run; recent ones at their final grade.
+    const until = lockDateFor(row.release_date) ?? addDays(row.release_date, 60);
     score = { kind: "pending", until: until > today ? until : null };
   }
   else if (row.slug) score = { kind: "awaiting" };

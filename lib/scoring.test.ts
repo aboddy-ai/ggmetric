@@ -190,7 +190,7 @@ describe("weight versions", () => {
   it("ships the draft and version 1", () => {
     assert.deepEqual(
       WEIGHT_VERSIONS.map((version) => version.id),
-      ["case-file-draft", "v1", "v1.1"],
+      ["case-file-draft", "v1", "v1.1", "v1.2"],
     );
     assert.equal(WEIGHT_VERSIONS[1].weights.signals.public_sentiment, 0.1);
     assert.equal(CASE_FILE_WEIGHTS.public_sentiment, undefined);

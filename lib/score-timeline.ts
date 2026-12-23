@@ -198,7 +198,7 @@ export function buildScoreTimeline(input: {
   if (last && last.date < today) line.push({ date: today, flopRisk: last.flopRisk, hold: true, markId: null });
 
   const releaseDate = input.releaseDate ? isoDay(input.releaseDate) : null;
-  // The grade posts at the first 3-day update on or after day 90.
+  // The grade posts at the first 3-day update on or after day 60.
   const lockDate = gradeRunDate(releaseDate);
   const horizon = addDays(today, LOOKAHEAD_DAYS);
   let end = today;
