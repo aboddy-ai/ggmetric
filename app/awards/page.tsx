@@ -13,7 +13,7 @@ import { formatPrecision } from "@/lib/format";
 import { loadAwards, type AwardChangeRow, type StoredAward } from "@/lib/queries";
 import { crumbGraph, pageMeta, siteOrigin } from "@/lib/search";
 
-const AWARDS_DESCRIPTION = "Biggest Flop and Safest Bet. Open periods can still change. Closed periods stay frozen.";
+const AWARDS_DESCRIPTION = "Best Game and Worst Game of each quarter and year, by final score. Open periods can still change. Closed periods stay frozen.";
 
 export const metadata: Metadata = pageMeta({
   title: "Awards · GGMetric",
@@ -42,8 +42,9 @@ export default async function AwardsPage() {
         </div>
       </section>
       <p className="mx-auto w-full max-w-3xl text-sm text-white/60">
-        Awards only go to games we called before release. A game counts in the quarter and year its 90-day final grade
-        lands. Hindsight grades, scored from case files after launch, never win.
+        Best Game and Worst Game are the highest and lowest final scores graded in the period. A quarter counts games
+        whose 90-day final grade landed in it; a year counts games released that year and graded by December 31.
+        Games we only scored after launch can win and are marked Hindsight.
       </p>
       <section className="mx-auto w-full max-w-3xl">
         <ChangeLog label={board.season.period.label} rows={board.season.changes} />
@@ -147,7 +148,7 @@ function Honoree({
       <span className={`mt-3 text-base font-extrabold tracking-tight sm:text-xl ${flop ? "text-white/70" : "text-white"}`}>{winner.title}</span>
       <span className="mt-1 text-xs text-white/50 sm:text-sm">{winner.studioName}</span>
       <span className="mt-3">
-        <ScoreRing size="compact" value={winner.launchFlopRisk} caption="FLOP RISK" band={winner.calledBand} />
+        <ScoreRing size="compact" value={winner.finalScore ?? winner.launchFlopRisk} caption="FINAL" band={winner.outcomeBand ?? winner.calledBand} />
       </span>
       <span className={`mt-2 text-xs sm:text-sm ${flop ? "text-white/50" : "text-white/80"}`}>{winner.line}</span>
     </Link>
@@ -158,7 +159,7 @@ function Honoree({
   if (flop) {
     return (
       <article className="flex flex-col items-center bg-[#050505] px-3 py-5 text-center shadow-[inset_0_22px_48px_rgba(0,0,0,0.95)] ring-1 ring-inset ring-white/10">
-        <p className="font-mono text-[10px] tracking-[0.18em] text-white/40 uppercase sm:text-[11px]">Biggest Flop</p>
+        <p className="font-mono text-[10px] tracking-[0.18em] text-white/40 uppercase sm:text-[11px]">Worst Game</p>
         {winner?.hindsight ? <p className="mt-1 font-mono text-[10px] tracking-[0.16em] text-[#5ee08a] uppercase">Hindsight</p> : null}
         <div className="mt-4 w-full">{body}</div>
         <Trophy aria-hidden className="mt-4 size-9 rotate-180 text-white/55 sm:size-11" strokeWidth={1.75} />
@@ -171,7 +172,7 @@ function Honoree({
       <article className="relative flex flex-col items-center overflow-hidden bg-black px-3 py-5 text-center ring-2 ring-primary">
         <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-[radial-gradient(ellipse_at_top,rgba(16,124,16,0.7),transparent_70%)]" />
         <Trophy aria-hidden className="relative size-9 text-primary drop-shadow-[0_0_12px_rgba(94,224,138,0.95)] sm:size-11" strokeWidth={2.25} />
-        <p className="relative mt-2 font-mono text-[10px] tracking-[0.18em] text-[#5ee08a] uppercase sm:text-[11px]">Safest Bet</p>
+        <p className="relative mt-2 font-mono text-[10px] tracking-[0.18em] text-[#5ee08a] uppercase sm:text-[11px]">Best Game</p>
         <div className="relative mt-4 w-full">{body}</div>
       </article>
     </div>
