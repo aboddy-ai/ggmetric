@@ -41,6 +41,10 @@ export default async function AwardsPage() {
           <Stage eyebrow="Open year" titleTag="h2" period={board.year} cancelled={cancelled} />
         </div>
       </section>
+      <p className="mx-auto w-full max-w-3xl text-sm text-white/60">
+        Awards only go to games we called before release. A game counts in the quarter and year its 90-day final grade
+        lands. Hindsight grades, scored from case files after launch, never win.
+      </p>
       <section className="mx-auto w-full max-w-3xl">
         <ChangeLog label={board.season.period.label} rows={board.season.changes} />
         <div className="mt-10">
