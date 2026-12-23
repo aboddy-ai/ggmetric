@@ -1,0 +1,62 @@
+name: Render X clips
+
+# Renders short Remotion clips (video/) from https://ggmetric.com/api/clips: Grade Day reveals, new Flop Risk calls
+# and the week's biggest moves, in vertical and square. Clips go to the `clips` branch (not main), so video files never
+# bloat the site or trigger a deploy. The branch is rewritten as a single commit each run and keeps 45 days of clips.
+# The X manager reads clips/manifest.json and posts from
+# https://raw.githubusercontent.com/aboddy-ai/ggmetric/clips/<file>.
+on:
+  schedule:
+    - cron: "23 14 * * 1" # Mondays, 8:23am Chicago (winter)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: render-clips
+  cancel-in-progress: false
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: video/package-lock.json
+      - name: Install Remotion
+        working-directory: video
+        run: |
+          npm ci --no-audit --no-fund
+          npx remotion browser ensure
+      - name: Get the current clips
+        run: |
+          mkdir -p clips-out
+          if git ls-remote --exit-code --heads origin clips >/dev/null; then
+            git fetch --depth=1 origin clips
+            git --work-tree=clips-out checkout origin/clips -- .
+            git reset -q
+          fi
+      - name: Render new clips
+        working-directory: video
+        run: node render.mjs https://ggmetric.com/api/clips ../clips-out | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Publish to the clips branch
+        run: |
+          cd clips-out
+          # Drop video files the manifest no longer lists (older than 45 days).
+          node -e '
+            const fs = require("fs");
+            const keep = new Set(JSON.parse(fs.readFileSync("manifest.json", "utf8")).clips.flatMap((c) => Object.values(c.files)));
+            for (const f of fs.readdirSync(".")) if (f.endsWith(".mp4") && !keep.has(f)) fs.unlinkSync(f);
+          '
+          git init -q -b clips
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Clips $(date -u +%F)"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" clips:clips
+          echo "Clips in manifest: $(node -e 'console.log(require("./manifest.json").clips.length)')" >> "$GITHUB_STEP_SUMMARY"
