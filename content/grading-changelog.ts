@@ -10,6 +10,17 @@ export type GradingChange = {
 
 export const GRADING_CHANGELOG: GradingChange[] = [
   {
+    date: "2026-12-23",
+    title: "60-Day Final Grade and a Call That Locks at Launch",
+    changes: [
+      "Games get their final grade 60 days after release instead of 90. Sixty days is enough for reviews, player counts and early sales to settle. Games that were already past day 90 keep their grade; games between day 60 and 90 are graded at the next update.",
+      "Player retention compares players at 30 days and at the final grade (day 60) with the launch peak. Games graded at 90 days keep their 30 and 90-day numbers.",
+      "Our call now follows the score until launch day. Before launch it's one number that moves with confirmed news. On launch day it locks, and that launch-day number is what the game is graded against. Earlier, the call locked 90 days before release.",
+      "After launch our call doesn't change. The early read tracks critics, players and what happens to the studio until the final grade.",
+      "Signal scores are now shown on the same 0–100 scale as Flop Risk.",
+    ],
+  },
+  {
     date: "2026-12-22",
     title: "Grading Rules Update",
     changes: [
