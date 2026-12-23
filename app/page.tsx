@@ -27,6 +27,7 @@ import {
 import { selectHighlights } from "@/lib/highlights";
 import { countdownLabel, livePredictionCalls } from "@/lib/predictions";
 import { listGames, listStudios, loadHeroFacts } from "@/lib/queries";
+import { listLiveCalls } from "@/lib/seo-queries";
 import { bandMatchRate, splitRankings } from "@/lib/rankings";
 import { crumbGraph, pageMeta, siteOrigin } from "@/lib/search";
 import { JsonLd } from "@/components/json-ld";
@@ -113,9 +114,10 @@ export default async function HomePage() {
     listGamePass(),
     listPsPlus(),
   ]);
-  const [crowd, epicBoard] = await Promise.all([
+  const [crowd, epicBoard, liveCalls] = await Promise.all([
     openCrowdSplits().catch(() => []),
     listEpicBoard(),
+    listLiveCalls().catch(() => []),
   ]);
   const epicShort = (iso: string) =>
     new Intl.DateTimeFormat("en-US", {
@@ -199,6 +201,11 @@ export default async function HomePage() {
   const riskiest = byRisk.slice(0, 9);
   const safest = [...byRisk].reverse().slice(0, 9);
   const matchRate = bandMatchRate(record.calledIt.length, record.graded.length);
+  // Real receipts: calls on file before release, then graded. Everything else is hindsight from case files.
+  const liveRate = bandMatchRate(
+    liveCalls.filter((call) => call.calledBand === call.outcome).length,
+    liveCalls.length,
+  );
   const thisMonth = today.slice(0, 7);
   // Scored games first (best bet first), then Day One launches, then the rest; games with art ahead of blanks.
   const heroOrder = <
@@ -397,8 +404,18 @@ export default async function HomePage() {
             Our Track Record
           </span>
           <span>
-            Called it <strong>{matchRate ?? "—"}</strong> ·{" "}
-            <strong>{record.graded.length}</strong> graded games ·{" "}
+            {liveCalls.length ? (
+              <>
+                Called before launch <strong>{liveRate}</strong> across{" "}
+                <strong>{liveCalls.length}</strong> graded
+              </>
+            ) : (
+              <>
+                Called before launch: <strong>first grades land in January</strong>
+              </>
+            )}{" "}
+            · Hindsight match <strong>{matchRate ?? "—"}</strong> across{" "}
+            <strong>{record.graded.length}</strong> games ·{" "}
             <strong>{record.misses.length}</strong> landed worse
           </span>
           <Link
