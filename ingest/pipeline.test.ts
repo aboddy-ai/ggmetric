@@ -670,6 +670,23 @@ describe("game lifecycle", () => {
     assert.equal(retentionScore(samples)?.score, 60);
     assert.equal(retentionScore([{ day: 0, value: 10 }]), null);
   });
+  it("weighs retention against the studio's usual launch size (Marathon)", () => {
+    // Kept about half of a 77K launch, but Bungie's earlier Steam launch peaked near 317K.
+    const samples = [
+      { day: 0, value: 77_358 },
+      { day: 30, value: 36_173 },
+      { day: 90, value: 40_370 },
+    ];
+    assert.equal(retentionScore(samples)?.score, 99);
+    const sized = retentionScore(samples, { value: 316_750, games: 1 });
+    assert.equal(sized?.score, 65);
+    assert.match(sized?.reason ?? "", /usually peaked near 316,750/);
+  });
+  it("holds a would-be Hit at Solid while the studio aftermath is missing", () => {
+    const partial = weightedSuccess({ critic_reception: 90, owner_reviews: 90, commercial_performance: 85, player_retention: 90 });
+    assert.equal(partial?.score, 79);
+    assert.match(partial?.caps.join(" ") ?? "", /studio aftermath/);
+  });
   it("re-weights a missing Success Score component, but needs reception, reach and three components", () => {
     // Reviews plus a default aftermath isn't a grade: it needs sales or players.
     assert.equal(weightedSuccess({ critic_reception: 80, owner_reviews: 70, studio_aftermath: 60 }), null);

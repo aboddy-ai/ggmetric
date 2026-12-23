@@ -1,6 +1,6 @@
 import type { QueryResult, QueryResultRow } from "pg";
 import { assessGame } from "../lib/red-flags";
-import { CALL_LEAD_DAYS, MIN_PLAYER_RATINGS, salesScore } from "../lib/reception";
+import { CALL_LEAD_DAYS, expectationScore, MIN_PLAYER_RATINGS, salesScore } from "../lib/reception";
 import {
   bandFromFlopRisk,
   bandFromSuccess,
@@ -436,8 +436,40 @@ export async function saveSteam(db: Db, today: string, payload: SteamPayload) {
 // ---------- 3. Lock ----------
 
 /** Player Retention from Steam samples: players at ~30 and ~90 days as a share of the launch peak. */
+/**
+ * What this studio's earlier games usually drew on Steam: the median of their highest concurrent players, from games
+ * released before this one (same rule as the game page's early read). Null when there's no earlier Steam launch.
+ */
+export async function expectedSteamPeak(
+  db: Db,
+  gameId: string,
+): Promise<{ value: number; games: number } | null> {
+  const row = (
+    await db.query<{ value: string | null; games: string }>(
+      `WITH me AS (SELECT studio_id, release_date FROM games WHERE id = $1),
+       peaks AS (
+         SELECT g.id, max(m.value)::float AS peak
+         FROM games g JOIN metrics m ON m.game_id = g.id AND m.metric = 'steam_peak', me
+         WHERE g.studio_id = me.studio_id AND g.id <> $1 AND NOT g.is_dlc
+           AND g.release_date IS NOT NULL AND (me.release_date IS NULL OR g.release_date < me.release_date)
+         GROUP BY g.id
+       )
+       SELECT (percentile_cont(0.5) WITHIN GROUP (ORDER BY peak))::text AS value, count(*)::text AS games FROM peaks`,
+      [gameId],
+    )
+  ).rows[0];
+  const value = Number(row?.value ?? 0);
+  const games = Number(row?.games ?? 0);
+  return games > 0 && value > 0 ? { value: Math.round(value), games } : null;
+}
+
+/**
+ * Players measure at the final grade. How much of the launch peak a game kept, averaged with how big that launch was
+ * against the studio's earlier games (grading update, Dec 22 2026). Keeping half of a small launch is not a Hit-level audience.
+ */
 export function retentionScore(
   samples: { day: number; value: number }[],
+  expected?: { value: number; games: number } | null,
 ): { score: number; reason: string } | null {
   const peak = Math.max(
     0,
@@ -457,17 +489,26 @@ export function retentionScore(
     .map((v) => v / peak);
   if (!shares.length) return null;
   const average = shares.reduce((a, b) => a + b, 0) / shares.length;
-  const score = Math.round(
+  const kept = Math.round(
     Math.min(100, (average / RETENTION_FULL_MARKS) * 100),
   );
+  const size =
+    expected && expected.value > 0
+      ? expectationScore(peak, expected.value)
+      : null;
+  const score = size == null ? kept : Math.round((kept + size) / 2);
   const parts = [
     `launch peak ${peak.toLocaleString("en-US")}`,
     d30 != null ? `${Math.round((d30 / peak) * 100)}% at 30 days` : null,
     d90 != null ? `${Math.round((d90 / peak) * 100)}% at 90 days` : null,
   ].filter(Boolean);
+  const against =
+    size == null
+      ? ""
+      : ` The studio's earlier games usually peaked near ${expected!.value.toLocaleString("en-US")}, so the launch scores ${size} for size; retention ${kept} and size ${size} average to ${score}.`;
   return {
     score,
-    reason: `Steam concurrent players: ${parts.join(", ")}. Keeping half the launch peak scores 100.`,
+    reason: `Steam concurrent players: ${parts.join(", ")}. Keeping half the launch peak scores 100 for retention.${against}`,
   };
 }
 
@@ -567,6 +608,11 @@ export function weightedSuccess(
         : "Held at Solid: no sales or player data, only reviews.",
     );
   }
+  // A Hit needs the whole picture: with the studio aftermath (a fifth of the grade) unknown, hold at Solid (grading update, Dec 22 2026).
+  if (score >= 80 && components.studio_aftermath == null) {
+    score = 79;
+    caps.push("Held at Solid: the studio aftermath isn't in yet.");
+  }
   if (opts.ended && score >= 40) {
     score = 39;
     caps.push("Flop: it shut down after launch.");
@@ -664,7 +710,10 @@ async function lockGames(
         day: daysBetween(game.release_date, row.as_of),
         value: Number(row.value),
       }));
-      const retention = retentionScore(samples);
+      const retention = retentionScore(
+        samples,
+        await expectedSteamPeak(db, game.id),
+      );
       if (retention) {
         components.player_retention = retention.score;
         reasons.player_retention = {

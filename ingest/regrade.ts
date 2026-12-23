@@ -7,7 +7,7 @@ import {
   type SuccessKey,
 } from "../lib/scoring";
 import { regradeCandidates } from "./backfill";
-import { retentionScore, weightedSuccess } from "./lifecycle";
+import { expectedSteamPeak, retentionScore, weightedSuccess } from "./lifecycle";
 
 /**
  * Regrades: games graded before backfill filled in their reviews or Steam numbers. The preview recomputes the
@@ -91,7 +91,7 @@ async function measured(db: Db, gameId: string, release: string) {
     day: daysBetween(release, row.as_of),
     value: Number(row.value),
   }));
-  const retention = retentionScore(samples);
+  const retention = retentionScore(samples, await expectedSteamPeak(db, gameId));
   if (retention) {
     components.player_retention = retention.score;
     reasons.player_retention = { reason: retention.reason, basis: "measured" };
