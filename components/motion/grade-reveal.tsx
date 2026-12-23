@@ -13,7 +13,7 @@ const COLOR: Record<string, string> = {
 
 /**
  * Grade Day reveal: the Final Flop Score counts down from 100, then the band stamp slams on with a tilt. Only
- * rendered for games we called before launch that just reached their 90-day grade (the game page decides).
+ * rendered for games we called before launch that just reached their final grade (the game page decides).
  * Runs once per visit when it scrolls into view. Fixed-size box and tabular numbers, so nothing jumps. Reduced
  * motion: the final score and stamp show straight away.
  */
