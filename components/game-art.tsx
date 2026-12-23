@@ -1,9 +1,13 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useState } from "react";
 import { CoverTile } from "@/components/cover-tile";
 import { gameArt } from "@/lib/artwork";
+
+// Loaded only where a cover animates (cancelled game pages), so Motion stays out of every other page's bundle.
+const StampDrop = dynamic(() => import("@/components/motion/stamp-drop").then((mod) => mod.StampDrop));
 
 export function GameArt({
   slug,
@@ -16,6 +20,7 @@ export function GameArt({
   sizes,
   priority = false,
   cancelled = false,
+  animateStamp = false,
 }: {
   slug: string;
   title: string;
@@ -30,6 +35,8 @@ export function GameArt({
   priority?: boolean;
   /** True only when games.phase is stored as cancelled. */
   cancelled?: boolean;
+  /** Game page only: the stamp drops onto the cover and the cover shakes once. */
+  animateStamp?: boolean;
 }) {
   const label = alt?.trim() ? alt : title;
   const art = gameArt(slug);
@@ -59,8 +66,14 @@ export function GameArt({
   if (!cancelled) return cover;
   return (
     <div className={`relative ${wrapperClass}`}>
-      {cover}
-      <CancelledStamp />
+      {animateStamp ? (
+        <StampDrop cover={cover} stamp={<CancelledStamp />} />
+      ) : (
+        <>
+          {cover}
+          <CancelledStamp />
+        </>
+      )}
       <span className="sr-only">Cancelled</span>
     </div>
   );

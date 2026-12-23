@@ -85,18 +85,31 @@ export async function GameHero({
         ) : null}
         <div className="pointer-events-none absolute inset-0" style={{ background: wash }} />
         <div className="relative grid items-end gap-6 p-4 sm:p-8 md:grid-cols-[240px_1fr]">
-          <GameArt
-            slug={slug}
-            title={title}
-            window={releaseWindow}
-            band={result}
-            alt={`${title} cover`}
-            className="w-40 sm:w-56"
-            cancelled={cancelled}
-            // The cover is the page's largest element: load it first instead of lazily (mobile LCP was 12.4s).
-            priority
-            sizes="(min-width: 640px) 224px, 160px"
-          />
+          {(() => {
+            const cover = (
+              <GameArt
+                slug={slug}
+                title={title}
+                window={releaseWindow}
+                band={result}
+                alt={`${title} cover`}
+                className="w-40 sm:w-56"
+                cancelled={cancelled}
+                animateStamp={cancelled}
+                // The cover is the page's largest element: load it first instead of lazily (mobile LCP was 12.4s).
+                priority
+                sizes="(min-width: 640px) 224px, 160px"
+              />
+            );
+            // A cancelled cover links to the highlight that explains why.
+            return cancelled && cancelReason ? (
+              <Link href={cancelReason.href} aria-label={`Why ${title} was cancelled`} className="block w-fit">
+                {cover}
+              </Link>
+            ) : (
+              cover
+            );
+          })()}
           <div className="min-w-0 pb-1">
             <p className="flex max-w-full flex-wrap items-center gap-2 text-sm text-white/80">
               <Link href={`/studios/${studioSlug}`} className="inline-flex min-w-0 items-center hover:text-white">

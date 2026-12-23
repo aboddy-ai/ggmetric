@@ -1,3 +1,4 @@
+import { AppearAfterDraw, DrawPath } from "@/components/motion/draw-path";
 import { formatLongUtc, formatPrecision } from "@/lib/format";
 import {
   layoutScoreTimeline,
@@ -248,7 +249,7 @@ export function ScoreTimeline({ model }: { model: ScoreTimelineModel }) {
               />
             </g>
           ) : null}
-          <path
+          <DrawPath
             d={layout.path}
             fill="none"
             stroke="#f4f4f5"
@@ -302,7 +303,7 @@ export function ScoreTimeline({ model }: { model: ScoreTimelineModel }) {
               />
             );
             const title = `${formatLongUtc(point.date)} · Flop Risk ${point.flopRisk}${point.band ? ` (${point.band})` : ""} · ${moveText(point.delta)}${point.official ? " · Our call" : ""}`;
-            return point.href ? (
+            const node = point.href ? (
               <a key={point.id} href={point.href} aria-label={title}>
                 <title>{title}</title>
                 <circle cx={point.x} cy={point.y} r="12" fill="transparent" />
@@ -314,6 +315,8 @@ export function ScoreTimeline({ model }: { model: ScoreTimelineModel }) {
                 {body}
               </g>
             );
+            // The latest point appears once the line has drawn in.
+            return point.latest ? <AppearAfterDraw key={point.id}>{node}</AppearAfterDraw> : node;
           })}
           {layout.labels.map((label) => (
             <text

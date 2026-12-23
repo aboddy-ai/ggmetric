@@ -1,4 +1,5 @@
 import { ChevronDown, Lock } from "lucide-react";
+import { GradeReveal } from "@/components/motion/grade-reveal";
 import { YourCall } from "@/components/your-call";
 import { FINAL_SCORE_LABEL, finalFlopScore } from "@/lib/format";
 import {
@@ -45,6 +46,8 @@ export type CallStoryProps = {
   steam: { pct: number } | null;
   players: { value: number; count: number } | null;
   steamPeak: number | null;
+  /** Grade Day reveal: only for a game we called before launch that just reached its 90-day grade. */
+  reveal?: boolean;
 };
 
 function BandWord({
@@ -302,10 +305,14 @@ export function CallStory(props: CallStoryProps) {
           {stage === "final" ? (
             <>
               <Label>Final Result</Label>
-              <div className="flex items-center gap-2">
-                <Lock className="size-4 text-white/70" aria-hidden />
-                <BandWord band={outcome} />
-              </div>
+              {props.reveal && outcome && props.successScore != null ? (
+                <GradeReveal finalScore={finalFlopScore(props.successScore)} band={outcome} />
+              ) : (
+                <div className="flex items-center gap-2">
+                  <Lock className="size-4 text-white/70" aria-hidden />
+                  <BandWord band={outcome} />
+                </div>
+              )}
               <p className="mt-1 text-sm text-white/70">
                 {props.successScore != null
                   ? `${FINAL_SCORE_LABEL} ${finalFlopScore(props.successScore)}/100, lower is better, same as Flop Risk. `
