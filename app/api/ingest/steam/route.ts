@@ -17,6 +17,7 @@ import {
   type ChartRow,
   type SteamApp,
 } from "@/ingest/breakouts";
+import { claimDailyAiRun } from "@/ingest/ai-budget";
 import { runDossierPass } from "@/ingest/dossier";
 import { runPersonResearch } from "@/ingest/person-research";
 import { refreshPlatforms } from "@/ingest/platform-refresh";
@@ -162,14 +163,17 @@ export async function POST(request: Request) {
                 : "Xbox store links failed",
           }),
         );
-        // Backfill: one studio profile (history, people, owners, back catalog) and platform lists, every hour,
-        // so studios the data pull adds get the same depth as the hand-built ones within days, not years.
-        const dossiers = await runDossierPass(client, today(), 1).catch(
-          (error: unknown) => ({
-            ok: false,
-            error: error instanceof Error ? error.message : "dossier failed",
-          }),
-        );
+        // Claude research steps run once a day, not hourly (ingest/ai-budget.ts): each costs web searches.
+        // Studio profile backfill: one studio a day.
+        const dossiers = (await claimDailyAiRun(client, "dossier", today()))
+          ? await runDossierPass(client, today(), 1).catch(
+              (error: unknown) => ({
+                ok: false,
+                error:
+                  error instanceof Error ? error.message : "dossier failed",
+              }),
+            )
+          : { skipped: "once a day" };
         const platforms = await refreshPlatforms(client).catch(
           (error: unknown) => ({
             updated: [],
@@ -184,24 +188,38 @@ export async function POST(request: Request) {
           const decisions = {
             scores: await applyScoreDecisions(client),
             facts: await applyFactDecisions(client),
-            regrades: await applyRegrades(client, APPROVED_REGRADES).catch((error: unknown) => [
-              `failed: ${error instanceof Error ? error.message : "regrade"}`,
-            ]),
+            regrades: await applyRegrades(client, APPROVED_REGRADES).catch(
+              (error: unknown) => [
+                `failed: ${error instanceof Error ? error.message : "regrade"}`,
+              ],
+            ),
           };
           const scan = await scanResearchQueue(client, today(), [
             ...new Set(ARTICLES.flatMap((a) => a.studioSlugs)),
           ]);
-          const ran = await runDeepResearch(client);
+          // The Claude part (one studio, web search) runs once a day; decisions and the queue stay hourly.
+          const ran = (await claimDailyAiRun(client, "deep-research", today()))
+            ? await runDeepResearch(client)
+            : { skipped: "once a day" };
           return { decisions, queuedNow: scan.queued, ran };
         })().catch((error: unknown) => ({
           error: error instanceof Error ? error.message : "research failed",
         }));
-        // People research: two people an hour, the ones search sends visitors to first.
-        const people = await runPersonResearch(client, 2).catch((error: unknown) => ({
-          researched: [],
-          failed: [],
-          error: error instanceof Error ? error.message : "people research failed",
-        }));
+        // People research: two people a day, the ones search sends visitors to first.
+        const people = (await claimDailyAiRun(
+          client,
+          "people-research",
+          today(),
+        ))
+          ? await runPersonResearch(client, 2).catch((error: unknown) => ({
+              researched: [],
+              failed: [],
+              error:
+                error instanceof Error
+                  ? error.message
+                  : "people research failed",
+            }))
+          : { skipped: "once a day" };
         // Backlog: between full passes, keep grading and scoring in small batches every hour.
         const backlog = await (async () => {
           const size = await measureBacklog(client, today());
@@ -237,17 +255,26 @@ export async function POST(request: Request) {
             error instanceof Error ? error.message : "article facts failed",
         }));
         // Highlight fixes: merge misfiled highlights into the real ones (content/highlight-fixes.ts).
-        const highlightFixes = await applyHighlightFixes(client, HIGHLIGHT_FIXES).catch((error: unknown) => ({
-          error: error instanceof Error ? error.message : "highlight fixes failed",
+        const highlightFixes = await applyHighlightFixes(
+          client,
+          HIGHLIGHT_FIXES,
+        ).catch((error: unknown) => ({
+          error:
+            error instanceof Error ? error.message : "highlight fixes failed",
         }));
         // Entity fixes: twin studios/publishers, people filed as studios, stale TBA windows.
-        const entityFixes = await applyEntityFixes(client).catch((error: unknown) => ({
-          error: error instanceof Error ? error.message : "entity fixes failed",
-        }));
+        const entityFixes = await applyEntityFixes(client).catch(
+          (error: unknown) => ({
+            error:
+              error instanceof Error ? error.message : "entity fixes failed",
+          }),
+        );
         // Hand calls: scores Aaron set by hand for games that launched with none on file (content/hand-calls.ts).
-        const handCalls = await applyHandCalls(client).catch((error: unknown) => ({
-          error: error instanceof Error ? error.message : "hand calls failed",
-        }));
+        const handCalls = await applyHandCalls(client).catch(
+          (error: unknown) => ({
+            error: error instanceof Error ? error.message : "hand calls failed",
+          }),
+        );
         // Editor: merge duplicate highlights and rewrite outlet-credit headlines (every change logged, undoable).
         const editor = await runEditorPass(client, [
           ...Object.keys(HIGHLIGHT_ARTICLES),
@@ -260,8 +287,12 @@ export async function POST(request: Request) {
           error: error instanceof Error ? error.message : "sales pass failed",
         }));
         // Corrections Log: copy hand-made fixes in (approved fact corrections log themselves).
-        const corrections = await syncCorrections(client, MANUAL_CORRECTIONS).catch((error: unknown) => ({
-          error: error instanceof Error ? error.message : "corrections sync failed",
+        const corrections = await syncCorrections(
+          client,
+          MANUAL_CORRECTIONS,
+        ).catch((error: unknown) => ({
+          error:
+            error instanceof Error ? error.message : "corrections sync failed",
         }));
         // Social media manager: queue X posts for new moments (posted from Aaron's Chrome by a scheduled run).
         const social = await runSocialQueue(
