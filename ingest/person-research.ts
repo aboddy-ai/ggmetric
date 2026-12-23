@@ -146,7 +146,7 @@ async function researchOne(db: Db, person: { id: string; slug: string; name: str
     `"current": {"title": "...", "company": "...", "since": "YYYY-MM-DD or null", "url": "..."} or null, ` +
     `"roles": [{"title": "...", "company": "...", "start": "YYYY-MM-DD or null", "end": "YYYY-MM-DD or null", ` +
     `"game": "a game they led in this role, or null", "url": "..."}]}`;
-  const { found, urls } = await askClaude<FoundPerson>(prompt, 8);
+  const { found, urls } = await askClaude<FoundPerson>(prompt, 5);
   const seen = new Set([...urls].map(normUrl));
   const backed = (url: unknown): url is string => typeof url === "string" && seen.has(normUrl(url));
 

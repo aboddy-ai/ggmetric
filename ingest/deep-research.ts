@@ -430,7 +430,7 @@ export async function runDeepResearch(db: Db): Promise<ResearchSummary> {
       `"corrections": [{"field": "founded" or "location", "correct": "...", "url": "...", "why": "..."}]}\n` +
       `On file now: founded ${next.founded ?? "unknown"}, location ${next.location ?? "unknown"}, owner ${next.owner ?? "independent/unknown"}. ` +
       `Only list a correction if a source clearly contradicts what's on file.`;
-    const { found, urls } = await askClaude(prompt, refresh ? 6 : 15);
+    const { found, urls } = await askClaude(prompt, refresh ? 4 : 8);
     const seen = new Set([...urls].map(normUrl));
     const backed = (url: unknown): url is string => typeof url === "string" && seen.has(normUrl(url));
 
