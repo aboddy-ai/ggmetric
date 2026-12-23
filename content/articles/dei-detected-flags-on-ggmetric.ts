@@ -30,7 +30,8 @@ const article: Article = {
   gameSlugs: ["dragon-age-the-veilguard", "suicide-squad-kill-the-justice-league"],
   studioSlugs: [],
   highlightIds: ["3eb943a3-3dcc-4d52-bca8-8f223edd3086"],
-  heroGame: "dragon-age-the-veilguard",
+  heroImage: "/articles/dei-detected-flags-on-ggmetric/hero.jpg",
+  coverImage: "/articles/dei-detected-flags-on-ggmetric/cover.jpg",
   blocks: [
     {
       type: "p",
@@ -74,13 +75,6 @@ const article: Article = {
     {
       type: "p",
       text: "When DEI Detected flags a game we track, it now shows as a **DEI Flag** highlight on that game's page, with the level and a link to the curator's review. First up: [Dragon Age: The Veilguard](/games/dragon-age-the-veilguard), which the curator marks Not Recommended at DEI Level 3. More flags show up as they come in, so not every game on its list has one yet.",
-    },
-    { type: "game", slug: "dragon-age-the-veilguard", note: "Flagged by DEI Detected: DEI Level 3." },
-    {
-      type: "image",
-      src: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1845910/ss_89d0a2e20fd17f28f78bffefc563d2ff246f0e65.1920x1080.jpg",
-      alt: "The Veilguard party stands ready for a fight in a lamp-lit city street in Dragon Age: The Veilguard",
-      caption: "Dragon Age: The Veilguard, the first game with a DEI Flag on GGMetric. Image: BioWare / EA, via Steam.",
     },
     { type: "h2", text: "Why It Doesn't Touch Our Grade" },
     {
