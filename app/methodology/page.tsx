@@ -4,7 +4,8 @@ import Link from "next/link";
 import { BandPill } from "@/components/band-pill";
 import { JsonLd } from "@/components/json-ld";
 import { SandboxModal } from "@/components/sandbox-modal";
-import { bandsOffLabel } from "@/lib/format";
+import { GRADING_CHANGELOG } from "@/content/grading-changelog";
+import { bandsOffLabel, formatPrecision } from "@/lib/format";
 import { bandFromFlopRisk, LOCK_AFTER_DAYS, type Band } from "@/lib/scoring";
 import { getMethodology } from "@/lib/queries";
 import { crumbGraph, pageMeta, siteOrigin } from "@/lib/search";
@@ -327,8 +328,11 @@ export default async function MethodologyPage() {
               <li>
                 <strong className="text-white">Player retention:</strong> Steam
                 players sampled hourly. Players at about 30 and 90 days against
-                the launch peak (highest in the first 14 days). Keeping half the
-                peak scores 100; a quarter scores 50.
+                the launch peak (highest in the first 14 days): keeping half the
+                peak scores 100, a quarter scores 50. That is averaged with how
+                big the launch was against the studio&apos;s earlier Steam
+                launches, so keeping half of a small launch doesn&apos;t score
+                like a hit.
               </li>
               <li>
                 <strong className="text-white">Commercial performance</strong>{" "}
@@ -345,6 +349,10 @@ export default async function MethodologyPage() {
               parts are. Games not on Steam have owner reviews and retention
               judged from the news. A game that still can&apos;t be graded is
               retried for 60 more days, then locked without a grade.
+            </p>
+            <p className="mt-2">
+              A Hit needs the whole picture. While the studio aftermath is still
+              unknown, a grade that would be a Hit is held at Solid.
             </p>
             <p className="mt-2">{weights.successGap}</p>
             <p className="mt-2">{weights.studioFlopRisk.gap}</p>
@@ -523,6 +531,34 @@ export default async function MethodologyPage() {
                 ) : null}
               </p>
               <p className="mt-1 text-sm text-white/60">{version.note}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section id="grading-changelog">
+        <SectionTitle kicker="History">Grading Changelog</SectionTitle>
+        <p className="mt-2 text-sm text-white/60">
+          Changes to how final grades and the track record are worked out.
+          Regrades they cause are listed in the Corrections Log below.
+        </p>
+        <ol className="mt-4 flex flex-col border-l border-white/15 pl-5">
+          {GRADING_CHANGELOG.map((entry, index) => (
+            <li key={entry.date} className="relative pb-5 last:pb-0">
+              <span
+                className={`absolute -left-[26px] top-1 size-3 rounded-full ${index === 0 ? "bg-[#5ee08a]" : "bg-white/30"}`}
+              />
+              <p className="font-mono text-[11px] text-[#5ee08a]">
+                {formatPrecision(entry.date, "day")} · {entry.title}
+                {index === 0 ? (
+                  <span className="ml-2 text-white/50">current</span>
+                ) : null}
+              </p>
+              <ul className="mt-1 flex list-disc flex-col gap-1 pl-4 text-sm text-white/60">
+                {entry.changes.map((change) => (
+                  <li key={change}>{change}</li>
+                ))}
+              </ul>
             </li>
           ))}
         </ol>
