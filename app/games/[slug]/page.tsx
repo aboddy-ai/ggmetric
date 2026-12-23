@@ -64,6 +64,7 @@ import { bandFromFlopRisk } from "@/lib/scoring";
 import {
   callDateFor,
   earlyRead,
+  addDaysIso,
   lockDateFor,
   shiftLabel,
   stageAnswer,
@@ -388,6 +389,17 @@ export default async function GamePage({
   const currentView = shownBand
     ? { band: shownBand, flopRisk: shownRisk }
     : null;
+  // Grade Day reveal: a call made before launch, graded on its 90-day run, within the last 30 days.
+  const gradeReveal = Boolean(
+    stage === "final" &&
+      callView &&
+      !callView.hindsight &&
+      (callView.daysBefore ?? 0) > 0 &&
+      lock?.success_score != null &&
+      lockDate &&
+      today >= lockDate &&
+      today <= addDaysIso(lockDate, 30),
+  );
   const callDate = callDateFor(releaseDay);
   const callDateLabel =
     callDate && callDate > today ? formatPrecision(callDate, "day") : null;
@@ -678,6 +690,7 @@ export default async function GamePage({
         steam={steam}
         players={players}
         steamPeak={steamPeak}
+        reveal={gradeReveal}
       />
 
       <TrailerStrip title={game.title} videos={videos} />
