@@ -250,3 +250,40 @@ export async function savePersonFindings(
   await db.query("UPDATE people SET researched_at = now(), research_note = $2 WHERE id = $1", [person.id, notes.join(", ")]);
   return notes.join(", ");
 }
+
+export type PeopleQueueRow = { slug: string; name: string; known: string };
+
+/** People the research desk should look at next. Does not claim them, so a missed run does not hide the queue. */
+export async function listPeopleQueue(db: Db, limit = 12): Promise<PeopleQueueRow[]> {
+  for (const sql of ENSURE_PERSON_RESEARCH) await db.query(sql);
+  const rows = (
+    await db.query<{ id: string; slug: string; name: string }>(
+      `SELECT p.id, p.slug, p.name FROM people p
+       WHERE (p.researched_at IS NULL OR p.researched_at < now() - ($3 || ' days')::interval)
+       ORDER BY (p.researched_at IS NULL) DESC,
+         COALESCE(array_position($1::text[], p.slug), 9999),
+         EXISTS (SELECT 1 FROM roles r JOIN games g ON g.studio_id = r.studio_id
+                 WHERE r.person_id = p.id AND g.phase IN ('announced','in_development','final_year','launch_window')) DESC,
+         (SELECT count(*) FROM roles r WHERE r.person_id = p.id) DESC,
+         p.name
+       LIMIT $2`,
+      [SEARCH_PRIORITY, limit, String(REFRESH_DAYS)],
+    )
+  ).rows;
+  const out: PeopleQueueRow[] = [];
+  for (const person of rows) {
+    const roles = (
+      await db.query<{ title: string; studio: string | null; company: string | null; start: string | null; end: string | null }>(
+        `SELECT r.title, s.name AS studio, to_jsonb(r) ->> 'company' AS company, r.start_date::text AS start, r.end_date::text AS end
+         FROM roles r LEFT JOIN studios s ON s.id = r.studio_id WHERE r.person_id = $1
+         ORDER BY r.end_date NULLS FIRST, r.start_date DESC NULLS LAST LIMIT 4`,
+        [person.id],
+      )
+    ).rows;
+    const known = roles.length
+      ? roles.map((role) => `${role.title} at ${role.studio ?? role.company ?? "unknown"} (${role.start ?? "?"} to ${role.end ?? "now"})`).join("; ")
+      : "nothing on file";
+    out.push({ slug: person.slug, name: person.name, known });
+  }
+  return out;
+}

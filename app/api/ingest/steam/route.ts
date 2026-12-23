@@ -19,12 +19,12 @@ import {
 } from "@/ingest/breakouts";
 import { claimDailyAiRun } from "@/ingest/ai-budget";
 import { runDossierPass } from "@/ingest/dossier";
-import { runPersonResearch } from "@/ingest/person-research";
+import { fileCursorResearch } from "@/ingest/cursor-research";
+import { RESEARCH_FILES } from "@/content/research";
 import { refreshPlatforms } from "@/ingest/platform-refresh";
 import {
   applyFactDecisions,
   applyScoreDecisions,
-  runDeepResearch,
   scanResearchQueue,
 } from "@/ingest/deep-research";
 import { ARTICLES } from "@/content/articles";
@@ -183,7 +183,7 @@ export async function POST(request: Request) {
                 : "platform refresh failed",
           }),
         );
-        // Deep research: apply Aaron's score decisions, re-rank which studios need research, then research one.
+        // Research: apply Aaron's decisions, re-rank the queue, then file any new desk files.
         const research = await (async () => {
           const decisions = {
             scores: await applyScoreDecisions(client),
@@ -197,29 +197,11 @@ export async function POST(request: Request) {
           const scan = await scanResearchQueue(client, today(), [
             ...new Set(ARTICLES.flatMap((a) => a.studioSlugs)),
           ]);
-          // The Claude part (one studio, web search) runs once a day; decisions and the queue stay hourly.
-          const ran = (await claimDailyAiRun(client, "deep-research", today()))
-            ? await runDeepResearch(client)
-            : { skipped: "once a day" };
-          return { decisions, queuedNow: scan.queued, ran };
+          const filed = await fileCursorResearch(client, RESEARCH_FILES);
+          return { decisions, queuedNow: scan.queued, filed };
         })().catch((error: unknown) => ({
           error: error instanceof Error ? error.message : "research failed",
         }));
-        // People research: two people a day, the ones search sends visitors to first.
-        const people = (await claimDailyAiRun(
-          client,
-          "people-research",
-          today(),
-        ))
-          ? await runPersonResearch(client, 2).catch((error: unknown) => ({
-              researched: [],
-              failed: [],
-              error:
-                error instanceof Error
-                  ? error.message
-                  : "people research failed",
-            }))
-          : { skipped: "once a day" };
         // Backlog: between full passes, keep grading and scoring in small batches every hour.
         const backlog = await (async () => {
           const size = await measureBacklog(client, today());
@@ -317,7 +299,6 @@ export async function POST(request: Request) {
           dossiers,
           platforms,
           research,
-          people,
           backlog,
           gamePass,
           psPlus,

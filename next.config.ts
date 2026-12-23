@@ -1,4 +1,8 @@
 import type { NextConfig } from "next";
+import { indexResearch } from "./scripts/index-research.mjs";
+
+// Desk JSON is committed under content/research. Index it so the hourly job can file new records after deploy.
+indexResearch();
 import { Pool } from "pg";
 import {
   LEGACY_GAME_SLUGS,

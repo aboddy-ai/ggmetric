@@ -36,6 +36,12 @@ The live site runs on Cloudflare Workers (OpenNext adapter) with Postgres on Neo
 
 `POST /api/ingest` requires `Authorization: Bearer $INGEST_SECRET` in production. The cron in `wrangler.jsonc` sends it daily with `{"scheduled": true}`; the route runs the full pass only when it is due.
 
+## Research desk
+
+Studio and people research comes from the daily desk in `.cursor/desk/RESEARCH.md`, which commits sourced JSON under `content/research/`. The hourly run files those records. A fact whose source link does not load is dropped. A closure or a correction stays held for review, and scores still move only after Aaron approves them.
+
+`GET /api/research/status` is the studio queue. `GET /api/research/people-queue` is the people queue. Before a research commit, run `node scripts/check-research.mjs`.
+
 ## Built with
 
 - TypeScript, Next.js, React, and Tailwind CSS
