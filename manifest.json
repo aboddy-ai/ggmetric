@@ -1,0 +1,19 @@
+{
+  "clips": [
+    {
+      "id": "call-the-duskbloods-2026-12-19",
+      "kind": "new-call",
+      "slug": "the-duskbloods",
+      "title": "The Duskbloods",
+      "date": "2026-12-23",
+      "files": {
+        "vertical": "2026-12-23-new-call-the-duskbloods-vertical.mp4",
+        "square": "2026-12-23-new-call-the-duskbloods-square.mp4"
+      },
+      "text": "Our call on The Duskbloods: Flop Risk 26, Solid. Out March 18, 2027. We get graded 90 days after launch.",
+      "link": "https://ggmetric.com/games/the-duskbloods"
+    }
+  ],
+  "updated": "2026-12-23T05:26:51.826Z",
+  "base": "https://raw.githubusercontent.com/aboddy-ai/ggmetric/clips/"
+}
