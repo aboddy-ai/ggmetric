@@ -4,7 +4,6 @@ import { YourCall } from "@/components/your-call";
 import { FINAL_SCORE_LABEL, finalFlopScore } from "@/lib/format";
 import {
   BAND_MEANING,
-  CALL_LEAD_DAYS,
   MIN_COVERAGE,
   shiftLabel,
   splitNote,
@@ -33,6 +32,8 @@ export type CallStoryProps = {
     daysBefore: number | null;
     /** Saved after release: shown as a hindsight score, not a call. */
     hindsight?: boolean;
+    /** Before launch: the call is the current score and still moves with the news. */
+    live?: boolean;
   } | null;
   /** The live score, when it differs from the call or there is no call yet. */
   current: { band: string; flopRisk: number | null } | null;
@@ -46,7 +47,7 @@ export type CallStoryProps = {
   steam: { pct: number } | null;
   players: { value: number; count: number } | null;
   steamPeak: number | null;
-  /** Grade Day reveal: only for a game we called before launch that just reached its 90-day grade. */
+  /** Grade Day reveal: only for a game we called before launch that just reached its final grade. */
   reveal?: boolean;
 };
 
@@ -174,7 +175,7 @@ function Scorecard({
       ) : null}
       <p className="mt-3 rounded-md bg-white/[0.05] px-3 py-2 text-xs text-white/80">
         <span className="font-semibold text-white">
-          Final grade: {lockLabel ?? "90 days after launch"}.
+          Final grade: {lockLabel ?? "60 days after launch"}.
         </span>{" "}
         Every measure we can find counts then, so this can still move.
       </p>
@@ -228,10 +229,8 @@ export function CallStory(props: CallStoryProps) {
   if (stage === "cancelled") return null;
   const tracking =
     stage === "landing" && call && read
-      ? shiftLabel(call.band, read.band)
+      ? shiftLabel(call.band, read.band, call.hindsight ? "hindsight" : "we")
       : null;
-  const verdict =
-    stage === "final" && call ? shiftLabel(call.band, outcome) : null;
   const playerValue =
     props.steam?.pct ??
     (props.players && props.players.count >= 10 ? props.players.value : null);
@@ -253,7 +252,7 @@ export function CallStory(props: CallStoryProps) {
               ? call.hindsight
                 ? "Hindsight Score"
                 : "Our Call"
-              : "Our Current Read"}
+              : "Our Call"}
           </Label>
           <BandWord band={call?.band ?? current?.band ?? null} />
           <p className="mt-1 text-sm text-white/70">
@@ -271,9 +270,16 @@ export function CallStory(props: CallStoryProps) {
               pre-launch call, so it doesn&apos;t count toward our
               called-before-launch record.
             </p>
+          ) : call?.live ? (
+            <p className="mt-3 text-xs leading-5 text-white/55">
+              As of {call.dateLabel}. Flop Risk {call.flopRisk ?? "—"}/100,
+              where lower is safer. It moves with confirmed news until launch
+              day, then it locks, and that&apos;s the number we&apos;re graded
+              on.
+            </p>
           ) : call ? (
             <p className="mt-3 text-xs leading-5 text-white/55">
-              Made {call.dateLabel}
+              Locked {call.dateLabel}
               {call.daysBefore != null && call.daysBefore > 0
                 ? `, ${call.daysBefore} day${call.daysBefore === 1 ? "" : "s"} before launch`
                 : ""}
@@ -283,19 +289,7 @@ export function CallStory(props: CallStoryProps) {
           ) : current ? (
             <p className="mt-3 text-xs leading-5 text-white/55">
               Flop Risk {current.flopRisk ?? "—"}/100, where lower is safer. It
-              moves with the news until we lock in our call
-              {props.callDateLabel ? ` on ${props.callDateLabel}` : ""},{" "}
-              {CALL_LEAD_DAYS} days before launch.
-            </p>
-          ) : null}
-          {call &&
-          current &&
-          current.band !== call.band &&
-          stage === "upcoming" ? (
-            <p className="mt-2 text-xs text-white/70">
-              News since then has moved our read to{" "}
-              <span style={{ color: COLOR[current.band] }}>{current.band}</span>
-              . We stay graded on the call.
+              moves with confirmed news until launch day, then it locks.
             </p>
           ) : null}
         </div>
@@ -306,7 +300,10 @@ export function CallStory(props: CallStoryProps) {
             <>
               <Label>Final Result</Label>
               {props.reveal && outcome && props.successScore != null ? (
-                <GradeReveal finalScore={finalFlopScore(props.successScore)} band={outcome} />
+                <GradeReveal
+                  finalScore={finalFlopScore(props.successScore)}
+                  band={outcome}
+                />
               ) : (
                 <div className="flex items-center gap-2">
                   <Lock className="size-4 text-white/70" aria-hidden />
@@ -317,8 +314,7 @@ export function CallStory(props: CallStoryProps) {
                 {props.successScore != null
                   ? `${FINAL_SCORE_LABEL} ${finalFlopScore(props.successScore)}/100, lower is better, same as Flop Risk. `
                   : ""}
-                {verdict ??
-                  (call ? "" : "We had no call on file before launch.")}
+                {call ? "" : "We had no call on file before launch."}
               </p>
             </>
           ) : stage === "landing" ? (
@@ -346,8 +342,8 @@ export function CallStory(props: CallStoryProps) {
               <p className="mt-1 text-sm text-white/70">
                 We grade every game{" "}
                 {props.lockLabel
-                  ? `90 days after launch, on ${props.lockLabel}`
-                  : "90 days after launch"}
+                  ? `60 days after launch, on ${props.lockLabel}`
+                  : "60 days after launch"}
                 , from reviews, players, sales and what happens to the studio.
               </p>
             </>

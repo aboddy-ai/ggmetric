@@ -552,6 +552,7 @@ function FeedItem({
         <CiteControl
           path={citePath}
           citation={citationLine({ subject: row.headline, detail: citeWhen })}
+          compact
         />
         {row.summary ||
         row.sources.length > 0 ||

@@ -34,7 +34,7 @@ export function SignalPanel({
     <section className="rounded-md bg-card p-4 ring-1 ring-white/10">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         {heading ? <h3 className="text-sm font-bold tracking-wide uppercase">{heading}</h3> : <span />}
-        <span className="font-mono text-[11px] text-muted-foreground">0 safe · 10 risk</span>
+        <span className="font-mono text-[11px] text-muted-foreground">0 safe · 100 risk</span>
       </div>
       <ul className={stacked ? "mt-4 flex flex-col gap-4" : "mt-4 grid gap-x-8 gap-y-4 md:grid-cols-2"}>
         {order.map((key, index) => {
@@ -52,7 +52,10 @@ export function SignalPanel({
                   ) : null}
                   {info?.name ?? key}
                   {shownWeight != null ? (
-                    <span className="ml-2 font-mono text-[11px] text-[#5ee08a]">
+                    <span
+                      className="ml-2 font-mono text-[11px] text-[#5ee08a]"
+                      title="How much this signal counts toward Flop Risk"
+                    >
                       {Math.round(shownWeight * 100)}%
                     </span>
                   ) : null}
@@ -61,7 +64,8 @@ export function SignalPanel({
                   className="font-mono text-lg font-bold tabular-nums"
                   style={{ color: row ? riskColor(row.value) : undefined }}
                 >
-                  {row ? row.value : "Not scored"}
+                  {/* Stored 0–10; shown 0–100 to match Flop Risk. */}
+                  {row ? Math.round(row.value * 10) : "Not scored"}
                 </span>
               </div>
               <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/10">

@@ -324,7 +324,7 @@ export function MethodLab() {
       <div className="rounded-lg border border-white/10 px-5 py-4">
         <h3 className="text-lg font-extrabold tracking-tight">Now Launch It</h3>
         <p className="mt-1 text-xs text-white/50">
-          90 days after release the game is graded on what actually happened. Set the results and see if the call held.
+          60 days after release the game is graded on what actually happened. Set the results and see if the call held.
         </p>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           {(Object.keys(SUCCESS) as SuccessKey[]).map((key) => (

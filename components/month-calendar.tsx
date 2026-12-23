@@ -46,7 +46,7 @@ export type MonthCalendarWindow = {
 /** A game joining Game Pass or PlayStation Plus that day. */
 export type MonthCalendarService = { id: string; date: string; title: string; service: "gp" | "ps" | "epic"; href: string; tier?: string };
 
-/** The day a released game's final score posts (first 3-day update after its 90-day mark). */
+/** The day a released game's final score posts (first 3-day update after its 60-day mark). */
 export type MonthCalendarGrade = { slug: string; title: string; date: string; due: string; release: string };
 
 const SERVICE_TAG: Record<MonthCalendarService["service"], { label: string; cls: string }> = {
@@ -371,7 +371,7 @@ export function MonthCalendar({
                   <Link
                     key={`grade-${item.slug}`}
                     href={`/games/${item.slug}#call-story`}
-                    title={`${item.title}: final score posts ${formatLongUtc(item.date)}. Out ${formatLongUtc(item.release)}; graded at our first 3-day update on or after day 90 (${formatLongUtc(item.due)}).`}
+                    title={`${item.title}: final score posts ${formatLongUtc(item.date)}. Out ${formatLongUtc(item.release)}; graded at our first 3-day update on or after day 60 (${formatLongUtc(item.due)}).`}
                     onClick={(event) => event.stopPropagation()}
                     className={`flex flex-col rounded-sm bg-white/[0.04] px-1 py-0.5 text-[10px] leading-tight text-white/85 hover:text-[#5ee08a] sm:text-xs ${
                       cell < today ? "opacity-60" : ""
