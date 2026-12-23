@@ -71,13 +71,13 @@ export async function saveRelay(db: Db, body: { items?: Partial<FeedItem>[]; fee
     ...(feed.error ? { error: String(feed.error).slice(0, 200) } : {}),
   }));
   await db.query("INSERT INTO relay_runs (feeds) VALUES ($1)", [JSON.stringify(feeds)]);
-  // Keep headlines long enough to cover the 90-day grading window of any game, with room to spare.
+  // Keep headlines long enough to cover the grading window of any game, with room to spare.
   await db.query("DELETE FROM relay_items WHERE published_at < now() - interval '200 days'");
   return { stored: items.length, feeds: feeds.length };
 }
 
 /**
- * Keeps every headline the run collected (GNews, RSS, relay), so a game graded 90 days after launch still has the
+ * Keeps every headline the run collected (GNews, RSS, relay), so a game graded after launch still has the
  * news from its launch window to judge sales and studio aftermath from.
  */
 export async function keepHeadlines(db: Db, items: Partial<FeedItem>[]): Promise<number> {

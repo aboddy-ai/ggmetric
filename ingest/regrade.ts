@@ -1,6 +1,6 @@
 import type { QueryResult, QueryResultRow } from "pg";
 import { logCorrection } from "../lib/corrections";
-import { MIN_PLAYER_RATINGS, salesScore } from "../lib/reception";
+import { lockDaysFor, MIN_PLAYER_RATINGS, salesScore } from "../lib/reception";
 import {
   bandFromSuccess,
   SUCCESS_WEIGHTS,
@@ -91,7 +91,7 @@ async function measured(db: Db, gameId: string, release: string) {
     day: daysBetween(release, row.as_of),
     value: Number(row.value),
   }));
-  const retention = retentionScore(samples, await expectedSteamPeak(db, gameId));
+  const retention = retentionScore(samples, await expectedSteamPeak(db, gameId), lockDaysFor(release));
   if (retention) {
     components.player_retention = retention.score;
     reasons.player_retention = { reason: retention.reason, basis: "measured" };

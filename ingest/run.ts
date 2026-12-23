@@ -210,7 +210,7 @@ export async function runIngest(options: IngestOptions = {}): Promise<IngestResu
       since: window.since,
       until: window.until,
     });
-    // Keep this run's headlines for grading later (the lock step reads them 90 days after launch).
+    // Keep this run's headlines for grading later (the lock step reads them at the final grade).
     await keepHeadlines(client, collected.items).catch(() => 0);
     // Merge headlines the GitHub relay fetched (sources that block Cloudflare).
     try {
@@ -435,7 +435,7 @@ export async function runIngest(options: IngestOptions = {}): Promise<IngestResu
       } catch (error) {
         result.handCalls = { error: error instanceof Error ? error.message : "hand calls failed" };
       }
-      // Phases, launch-day calls, Steam data, and 90-day locks (after OpenCritic so locks see fresh scores).
+      // Phases, launch-day calls, Steam data, and final-grade locks (after OpenCritic so locks see fresh scores).
       try {
         result.lifecycle = await runLifecycle(client, window.until, caps.locks);
       } catch (error) {

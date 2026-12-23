@@ -1,6 +1,6 @@
 import type { QueryResult, QueryResultRow } from "pg";
 import { assessGame } from "../lib/red-flags";
-import { CALL_LEAD_DAYS, expectationScore, MIN_PLAYER_RATINGS, salesScore } from "../lib/reception";
+import { CALL_LEAD_DAYS, expectationScore, lockDaysFor, MIN_PLAYER_RATINGS, salesScore } from "../lib/reception";
 import {
   bandFromFlopRisk,
   bandFromSuccess,
@@ -16,11 +16,11 @@ import { normalize } from "./text";
 /**
  * Game lifecycle, run every ingest:
  * 1. Phases follow the release date: final_year inside 12 months, launch_window inside 30 days,
- *    post_launch once it ships. 90 days before release we lock in a dated call (an official prediction,
- *    red flags included). That call is what the game is graded against. A game that reaches launch without
- *    one gets a launch-day call instead.
+ *    post_launch once it ships. 90 days before release we save a dated call (an official prediction, red flags
+ *    included). The call keeps following the score until launch day, when a launch-day call locks it; that
+ *    launch-day number is what the game is graded against (version 1.2, Dec 23 2026).
  * 2. Steam (app ids, owner review %, concurrent players) arrives from the GitHub Steam job; see saveSteam.
- * 3. Lock: 180 days after release the game is graded with the methodology's Success Score and locked.
+ * 3. Lock: 60 days after release (90 for games graded before Dec 23, 2026) the game is graded with the methodology's Success Score and locked.
  *    Measured components (OpenCritic, Steam reviews, Steam retention) are used when they exist; the rest
  *    are judged by Claude from the stored news, each with a reason.
  */
@@ -37,8 +37,6 @@ export const LOCK_DAYS = LOCK_AFTER_DAYS;
 /** Retaining this share of the launch peak scores 100 for Player Retention. */
 const RETENTION_FULL_MARKS = 0.5;
 const MAX_LOCKS_PER_RUN = 3;
-/** How long before release a stored launch call still counts as the launch-day call. */
-const LAUNCH_CALL_LEAD_DAYS = 45;
 
 const ENSURE = [
   `ALTER TABLE games ADD COLUMN IF NOT EXISTS lock_tried_at timestamptz`,
@@ -135,72 +133,135 @@ async function advancePhases(db: Db, today: string, summary: LifecycleSummary) {
       ]);
       summary.phases.push(`${game.slug}: ${game.phase} → ${next}`);
     }
-    // Launch-day call: the score as it stood when the game shipped (only near the release day).
+    // Launch-day call: our call locks at launch. The score as it stands on release day (red flags included) is saved
+    // as the official prediction the game is graded on, even when an earlier dated call exists (version 1.2).
     if (next === "post_launch" && daysBetween(game.release_date, today) <= 14) {
-      // A hand-set Hindsight Score (content/hand-calls.ts) also counts, so it isn't copied into a misleading launch-day call.
-      // A launch snapshot counts only if saved within LAUNCH_CALL_LEAD_DAYS of release. The case-file import filed some
-      // early predictions as "launch" (Fable's, four months before release); those don't count.
+      // A hand-set Hindsight Score (content/hand-calls.ts) stays as is. A launch call already saved stays too.
       const has = await db.query(
         `SELECT 1 FROM score_snapshots WHERE game_id = $1 AND is_official_prediction
-           AND ((created_at >= $2::date - ${Math.max(LAUNCH_CALL_LEAD_DAYS, CALL_LEAD_DAYS)}
-                 AND created_at < $2::date + 1)
+           AND ((kind = 'launch' AND created_at >= $2::date - 1 AND created_at < $2::date + 15)
                 OR change_note LIKE 'Hindsight Score,%')`,
         [game.id, game.release_date],
       );
       if (has.rows.length) continue;
-      const latest = (
-        await db.query<{
-          id: string;
-          flop_risk: string;
-          band: string;
-          weight_version_id: string | null;
-        }>(
-          `SELECT id, flop_risk::text, band, weight_version_id FROM score_snapshots
-           WHERE game_id = $1 AND flop_risk IS NOT NULL ORDER BY created_at DESC LIMIT 1`,
-          [game.id],
-        )
-      ).rows[0];
-      if (!latest) continue;
+      const scored = await scoreWithFlags(db, game.id, today);
+      if (!scored) continue;
       const snap = await db.query<{ id: string }>(
         `INSERT INTO score_snapshots (game_id, kind, flop_risk, band, change_note, is_official_prediction, weight_version_id)
          VALUES ($1, 'launch', $2, $3, $4, true, $5) RETURNING id`,
         [
           game.id,
-          latest.flop_risk,
-          latest.band,
-          `Launch-day call: the Flop Risk as it stood when the game shipped on ${game.release_date}. It is graded when the game locks ${LOCK_DAYS} days later.`,
-          latest.weight_version_id,
+          scored.risk,
+          scored.band,
+          `Our call, locked at launch on ${game.release_date}: ${scored.band}, Flop Risk ${scored.risk}` +
+            (scored.added > 0 ? ` (red flags added ${scored.added})` : "") +
+            `. This is the call the game is graded against ${lockDaysFor(game.release_date)} days after launch.`,
+          scored.latest.weight_version_id ?? CURRENT_WEIGHT_VERSION,
         ],
       );
       await db.query(
         `INSERT INTO signal_scores (snapshot_id, signal, value, reason, source_ids)
          SELECT $1, signal, value, reason, source_ids FROM signal_scores WHERE snapshot_id = $2`,
-        [snap.rows[0].id, latest.id],
+        [snap.rows[0].id, scored.latest.id],
       );
-      summary.launchCalls.push(
-        `${game.slug}: ${latest.flop_risk} ${latest.band}`,
-      );
+      summary.launchCalls.push(`${game.slug}: ${scored.risk} ${scored.band}`);
     }
   }
 }
 
 /**
- * Our call: 90 days before release, the score as it stands (red flags included) is saved as a dated official
- * prediction. A game first scored inside 90 days gets its call at the next run. One call per game; the game is
- * graded against it.
+ * The score as the game page shows it: the latest Flop Risk plus red flags confirmed since it was set. A made call
+ * already counts the flags before it, so flags are counted from its date (same rule as the game page).
  */
-async function makeCalls(db: Db, today: string, summary: LifecycleSummary) {
-  const due = (
+async function scoreWithFlags(db: Db, gameId: string, today: string) {
+  const game = (
     await db.query<{
-      id: string;
-      slug: string;
       title: string;
-      release_date: string;
+      slug: string;
+      release_date: string | null;
       dev_start: string | null;
       studio_name: string;
     }>(
-      `SELECT g.id, g.slug, g.title, g.release_date::text, g.dev_start::text, s.name AS studio_name
-       FROM (SELECT * FROM games WHERE NOT is_dlc) g JOIN studios s ON s.id = g.studio_id
+      `SELECT g.title, g.slug, g.release_date::text, g.dev_start::text, s.name AS studio_name
+       FROM games g JOIN studios s ON s.id = g.studio_id WHERE g.id = $1`,
+      [gameId],
+    )
+  ).rows[0];
+  if (!game) return null;
+  const snaps = (
+    await db.query<{
+      id: string;
+      created_at: string;
+      flop_risk: string;
+      change_note: string | null;
+      weight_version_id: string | null;
+    }>(
+      `SELECT id, created_at::text, flop_risk::text, change_note, weight_version_id FROM score_snapshots
+       WHERE game_id = $1 AND flop_risk IS NOT NULL AND kind <> 'lock' ORDER BY created_at`,
+      [gameId],
+    )
+  ).rows;
+  const latest = snaps.at(-1);
+  if (!latest) return null;
+  const events = (
+    await db.query<{
+      id: string;
+      type: string;
+      date: string | null;
+      date_precision: string;
+      headline: string;
+      summary: string | null;
+      status: string;
+      game_slug: string | null;
+      sources: number;
+    }>(
+      `SELECT e.id, e.type, e.date::text, e.date_precision, e.headline, e.summary, e.status, g.slug AS game_slug,
+              (SELECT count(*)::int FROM event_sources es WHERE es.event_id = e.id) AS sources
+       FROM events e LEFT JOIN games g ON g.id = e.game_id
+       WHERE e.game_id = $1 OR (e.game_id IS NULL AND e.studio_id = (SELECT studio_id FROM games WHERE id = $1))`,
+      [gameId],
+    )
+  ).rows;
+  const madeCall = (latest.change_note ?? "").startsWith("Our call,");
+  const base = Number(latest.flop_risk);
+  const assessment = assessGame({
+    game: {
+      title: game.title,
+      slug: game.slug,
+      studioName: game.studio_name,
+      devStart: game.dev_start,
+      releaseDate: game.release_date,
+    },
+    events: events.map((e) => ({
+      id: e.id,
+      type: e.type,
+      date: e.date,
+      datePrecision: e.date_precision,
+      headline: e.headline,
+      summary: e.summary,
+      status: e.status,
+      gameSlug: e.game_slug,
+      sourceCount: Number(e.sources),
+    })),
+    flopRisk: base,
+    asOf: today,
+    baselineDate: (madeCall ? latest : snaps[0]).created_at.slice(0, 10),
+    sweepNote: latest.change_note,
+  });
+  const risk = Math.min(100, Math.round(base + assessment.added));
+  return { risk, band: bandFromFlopRisk(risk), added: assessment.added, latest };
+}
+
+/**
+ * First dated call: 90 days before release, the score as it stands (red flags included) is saved as an official
+ * prediction. A game first scored inside 90 days gets it at the next run. The call keeps following the score
+ * until launch day, when the launch-day call locks it.
+ */
+async function makeCalls(db: Db, today: string, summary: LifecycleSummary) {
+  const due = (
+    await db.query<{ id: string; slug: string; release_date: string }>(
+      `SELECT g.id, g.slug, g.release_date::text
+       FROM (SELECT * FROM games WHERE NOT is_dlc) g
        WHERE g.release_date IS NOT NULL AND g.phase NOT IN ('locked', 'cancelled', 'post_launch')
          AND g.release_date > $1::date AND g.release_date <= $1::date + ${CALL_LEAD_DAYS}
          AND NOT EXISTS (
@@ -212,67 +273,9 @@ async function makeCalls(db: Db, today: string, summary: LifecycleSummary) {
     )
   ).rows;
   for (const game of due) {
-    const snaps = (
-      await db.query<{
-        id: string;
-        created_at: string;
-        flop_risk: string;
-        change_note: string | null;
-        weight_version_id: string | null;
-      }>(
-        `SELECT id, created_at::text, flop_risk::text, change_note, weight_version_id FROM score_snapshots
-         WHERE game_id = $1 AND flop_risk IS NOT NULL AND kind <> 'lock' ORDER BY created_at`,
-        [game.id],
-      )
-    ).rows;
-    const latest = snaps.at(-1);
-    if (!latest) continue;
-    const events = (
-      await db.query<{
-        id: string;
-        type: string;
-        date: string | null;
-        date_precision: string;
-        headline: string;
-        summary: string | null;
-        status: string;
-        game_slug: string | null;
-        sources: number;
-      }>(
-        `SELECT e.id, e.type, e.date::text, e.date_precision, e.headline, e.summary, e.status, g.slug AS game_slug,
-                (SELECT count(*)::int FROM event_sources es WHERE es.event_id = e.id) AS sources
-         FROM events e LEFT JOIN games g ON g.id = e.game_id
-         WHERE e.game_id = $1 OR (e.game_id IS NULL AND e.studio_id = (SELECT studio_id FROM games WHERE id = $1))`,
-        [game.id],
-      )
-    ).rows;
-    const base = Number(latest.flop_risk);
-    const assessment = assessGame({
-      game: {
-        title: game.title,
-        slug: game.slug,
-        studioName: game.studio_name,
-        devStart: game.dev_start,
-        releaseDate: game.release_date,
-      },
-      events: events.map((e) => ({
-        id: e.id,
-        type: e.type,
-        date: e.date,
-        datePrecision: e.date_precision,
-        headline: e.headline,
-        summary: e.summary,
-        status: e.status,
-        gameSlug: e.game_slug,
-        sourceCount: Number(e.sources),
-      })),
-      flopRisk: base,
-      asOf: today,
-      baselineDate: snaps[0].created_at.slice(0, 10),
-      sweepNote: latest.change_note,
-    });
-    const risk = Math.min(100, Math.round(base + assessment.added));
-    const band = bandFromFlopRisk(risk);
+    const scored = await scoreWithFlags(db, game.id, today);
+    if (!scored) continue;
+    const { risk, band } = scored;
     const days = daysBetween(today, game.release_date);
     const snap = await db.query<{ id: string }>(
       `INSERT INTO score_snapshots (game_id, kind, flop_risk, band, change_note, is_official_prediction, weight_version_id)
@@ -282,17 +285,17 @@ async function makeCalls(db: Db, today: string, summary: LifecycleSummary) {
         risk,
         band,
         `Our call, made ${days} days before the ${game.release_date} release: ${band}, Flop Risk ${risk}` +
-          (assessment.added > 0
-            ? ` (red flags since the starting score added ${assessment.added})`
+          (scored.added > 0
+            ? ` (red flags since the starting score added ${scored.added})`
             : "") +
-          `. This is the call the game is graded against ${LOCK_DAYS} days after launch.`,
-        latest.weight_version_id ?? CURRENT_WEIGHT_VERSION,
+          `. It follows the news until launch day, when it locks and becomes the call the game is graded on.`,
+        scored.latest.weight_version_id ?? CURRENT_WEIGHT_VERSION,
       ],
     );
     await db.query(
       `INSERT INTO signal_scores (snapshot_id, signal, value, reason, source_ids)
        SELECT $1, signal, value, reason, source_ids FROM signal_scores WHERE snapshot_id = $2`,
-      [snap.rows[0].id, latest.id],
+      [snap.rows[0].id, scored.latest.id],
     );
     (summary.calls ??= []).push(`${game.slug}: ${risk} ${band} (${days}d out)`);
   }
@@ -435,7 +438,6 @@ export async function saveSteam(db: Db, today: string, payload: SteamPayload) {
 
 // ---------- 3. Lock ----------
 
-/** Player Retention from Steam samples: players at ~30 and ~90 days as a share of the launch peak. */
 /**
  * What this studio's earlier games usually drew on Steam: the median of their highest concurrent players, from games
  * released before this one (same rule as the game page's early read). Null when there's no earlier Steam launch.
@@ -470,6 +472,8 @@ export async function expectedSteamPeak(
 export function retentionScore(
   samples: { day: number; value: number }[],
   expected?: { value: number; games: number } | null,
+  /** The day the game is graded: 60 (version 1.2), or 90 for games graded under version 1.1. */
+  gradeDay: number = LOCK_AFTER_DAYS,
 ): { score: number; reason: string } | null {
   const peak = Math.max(
     0,
@@ -483,8 +487,8 @@ export function retentionScore(
     return values.length ? Math.max(...values) : null;
   };
   const d30 = near(26, 34);
-  const d90 = near(84, 96);
-  const shares = [d30, d90]
+  const dEnd = near(gradeDay - 6, gradeDay + 6);
+  const shares = [d30, dEnd]
     .filter((v): v is number => v != null)
     .map((v) => v / peak);
   if (!shares.length) return null;
@@ -500,7 +504,7 @@ export function retentionScore(
   const parts = [
     `launch peak ${peak.toLocaleString("en-US")}`,
     d30 != null ? `${Math.round((d30 / peak) * 100)}% at 30 days` : null,
-    d90 != null ? `${Math.round((d90 / peak) * 100)}% at 90 days` : null,
+    dEnd != null ? `${Math.round((dEnd / peak) * 100)}% at ${gradeDay} days` : null,
   ].filter(Boolean);
   const against =
     size == null
@@ -655,7 +659,7 @@ async function lockGames(
         }>(
           `SELECT flop_risk::text, band, weight_version_id FROM score_snapshots
            WHERE game_id = $1 AND is_official_prediction AND flop_risk IS NOT NULL
-           ORDER BY (created_at < $2::date + 1) DESC, created_at DESC LIMIT 1`,
+           ORDER BY (created_at < $2::date + 1 OR (kind = 'launch' AND created_at < $2::date + 15)) DESC, created_at DESC LIMIT 1`,
           [game.id, game.release_date],
         )
       ).rows[0];
@@ -713,6 +717,7 @@ async function lockGames(
       const retention = retentionScore(
         samples,
         await expectedSteamPeak(db, game.id),
+        lockDaysFor(game.release_date),
       );
       if (retention) {
         components.player_retention = retention.score;
@@ -835,7 +840,7 @@ async function lockGames(
           ? ` Not available: ${graded.missing.join(", ")}; the other components were re-weighted.`
           : "") + (graded?.caps.length ? ` ${graded.caps.join(" ")}` : "");
       const note = graded
-        ? `Locked ${LOCK_DAYS} days after release. Success Score ${graded.score} (${outcome}).${missingNote}` +
+        ? `Locked at the final grade, ${lockDaysFor(game.release_date)} days after release. Success Score ${graded.score} (${outcome}).${missingNote}` +
           (call
             ? ` The official call was Flop Risk ${call.flop_risk} (${call.band}).`
             : "")

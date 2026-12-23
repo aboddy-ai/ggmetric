@@ -518,7 +518,7 @@ describe("scoring the sweep", () => {
       until: "2026-10-25",
     });
     assert.ok(plan);
-    assert.equal(plan.versionId, "v1.1");
+    assert.equal(plan.versionId, "v1.2");
     assert.equal(plan.values.public_sentiment, 4);
     assert.equal(plan.values.dev_turmoil, (EDAY_SIGNALS.dev_turmoil ?? 0) + 1);
     assert.equal(plan.values.franchise_drift, (EDAY_SIGNALS.franchise_drift ?? 0) + 2);
@@ -665,7 +665,7 @@ describe("game lifecycle", () => {
     const samples = [
       { day: 0, value: 100_000 },
       { day: 30, value: 40_000 },
-      { day: 90, value: 20_000 },
+      { day: 60, value: 20_000 },
     ];
     assert.equal(retentionScore(samples)?.score, 60);
     assert.equal(retentionScore([{ day: 0, value: 10 }]), null);
@@ -677,8 +677,9 @@ describe("game lifecycle", () => {
       { day: 30, value: 36_173 },
       { day: 90, value: 40_370 },
     ];
-    assert.equal(retentionScore(samples)?.score, 99);
-    const sized = retentionScore(samples, { value: 316_750, games: 1 });
+    // Graded under the old 90-day window.
+    assert.equal(retentionScore(samples, null, 90)?.score, 99);
+    const sized = retentionScore(samples, { value: 316_750, games: 1 }, 90);
     assert.equal(sized?.score, 65);
     assert.match(sized?.reason ?? "", /usually peaked near 316,750/);
   });

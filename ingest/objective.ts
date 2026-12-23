@@ -124,7 +124,7 @@ export function planScore(input: {
   }
   const picked = caseFileWeightsFor(values);
   const weights = picked.weights;
-  // News-driven updates are filed under the current version (same weights as v1, 90-day lock).
+  // News-driven updates are filed under the current version (same weights as v1, 60-day lock).
   const versionId = picked.versionId === "v1" ? CURRENT_WEIGHT_VERSION : picked.versionId;
   const risk = flopRisk(values, weights);
   if (risk === null) throw new Error("stored weights could not score the sweep");
