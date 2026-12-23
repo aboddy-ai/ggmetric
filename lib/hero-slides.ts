@@ -1111,13 +1111,16 @@ function decidedAwardSlides(
       const flop = award.category === "biggest_flop";
       const type = flop ? "award-flop" : "award-safe";
       const slide = gameSlide(type, award.game, {
-        kicker: `${flop ? "Biggest Flop" : "Safest Bet"} of ${award.label}`,
-        stat: String(award.game.launchFlopRisk ?? award.game.flopRisk ?? ""),
-        statLabel: "Flop Risk",
+        kicker: `${flop ? "Worst Game" : "Best Game"} of ${award.label}`,
+        stat:
+          award.game.successScore != null
+            ? String(finalFlopScore(award.game.successScore))
+            : String(award.game.launchFlopRisk ?? award.game.flopRisk ?? ""),
+        statLabel: award.game.successScore != null ? FINAL_SCORE_LABEL : "Flop Risk",
         secondary: null,
         secondaryLabel: null,
         secondaryColor: null,
-        line: award.hindsight && flop ? `${award.line} Hindsight.` : award.line,
+        line: award.line,
       });
       slide.id = `${type}:${award.label}:${award.game.slug}`;
       return { slide, date: award.ended };

@@ -1,4 +1,4 @@
-import { bandsOff, bandsOffLabel } from "./format";
+import { bandsOff, FINAL_SCORE_LABEL, finalFlopScore } from "./format";
 import { bandFromFlopRisk, type Band } from "./scoring";
 
 export type AwardCategory = "biggest_flop" | "safest_bet";
@@ -11,6 +11,8 @@ export type AwardGame = {
   releaseDate: string | null;
   launchFlopRisk: number | null;
   outcomeBand: string | null;
+  /** The final grade's Success Score (higher is better). Awards rank on it. */
+  successScore: number | null;
   /** True when the launch score was not on file by release day. */
   hindsight: boolean;
 };
@@ -23,13 +25,17 @@ export type AwardWinner = {
   studioName: string;
   releaseDate: string;
   lockDate: string | null;
-  launchFlopRisk: number;
-  calledBand: Band;
+  /** Our call, when we made one. Null for games graded without a call (hindsight). */
+  launchFlopRisk: number | null;
+  calledBand: Band | null;
   outcomeBand: string | null;
+  successScore: number;
+  /** Final Flop Score shown on the award (100 minus the Success Score, lower is better). */
+  finalScore: number;
   miss: number | null;
   callHeld: boolean | null;
   line: string;
-  /** True when every outcome that locked in the period is hindsight. */
+  /** True when the winner had no call on file before release. */
   hindsight: boolean;
 };
 
@@ -133,21 +139,28 @@ function lockDateFor(game: AwardGame): string | null {
   return addDays(game.releaseDate, LOCK_DAYS);
 }
 
-/**
- * Award rules (grading update, Dec 22 2026): a game qualifies for the period its final score (the lock, 90 days
- * after release) lands in, and only when our call was on file before release. Hindsight games scored from case
- * files after launch never win, and open games never win. The old rule also needed the release inside the same
- * period, which a 90-day grade almost never allows for a quarter.
- */
-function decidedInPeriod(game: AwardGame, start: string, end: string, asOf: string): string | null {
-  if (game.hindsight) return null;
-  const lockDate = lockDateFor(game);
-  if (!lockDate || !game.releaseDate || game.launchFlopRisk == null) return null;
-  if (!inPeriod(lockDate, start, end, asOf)) return null;
-  return lockDate;
+/** What each award is called on the site. The stored keys stay biggest_flop and safest_bet. */
+export function awardName(category: AwardCategory): string {
+  return category === "biggest_flop" ? "Worst Game" : "Best Game";
 }
 
-const SEVERITY: Record<string, number> = { Flop: 2, Mixed: 1 };
+function fullYear(start: string, end: string): boolean {
+  return start.endsWith("-01-01") && end.endsWith("-12-31") && start.slice(0, 4) === end.slice(0, 4);
+}
+
+/**
+ * Award rules (Dec 22, 2026): the best and worst graded games of each quarter and year, ranked by final score.
+ * A year counts games released that year whose 90-day final grade also landed by Dec 31. A quarter counts games
+ * whose final grade landed in it (a 90-day grade can almost never fit release and grade in one quarter).
+ * Games graded without a call before release can win and are marked Hindsight. Open games never win.
+ */
+function decidedInPeriod(game: AwardGame, start: string, end: string, asOf: string): string | null {
+  const lockDate = lockDateFor(game);
+  if (!lockDate || !game.releaseDate || game.successScore == null) return null;
+  if (!inPeriod(lockDate, start, end, asOf)) return null;
+  if (fullYear(start, end) && !inPeriod(game.releaseDate, start, end, asOf)) return null;
+  return lockDate;
+}
 
 export function lockedSetIsHindsight(games: AwardGame[], start: string, end: string, asOf: string): boolean {
   const locked = games.filter((game) => {
@@ -175,101 +188,81 @@ export function awardChangeSentence(change: {
   previous: { title: string | null } | null;
   title: string | null;
 }): string {
-  const name = change.category === "biggest_flop" ? "Biggest Flop" : "Safest Bet";
+  const name = awardName(change.category);
   const next = change.title ?? "no qualifier";
   if (!change.previous) return `${change.when}. ${name} is ${next}.`;
   const previous = change.previous.title ?? "no qualifier";
   return `${change.when}. ${name} changed from ${previous} to ${next}.`;
 }
 
-/** Biggest Flop: a closed game that finished Mixed or Flop. Worst finish first, then the biggest miss on its call. */
-export function biggestFlop(games: AwardGame[], start: string, end: string, asOf: string): AwardWinner | null {
-  const hindsight = lockedSetIsHindsight(games, start, end, asOf);
-  const ranked = games
-    .map((game) => {
-      const lockDate = decidedInPeriod(game, start, end, asOf);
-      if (!lockDate || !game.outcomeBand || !(game.outcomeBand in SEVERITY)) return null;
-      const called = calledBand(game.launchFlopRisk!);
-      const miss = bandsOff(called, game.outcomeBand) ?? 0;
-      return { game, lockDate, called, miss };
-    })
-    .filter((row): row is NonNullable<typeof row> => row != null)
-    .sort(
-      (a, b) =>
-        SEVERITY[b.game.outcomeBand!] - SEVERITY[a.game.outcomeBand!] ||
-        b.miss - a.miss ||
-        a.game.launchFlopRisk! - b.game.launchFlopRisk! ||
-        a.lockDate.localeCompare(b.lockDate) ||
-        a.game.title.localeCompare(b.game.title),
-    );
-  const winner = ranked[0];
-  if (!winner) return null;
+function toWinner(category: AwardCategory, game: AwardGame, lockDate: string): AwardWinner {
+  const called = game.launchFlopRisk == null || game.hindsight ? null : calledBand(game.launchFlopRisk);
+  const finalScore = finalFlopScore(game.successScore!);
+  const miss = called ? bandsOff(called, game.outcomeBand) : null;
+  const call = called
+    ? ` We called it ${called}${miss === 0 ? " and the call held" : ""}.`
+    : game.launchFlopRisk != null
+      ? ` Scored ${calledBand(game.launchFlopRisk)} in hindsight, after launch.`
+      : " Graded from its case file; we had no call before launch.";
   return {
-    category: "biggest_flop",
-    slug: winner.game.slug,
-    title: winner.game.title,
-    studioSlug: winner.game.studioSlug,
-    studioName: winner.game.studioName,
-    releaseDate: winner.game.releaseDate!,
-    lockDate: winner.lockDate,
-    launchFlopRisk: winner.game.launchFlopRisk!,
-    calledBand: winner.called,
-    outcomeBand: winner.game.outcomeBand,
-    miss: winner.miss,
-    callHeld: winner.miss === 0,
-    hindsight,
-    line:
-      winner.miss === 0
-        ? `Called ${winner.called}, finished ${winner.game.outcomeBand}. The call held.`
-        : `Called ${winner.called}, finished ${winner.game.outcomeBand}. ${bandsOffLabel(winner.miss)}.`,
-  };
-}
-
-/** Safest Bet: a closed game that finished Hit or Solid, with the lowest launch-day Flop Risk. */
-export function safestBet(games: AwardGame[], start: string, end: string, asOf: string): AwardWinner | null {
-  const ranked = games
-    .map((game) => ({ game, lockDate: decidedInPeriod(game, start, end, asOf) }))
-    .filter((row) => row.lockDate != null && (row.game.outcomeBand === "Hit" || row.game.outcomeBand === "Solid"))
-    .sort(
-      (a, b) =>
-        a.game.launchFlopRisk! - b.game.launchFlopRisk! ||
-        a.game.releaseDate!.localeCompare(b.game.releaseDate!) ||
-        a.game.title.localeCompare(b.game.title),
-    );
-  const pick = ranked[0];
-  if (!pick) return null;
-  const { game } = pick;
-  const called = calledBand(game.launchFlopRisk!);
-  const callHeld = called === game.outcomeBand;
-  return {
-    category: "safest_bet",
+    category,
     slug: game.slug,
     title: game.title,
     studioSlug: game.studioSlug,
     studioName: game.studioName,
     releaseDate: game.releaseDate!,
-    lockDate: pick.lockDate,
-    launchFlopRisk: game.launchFlopRisk!,
+    lockDate,
+    launchFlopRisk: game.launchFlopRisk,
     calledBand: called,
     outcomeBand: game.outcomeBand,
-    miss: bandsOff(called, game.outcomeBand),
-    callHeld,
-    hindsight: game.hindsight,
-    line: `Called ${called}, finished ${game.outcomeBand}.${callHeld ? " The call held." : ""}`,
+    successScore: game.successScore!,
+    finalScore,
+    miss,
+    callHeld: miss == null ? null : miss === 0,
+    hindsight: called == null,
+    line: `Finished ${game.outcomeBand}, ${FINAL_SCORE_LABEL} ${finalScore}.${call}`,
   };
+}
+
+function ranked(games: AwardGame[], start: string, end: string, asOf: string) {
+  return games
+    .map((game) => ({ game, lockDate: decidedInPeriod(game, start, end, asOf) }))
+    .filter((row): row is { game: AwardGame; lockDate: string } => row.lockDate != null);
+}
+
+/** Worst Game (stored as biggest_flop): the lowest final score among games graded in the period. */
+export function biggestFlop(games: AwardGame[], start: string, end: string, asOf: string): AwardWinner | null {
+  const rows = ranked(games, start, end, asOf).sort(
+    (a, b) =>
+      a.game.successScore! - b.game.successScore! ||
+      a.lockDate.localeCompare(b.lockDate) ||
+      a.game.title.localeCompare(b.game.title),
+  );
+  return rows[0] ? toWinner("biggest_flop", rows[0].game, rows[0].lockDate) : null;
+}
+
+/** Best Game (stored as safest_bet): the highest final score among games graded in the period. */
+export function safestBet(games: AwardGame[], start: string, end: string, asOf: string): AwardWinner | null {
+  const rows = ranked(games, start, end, asOf).sort(
+    (a, b) =>
+      b.game.successScore! - a.game.successScore! ||
+      a.lockDate.localeCompare(b.lockDate) ||
+      a.game.title.localeCompare(b.game.title),
+  );
+  return rows[0] ? toWinner("safest_bet", rows[0].game, rows[0].lockDate) : null;
 }
 
 /** What an empty award says. Picked by period, so it stays the same on every visit. */
 export function emptyAwardLine(kind: "flop" | "safe", periodKey: string): string {
   const flop = [
-    "No flop to hand out. Either nobody shipped a game, or nobody shipped a bad one.",
-    "Nothing qualified. The studios either played it safe or didn't play at all.",
-    "No flop this time. Check back when someone finally drops the ball.",
+    "No game has been graded in this period yet. Games get their final grade 90 days after release.",
+    "Nothing graded here yet. The worst game is picked once a final grade lands.",
+    "No final grades in this period yet, so there's no worst game to name.",
   ];
   const safe = [
-    "No safe bet to hand out. Either nobody shipped a game, or nobody shipped a good one.",
-    "Nothing qualified. Every finished game was a gamble that didn't pay.",
-    "No safe bet this time. The safe money stayed in its wallet.",
+    "No game has been graded in this period yet. Games get their final grade 90 days after release.",
+    "Nothing graded here yet. The best game is picked once a final grade lands.",
+    "No final grades in this period yet, so there's no best game to name.",
   ];
   const list = kind === "flop" ? flop : safe;
   const hash = [...periodKey].reduce((sum, ch) => sum + ch.charCodeAt(0), 0);

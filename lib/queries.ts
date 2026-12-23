@@ -4,7 +4,6 @@ import {
   chicagoDate,
   closedPeriodKeys,
   currentPeriods,
-  lockedSetIsHindsight,
   periodBounds,
   safestBet,
   type AwardCategory,
@@ -1280,6 +1279,7 @@ type AwardRow = {
   launch_flop_risk: number | null;
   launch_recorded: string | null;
   outcome_band: string | null;
+  success_score: number | null;
 };
 
 function asWinner(payload: unknown): AwardWinner | null {
@@ -1330,10 +1330,12 @@ async function loadAwardGames(): Promise<{
             g.release_date::text AS release_date, g.release_window, COALESCE(g.platforms, '{}') AS platforms, g.phase,
             launch.flop_risk::float8 AS launch_flop_risk,
             launch.created_at::date::text AS launch_recorded,
-            lock.band AS outcome_band
+            lock.band AS outcome_band,
+            lock.success_score::float8 AS success_score
      FROM (SELECT * FROM games WHERE NOT is_dlc) g
      JOIN studios s ON s.id = g.studio_id
-     JOIN LATERAL (
+     -- Graded games without a call can win too (marked Hindsight), so the call is optional.
+     LEFT JOIN LATERAL (
        SELECT flop_risk, created_at FROM score_snapshots
        WHERE game_id = g.id AND is_official_prediction AND flop_risk IS NOT NULL
          -- Our call: made in the 90 days before release. A launch-day call stands in when there was none.
@@ -1342,11 +1344,12 @@ async function loadAwardGames(): Promise<{
        LIMIT 1
      ) launch ON true
      LEFT JOIN LATERAL (
-       SELECT band FROM score_snapshots
+       SELECT band, success_score FROM score_snapshots
        WHERE game_id = g.id AND kind = 'lock'
        ORDER BY created_at DESC
        LIMIT 1
-     ) lock ON true`,
+     ) lock ON true
+     WHERE g.phase <> 'cancelled' OR lock.band IS NOT NULL`,
   );
   const games: AwardGame[] = rows.map((row) => ({
     slug: row.slug,
@@ -1356,6 +1359,7 @@ async function loadAwardGames(): Promise<{
     releaseDate: row.release_date,
     launchFlopRisk: row.launch_flop_risk,
     outcomeBand: row.outcome_band,
+    successScore: row.success_score,
     hindsight:
       !row.release_date ||
       !row.launch_recorded ||
@@ -1437,11 +1441,11 @@ function withHindsight(
   period: AwardPeriod,
   asOf: string,
 ): AwardWinner | null {
-  if (!winner || winner.category !== "biggest_flop") return winner;
-  return {
-    ...winner,
-    hindsight: lockedSetIsHindsight(games, period.start, period.end, asOf),
-  };
+  // Hindsight is the winner's own (no call before release) since the Dec 22, 2026 awards rules.
+  void games;
+  void period;
+  void asOf;
+  return winner;
 }
 
 export async function recentDecidedAwards(): Promise<DecidedAward[]> {
@@ -1508,7 +1512,7 @@ export async function recentDecidedAwards(): Promise<DecidedAward[]> {
           launchFlopRisk: winner.launchFlopRisk,
           calledBand: winner.calledBand,
           outcomeBand: winner.outcomeBand,
-          successScore: null,
+          successScore: winner.successScore ?? null,
         },
       });
     }

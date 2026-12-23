@@ -634,7 +634,7 @@ describe("hero slides", () => {
     );
   });
 
-  it("runs a decided flop and a decided safe bet as separate rare slides for 14 days", () => {
+  it("runs a decided worst game and best game as separate rare slides for 14 days", () => {
     const decided = (
       category: DecidedAward["category"],
       slug: string,
@@ -682,7 +682,7 @@ describe("hero slides", () => {
     );
     assert.deepEqual(
       awards.map((slide) => slide.kicker),
-      ["Biggest Flop of Q3 2026", "Safest Bet of Q3 2026"],
+      ["Worst Game of Q3 2026", "Best Game of Q3 2026"],
     );
     assert.equal(new Set(awards.map((slide) => slide.id)).size, 2);
     assert.equal(
@@ -690,7 +690,7 @@ describe("hero slides", () => {
       false,
     );
     assert.equal(slides[heroStartIndex(slides)].type, "award-flop");
-    assert.match(awards[0].line, /Hindsight/);
+    assert.match(awards[0].line, /Called Solid/);
   });
 
   it("leaves out score moves older than a month", () => {
