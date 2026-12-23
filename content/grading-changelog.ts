@@ -1,0 +1,30 @@
+/**
+ * How the final grade and the track record are worked out, change by change. Newest first. Flop Risk weight
+ * changes live in the weight_versions table (Weight Changelog); this list is for grading and record rules.
+ */
+export type GradingChange = {
+  date: string;
+  title: string;
+  changes: string[];
+};
+
+export const GRADING_CHANGELOG: GradingChange[] = [
+  {
+    date: "2026-12-22",
+    title: "Grading Rules Update",
+    changes: [
+      "Player retention now weighs launch size too. The share of the launch peak a game keeps at 30 and 90 days is averaged with how big that launch was against the studio's earlier Steam launches. Keeping half of a small launch no longer scores like a hit. Prompted by Marathon, which kept about half of a 77K launch from a studio whose last Steam launch peaked near 317K.",
+      "A Hit needs the studio aftermath. When that part (a fifth of the grade) is still unknown, the grade is held at Solid instead of letting the other parts fill its share.",
+      "Final grades already made with the old retention rule are regraded under the new one. Every change gets a row in the Corrections Log, and the old grade stays in the score history.",
+      "Grade Day, Called It and Biggest Flop only feature games we called before release and graded on their 90-day run. Back-catalog games graded for studio history no longer show up there.",
+      "The homepage track record now shows calls made before launch separately from hindsight grades scored from case files after release.",
+    ],
+  },
+  {
+    date: "2026-12-03",
+    title: "Shorter Grading Window",
+    changes: [
+      "Games are graded 90 days after release instead of 180, so outcomes are called while people still care.",
+    ],
+  },
+];
