@@ -49,13 +49,13 @@ const STEPS = [
   },
   {
     title: "Our Call",
-    when: "90 days before release",
-    text: "The score that day, red flags included, is saved and dated as our call: Hit, Solid, Mixed or Flop. It's what the game is graded against. Readers make their own call on the game's page until the final grade.",
+    when: "Until launch day",
+    text: "Before launch, our call is the current score, red flags included: Hit, Solid, Mixed or Flop. It moves with confirmed news, and a dated copy is saved 90 days out. On launch day it locks, and that number is what the game is graded against. Readers make their own call on the game's page until the final grade.",
   },
   {
     title: "Landing So Far",
-    when: "Launch to day 90",
-    text: "Critic and player reviews give an early read in the same four words, next to our call. It can still move.",
+    when: `Launch to day ${LOCK_AFTER_DAYS}`,
+    text: "Our call stays put. Critic reviews, player reviews, player counts and studio news give an early read in the same four words, next to the call. It can still move.",
   },
   {
     title: "Graded and Locked",
@@ -67,7 +67,7 @@ const STEPS = [
 export const metadata: Metadata = pageMeta({
   title: "Methodology · GGMetric",
   description:
-    "How a Flop Risk is made: eight signals, four bands, a 90-day grade, and a live sandbox to try it on a made-up game.",
+    "How a Flop Risk is made: eight signals, four bands, a 60-day grade, and a live sandbox to try it on a made-up game.",
   path: "/methodology",
 });
 
@@ -211,8 +211,7 @@ export default async function MethodologyPage() {
         <div className="mt-4 rounded-lg border border-white/10 px-5 py-4">
           <h3 className="font-extrabold">Call Grades</h3>
           <p className="mt-1 text-xs text-white/50">
-            How far the outcome landed from our call, made 90 days before
-            launch.
+            How far the outcome landed from our call, locked on launch day.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             {CALL_GRADES.map((grade) => (
@@ -327,7 +326,7 @@ export default async function MethodologyPage() {
               </li>
               <li>
                 <strong className="text-white">Player retention:</strong> Steam
-                players sampled hourly. Players at about 30 and 90 days against
+                players sampled hourly. Players at about 30 days and at the final grade against
                 the launch peak (highest in the first 14 days): keeping half the
                 peak scores 100, a quarter scores 50. That is averaged with how
                 big the launch was against the studio&apos;s earlier Steam
@@ -413,8 +412,10 @@ export default async function MethodologyPage() {
           <Panel title="The Grading Window">
             <p>
               Games are graded {LOCK_AFTER_DAYS} days after release. Until
-              December 3, 2026 the wait was 180 days; version 1.1 shortened it
-              so outcomes are called while people still care. Games released
+              December 3, 2026 the wait was 180 days, then 90 until December 23,
+              2026. Sixty days is enough for reviews, player counts and early
+              sales to settle. Games already past day 90 on December 23 keep
+              their 90-day grade. Games released
               before GGMetric found them get no prediction, so they can&apos;t
               pad the record.
             </p>
