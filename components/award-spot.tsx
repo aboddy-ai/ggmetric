@@ -25,7 +25,7 @@ export function AwardSpot({
           className={flop ? "size-4 rotate-180 text-white/35" : "size-4 text-primary"}
           strokeWidth={flop ? 1.25 : 2.25}
         />
-        <span className="text-base font-extrabold">{flop ? "Biggest Flop" : "Safest Bet"}</span>
+        <span className="text-base font-extrabold">{flop ? "Worst Game" : "Best Game"}</span>
         {winner?.hindsight ? <span className="font-mono text-[11px] tracking-[0.16em] text-[#5ee08a] uppercase">Hindsight</span> : null}
       </h3>
       {winner ? (
@@ -41,7 +41,7 @@ export function AwardSpot({
             <span className="block text-lg font-extrabold tracking-tight">{winner.title}</span>
             <span className="mt-1 block text-sm text-white/60">{winner.studioName}</span>
             <span className="mt-3 flex items-center gap-3">
-              <ScoreRing size="compact" value={winner.launchFlopRisk} caption="FLOP RISK" band={winner.calledBand} />
+              <ScoreRing size="compact" value={winner.finalScore ?? winner.launchFlopRisk} caption="FINAL" band={winner.outcomeBand ?? winner.calledBand} />
               <span className="text-sm text-white/75">{winner.line}</span>
             </span>
           </span>
