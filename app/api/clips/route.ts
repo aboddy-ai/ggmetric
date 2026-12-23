@@ -19,7 +19,7 @@ function art(slug: string) {
 /**
  * Data for the X video clips (video/, rendered weekly by .github/workflows/render-clips.yml). Read-only, all of it
  * already public on the site. Only games with art make the list, because a clip without game art isn't posted.
- *  - gradeDay: games we called before launch, graded on their 90-day run in the last 14 days
+ *  - gradeDay: games we called before launch, graded on their final-grade run in the last 14 days
  *  - movers: the biggest Flop Risk moves of the last 7 days (risers are riskier, fallers are safer)
  *  - newCalls: official Flop Risk calls made in the last 7 days for games not out yet
  */
