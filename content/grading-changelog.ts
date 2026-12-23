@@ -18,7 +18,7 @@ export const GRADING_CHANGELOG: GradingChange[] = [
       "Final grades already made with the old retention rule are regraded under the new one. Every change gets a row in the Corrections Log, and the old grade stays in the score history.",
       "Grade Day, Called It and Biggest Flop only feature games we called before release and graded on their 90-day run. Back-catalog games graded for studio history no longer show up there.",
       "The homepage track record now shows calls made before launch separately from hindsight grades scored from case files after release.",
-      "Awards (Biggest Flop and Safest Bet) only go to games we called before release, and a game counts in the quarter and year its 90-day final grade lands. The old rule also needed the release inside the same quarter, which a 90-day grade almost never allows, and it let hindsight grades win.",
+      "Awards are now Best Game and Worst Game: the highest and lowest final scores graded in each quarter and year. A quarter counts games whose 90-day final grade landed in it; a year counts games released that year and graded by December 31. The old rule needed release and grade in the same quarter, which a 90-day grade almost never allows. Games we only scored after launch can win and are marked Hindsight.",
     ],
   },
   {
