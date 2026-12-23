@@ -23,6 +23,7 @@ const TYPE_LABEL: Record<string, string> = {
   note: "Note",
   policy: "Policy",
   preorders: "Pre-Orders",
+  dei_flag: "DEI Flag",
 };
 
 const BAND_COLOR: Record<string, string> = {

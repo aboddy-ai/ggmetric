@@ -19,6 +19,7 @@ import {
   Rocket,
   RotateCcw,
   ScrollText,
+  ShieldAlert,
   ShoppingCart,
   Star,
   TrendingUp,
@@ -80,6 +81,8 @@ const TYPE_LABEL: Record<string, string> = {
   article: "Article",
   // Demand signals (pre-order charts, analyst estimates): context on the page, never a red flag.
   preorders: "Pre-Orders",
+  // Third-party curator flag (DEI Detected / Sweet Baby Inc detected): shown for readers, never scored.
+  dei_flag: "DEI Flag",
 };
 
 const TYPE_ICON: Record<string, LucideIcon> = {
@@ -105,6 +108,7 @@ const TYPE_ICON: Record<string, LucideIcon> = {
   restructure: Layers,
   article: Newspaper,
   preorders: ShoppingCart,
+  dei_flag: ShieldAlert,
 };
 
 const TYPE_CLASS: Record<string, string> = {
@@ -114,6 +118,7 @@ const TYPE_CLASS: Record<string, string> = {
   acquisition: "text-sky-300",
   reveal: "text-teal-200",
   preorders: "text-hit",
+  dei_flag: "text-mixed",
   launch: "text-hit",
   review: "text-[var(--gold)]",
   patch: "text-muted-foreground",
