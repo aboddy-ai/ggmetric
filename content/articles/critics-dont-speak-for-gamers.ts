@@ -45,7 +45,7 @@ const article: Article = {
   studioSlugs: [],
   highlightIds: [],
   heroImage: `${ART}/cover.jpg`,
-  heroPortrait: true,
+  coverImage: `${ART}/cover.jpg`,
   blocks: [
     {
       type: "p",
