@@ -18,6 +18,7 @@ import {
   type SteamApp,
 } from "@/ingest/breakouts";
 import { claimDailyAiRun } from "@/ingest/ai-budget";
+import { guardClaude } from "@/ingest/ai-guard";
 import { runDossierPass } from "@/ingest/dossier";
 import { fileCursorResearch } from "@/ingest/cursor-research";
 import { runPersonResearch } from "@/ingest/person-research";
@@ -64,9 +65,12 @@ async function withClient<T>(
     connectionString: hyperdriveUrl() ?? process.env.DATABASE_URL,
   });
   await client.connect();
+  // Every Claude call in this run counts against the daily budget (ingest/ai-guard.ts).
+  const release = await guardClaude(client);
   try {
     return await run(client);
   } finally {
+    await release();
     await client.end();
   }
 }
