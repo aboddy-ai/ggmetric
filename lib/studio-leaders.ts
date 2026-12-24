@@ -44,17 +44,29 @@ function rank(role: StudioRole): number {
 }
 
 /** One entry per person, their most senior role here. Founders first, then open studio roles, then game leads. */
+/** "Marcus Smith (creative director)" and "Marcus Smith" are the same person on the card list. */
+export function cleanPersonName(name: string): string {
+  return name.replace(/\s*\([^)]*\)\s*/g, " ").replace(/\s+/g, " ").trim();
+}
+
 export function studioLeaders(roles: StudioRole[]): StudioLeader[] {
   const best = new Map<string, StudioRole>();
   for (const role of roles) {
     if (rank(role) === 0) continue;
-    const held = best.get(role.person_slug);
-    if (!held || rank(role) > rank(held) || (rank(role) === rank(held) && !role.end_date && held.end_date))
-      best.set(role.person_slug, role);
+    // Keyed by name without a parenthetical, so duplicate person records show once.
+    const key = cleanPersonName(role.person_name).toLowerCase();
+    const held = best.get(key);
+    const plainerName = held && held.person_name.includes("(") && !role.person_name.includes("(");
+    if (
+      !held ||
+      rank(role) > rank(held) ||
+      (rank(role) === rank(held) && ((!role.end_date && held.end_date) || plainerName))
+    )
+      best.set(key, role);
   }
   return [...best.values()]
     .map((role) => ({
-      name: role.person_name,
+      name: cleanPersonName(role.person_name),
       slug: role.person_slug,
       title: shortTitle(role.title),
       founder: FOUNDER.test(role.title),
