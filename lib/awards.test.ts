@@ -79,10 +79,14 @@ describe("awards", () => {
     assert.match(winner?.line ?? "", /no call before launch/);
   });
 
-  it("keeps a decided award in the hero for 14 days after the period ends", () => {
-    assert.equal(awardHeroIsLive("2026-09-30", "2026-10-14"), true);
-    assert.equal(awardHeroIsLive("2026-09-30", "2026-10-15"), false);
-    assert.equal(awardHeroIsLive("2026-12-31", "2026-12-31"), false);
+  it("runs a quarter's awards on its last day and a year's from Jan 1 to Jan 7", () => {
+    assert.equal(awardHeroIsLive("season", "2026-12-31", "2026-12-31"), true);
+    assert.equal(awardHeroIsLive("season", "2026-12-31", "2026-12-30"), false);
+    assert.equal(awardHeroIsLive("season", "2026-12-31", "2027-01-01"), false);
+    assert.equal(awardHeroIsLive("year", "2026-12-31", "2026-12-31"), false);
+    assert.equal(awardHeroIsLive("year", "2026-12-31", "2027-01-01"), true);
+    assert.equal(awardHeroIsLive("year", "2026-12-31", "2027-01-07"), true);
+    assert.equal(awardHeroIsLive("year", "2026-12-31", "2027-01-08"), false);
   });
 
   it("states the current holder when no earlier change was stored", () => {
