@@ -3,6 +3,7 @@ import type { SignalKey, SignalValues } from "../lib/scoring";
 import type { JudgmentProposal } from "./credentials";
 import { planScore } from "./objective";
 import { slugify } from "./text";
+import { cleanPersonName } from "../lib/studio-leaders";
 import type { Catalog, Cluster } from "./types";
 import { UNRELEASED } from "./cancellations";
 
@@ -59,7 +60,8 @@ async function sourceId(client: Db, source: Cluster["sources"][number]): Promise
 
 async function personIds(client: Db, names: string[], known: Catalog["people"]): Promise<string[]> {
   const ids: string[] = [];
-  for (const name of names) {
+  for (const rawName of names) {
+    const name = cleanPersonName(rawName);
     const slug = slugify(name);
     const already = known.find((person) => person.slug === slug || person.name.toLowerCase() === name.toLowerCase());
     if (already) {
