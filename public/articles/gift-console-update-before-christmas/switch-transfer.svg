@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 640" role="img" aria-label="If they already own a Switch, leave the new one sealed and transfer after they open it">
+  <rect width="1600" height="640" fill="#10160f"/>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="80" y="100" fill="#f5c451" font-size="36" font-weight="700" letter-spacing="3">SWITCH 2 EXCEPTION</text>
+    <text x="80" y="200" fill="#ffffff" font-size="48" font-weight="800">Already have a Switch? Leave the new one sealed.</text>
+    <text x="80" y="290" fill="#d5e0d2" font-size="32">Nintendo says the transfer belongs after they open the gift.</text>
+    <text x="80" y="360" fill="#d5e0d2" font-size="32">A system transfer can delete data on the old console.</text>
+    <text x="80" y="470" fill="#5ee08a" font-size="30">Do not move their saves the night before without them.</text>
+    <text x="80" y="560" fill="#8f9a8c" font-size="26">Source: Nintendo Support, system transfer to Nintendo Switch 2</text>
+  </g>
+</svg>

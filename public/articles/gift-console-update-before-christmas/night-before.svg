@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 720" role="img" aria-label="Night-before console checklist: connect, update, download, charge, rebox">
+  <rect width="1600" height="720" fill="#10160f"/>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="80" y="90" fill="#5ee08a" font-size="36" font-weight="700" letter-spacing="3">THE NIGHT BEFORE</text>
+    <g>
+      <rect x="80" y="140" width="270" height="460" rx="16" fill="#1a2418"/>
+      <text x="215" y="280" text-anchor="middle" fill="#f5c451" font-size="64" font-weight="800">1</text>
+      <text x="215" y="380" text-anchor="middle" fill="#ffffff" font-size="32" font-weight="700">Connect</text>
+      <text x="215" y="430" text-anchor="middle" fill="#d5e0d2" font-size="24">Wi-Fi and TV</text>
+    </g>
+    <g>
+      <rect x="380" y="140" width="270" height="460" rx="16" fill="#1a2418"/>
+      <text x="515" y="280" text-anchor="middle" fill="#f5c451" font-size="64" font-weight="800">2</text>
+      <text x="515" y="380" text-anchor="middle" fill="#ffffff" font-size="32" font-weight="700">Update</text>
+      <text x="515" y="430" text-anchor="middle" fill="#d5e0d2" font-size="24">System software</text>
+    </g>
+    <g>
+      <rect x="680" y="140" width="270" height="460" rx="16" fill="#1a2418"/>
+      <text x="815" y="280" text-anchor="middle" fill="#f5c451" font-size="64" font-weight="800">3</text>
+      <text x="815" y="380" text-anchor="middle" fill="#ffffff" font-size="32" font-weight="700">Download</text>
+      <text x="815" y="430" text-anchor="middle" fill="#d5e0d2" font-size="24">The games</text>
+    </g>
+    <g>
+      <rect x="980" y="140" width="270" height="460" rx="16" fill="#1a2418"/>
+      <text x="1115" y="280" text-anchor="middle" fill="#f5c451" font-size="64" font-weight="800">4</text>
+      <text x="1115" y="380" text-anchor="middle" fill="#ffffff" font-size="32" font-weight="700">Charge</text>
+      <text x="1115" y="430" text-anchor="middle" fill="#d5e0d2" font-size="24">Controllers</text>
+    </g>
+    <g>
+      <rect x="1280" y="140" width="240" height="460" rx="16" fill="#1a2418"/>
+      <text x="1400" y="280" text-anchor="middle" fill="#f5c451" font-size="64" font-weight="800">5</text>
+      <text x="1400" y="380" text-anchor="middle" fill="#ffffff" font-size="32" font-weight="700">Rebox</text>
+      <text x="1400" y="430" text-anchor="middle" fill="#d5e0d2" font-size="24">Then wrap</text>
+    </g>
+  </g>
+</svg>
