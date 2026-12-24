@@ -640,6 +640,7 @@ describe("hero slides", () => {
       slug: string,
       ended: string,
     ): DecidedAward => ({
+      kind: "season",
       ended,
       label: "Q3 2026",
       category,
@@ -660,9 +661,10 @@ describe("hero slides", () => {
     const slides = buildHeroSlides(
       facts({
         decidedAwards: [
-          decided("biggest_flop", "quarter-flop", "2026-10-10"),
-          decided("safest_bet", "quarter-safe", "2026-10-10"),
-          decided("biggest_flop", "too-old", "2026-09-01"),
+          // A quarter's awards run on its last day only.
+          decided("biggest_flop", "quarter-flop", TODAY),
+          decided("safest_bet", "quarter-safe", TODAY),
+          decided("biggest_flop", "too-old", "2026-10-23"),
         ],
         games: [
           game({
