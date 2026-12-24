@@ -494,7 +494,8 @@ export default async function HomePage() {
                       {studio.game_count} games
                       {studio.low_sample ? " · Low sample" : ""}
                     </p>
-                    <div className="mt-4 flex h-24 flex-nowrap items-end gap-2 pr-3">
+                    {/* mt-auto pins the box art to the card bottom so it lines up across cards, however long the location line runs. */}
+                    <div className="mt-auto flex h-28 flex-nowrap items-end gap-2 pt-4 pr-3">
                       {recent.map((game) => (
                         <GameArt
                           key={game.slug}
