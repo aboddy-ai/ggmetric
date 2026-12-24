@@ -257,7 +257,9 @@ export function CallStory(props: CallStoryProps) {
           <BandWord band={call?.band ?? current?.band ?? null} />
           <p className="mt-1 text-sm text-white/70">
             {BAND_MEANING[(call?.band ?? current?.band) as Band] ??
-              "Not scored yet"}
+              (stage === "upcoming"
+                ? "Not scored yet"
+                : "No call before launch")}
           </p>
           {call?.hindsight ? (
             <p className="mt-3 text-xs leading-5 text-white/55">
@@ -463,7 +465,9 @@ export function HeroSummary({
       <p className="mt-2 text-sm text-white/80">
         {flopRisk != null
           ? `Flop Risk ${flopRisk}/100 (lower is safer)`
-          : "Not scored yet"}
+          : resultBand
+            ? "No call before launch"
+            : "Not scored yet"}
         {verdict ? ` · ${verdict}` : ""}
         {stage === "landing" && lockLabel ? (
           <>
