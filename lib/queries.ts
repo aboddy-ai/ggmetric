@@ -1478,13 +1478,19 @@ export async function recentDecidedAwards(): Promise<DecidedAward[]> {
   const { games, rows } = await loadAwardGames();
   await freezeClosedAwards(games, today);
   const bySlug = new Map(rows.map((row) => [row.slug, row]));
+  // Closed years run Jan 1-7 (frozen winners). The current quarter runs on its last day with its standings then.
   const live = closedPeriodKeys(today)
     .map((period) => {
       const bounds = periodBounds(period.kind, period.key);
       return { ...period, ...bounds, live: false as const };
     })
-    .filter((period) => awardHeroIsLive(period.end, today));
-  if (!live.length) return [];
+    .filter(
+      (period) =>
+        period.kind === "year" && awardHeroIsLive("year", period.end, today),
+    );
+  const quarter = currentPeriods(today).season;
+  const lastDay = awardHeroIsLive("season", quarter.end, today);
+  if (!live.length && !lastDay) return [];
   const stored = await query<{
     period_kind: "season" | "year";
     period_key: string;
@@ -1497,6 +1503,41 @@ export async function recentDecidedAwards(): Promise<DecidedAward[]> {
     [live.map((period) => period.key)],
   );
   const slides: DecidedAward[] = [];
+  const add = (
+    period: { kind: "season" | "year"; end: string; label: string },
+    category: AwardCategory,
+    winner: AwardWinner | null,
+  ) => {
+    if (!winner) return;
+    const game = bySlug.get(winner.slug);
+    slides.push({
+      kind: period.kind,
+      ended: period.end,
+      label: period.label,
+      category,
+      hindsight: winner.hindsight,
+      line: winner.line,
+      game: {
+        slug: winner.slug,
+        title: winner.title,
+        studioSlug: winner.studioSlug,
+        studioName: winner.studioName,
+        releaseDate: winner.releaseDate,
+        releaseWindow: displayRelease(
+          game?.release_date ?? winner.releaseDate,
+          game?.release_window ?? null,
+        ),
+        platforms: game?.platforms ?? [],
+        cancelled: game?.phase === "cancelled",
+        locked: true,
+        flopRisk: winner.launchFlopRisk,
+        launchFlopRisk: winner.launchFlopRisk,
+        calledBand: winner.calledBand,
+        outcomeBand: winner.outcomeBand,
+        successScore: winner.successScore ?? null,
+      },
+    });
+  };
   for (const period of live) {
     for (const category of ["biggest_flop", "safest_bet"] as const) {
       const row = stored.find(
@@ -1505,41 +1546,24 @@ export async function recentDecidedAwards(): Promise<DecidedAward[]> {
           item.period_key === period.key &&
           item.category === category,
       );
-      const winner = withHindsight(
-        asWinner(row?.payload),
-        games,
+      add(
         period,
-        period.end,
-      );
-      if (!winner) continue;
-      const game = bySlug.get(winner.slug);
-      slides.push({
-        ended: period.end,
-        label: period.label,
         category,
-        hindsight: winner.hindsight,
-        line: winner.line,
-        game: {
-          slug: winner.slug,
-          title: winner.title,
-          studioSlug: winner.studioSlug,
-          studioName: winner.studioName,
-          releaseDate: winner.releaseDate,
-          releaseWindow: displayRelease(
-            game?.release_date ?? winner.releaseDate,
-            game?.release_window ?? null,
-          ),
-          platforms: game?.platforms ?? [],
-          cancelled: game?.phase === "cancelled",
-          locked: true,
-          flopRisk: winner.launchFlopRisk,
-          launchFlopRisk: winner.launchFlopRisk,
-          calledBand: winner.calledBand,
-          outcomeBand: winner.outcomeBand,
-          successScore: winner.successScore ?? null,
-        },
-      });
+        withHindsight(asWinner(row?.payload), games, period, period.end),
+      );
     }
+  }
+  if (lastDay) {
+    add(
+      quarter,
+      "biggest_flop",
+      biggestFlop(games, quarter.start, quarter.end, today),
+    );
+    add(
+      quarter,
+      "safest_bet",
+      safestBet(games, quarter.start, quarter.end, today),
+    );
   }
   return slides;
 }
@@ -1646,8 +1670,18 @@ export async function loadAwards(): Promise<AwardBoard> {
       safestBet: seasonSafe,
       changes: log.filter((row) => row.periodKind === "season"),
       standing: {
-        field: awardField(games, current.season.start, current.season.end, today),
-        pending: pendingGrades(games, current.season.start, current.season.end, today),
+        field: awardField(
+          games,
+          current.season.start,
+          current.season.end,
+          today,
+        ),
+        pending: pendingGrades(
+          games,
+          current.season.start,
+          current.season.end,
+          today,
+        ),
       },
     },
     year: {
@@ -1657,7 +1691,12 @@ export async function loadAwards(): Promise<AwardBoard> {
       changes: log.filter((row) => row.periodKind === "year"),
       standing: {
         field: awardField(games, current.year.start, current.year.end, today),
-        pending: pendingGrades(games, current.year.start, current.year.end, today),
+        pending: pendingGrades(
+          games,
+          current.year.start,
+          current.year.end,
+          today,
+        ),
       },
     },
     archive: closed.sort(
@@ -1866,7 +1905,9 @@ export async function listExpansions(gameId: string): Promise<Expansion[]> {
  * What this studio's earlier games usually drew on Steam: the median of their highest concurrent players, from games
  * released before this one. Null when the studio has no earlier Steam launch on file.
  */
-export async function studioExpectedPeak(gameId: string): Promise<{ value: number; games: number } | null> {
+export async function studioExpectedPeak(
+  gameId: string,
+): Promise<{ value: number; games: number } | null> {
   const rows = await query<{ value: number; games: number }>(
     `WITH me AS (SELECT studio_id, release_date FROM games WHERE id = $1),
      peaks AS (
@@ -1880,5 +1921,7 @@ export async function studioExpectedPeak(gameId: string): Promise<{ value: numbe
     [gameId],
   );
   const row = rows[0];
-  return row && row.games > 0 && row.value > 0 ? { value: Math.round(row.value), games: row.games } : null;
+  return row && row.games > 0 && row.value > 0
+    ? { value: Math.round(row.value), games: row.games }
+    : null;
 }
