@@ -38,8 +38,8 @@ const article: Article = {
   gameSlugs: ["silent-hill-f", "metal-gear-solid-delta-snake-eater"],
   studioSlugs: ["konami"],
   highlightIds: [],
-  heroImage: "/articles/konami-style-data-breach-sold-as-leak/hero.jpg",
-  coverImage: "/articles/konami-style-data-breach-sold-as-leak/cover.jpg",
+  heroImage: "/articles/konami-style-data-breach-sold-as-leak/hero-sold.jpg",
+  coverImage: "/articles/konami-style-data-breach-sold-as-leak/cover-sold.jpg",
   blocks: [
     {
       type: "p",
