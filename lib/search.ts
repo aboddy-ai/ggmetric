@@ -134,7 +134,9 @@ export function gameFaq(input: {
       ? ""
       : ` The biggest risk factors right now are ${input.topRisks.length === 1 ? input.topRisks[0] : `${input.topRisks.slice(0, -1).join(", ")} and ${input.topRisks.at(-1)}`}.`;
   let flop: string;
-  if (input.flopRisk == null || !input.band)
+  if ((input.flopRisk == null || !input.band) && input.closed && input.outcome)
+    flop = `${t} closed as ${input.outcome}. We had no call on file before launch, so there's no Flop Risk to compare it to.`;
+  else if (input.flopRisk == null || !input.band)
     flop = `GGMetric has not scored ${t} yet.`;
   else if (input.closed && input.outcome)
     flop = `${t} closed as ${input.outcome}. GGMetric's ${input.hindsight ? "hindsight score" : "call"} was ${input.band}, at a Flop Risk of ${input.flopRisk}.`;
