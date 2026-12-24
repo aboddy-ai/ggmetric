@@ -2,6 +2,10 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   awardChangeSentence,
+  awardField,
+  awardShortLine,
+  pendingGrades,
+  raceHistory,
   awardHeroIsLive,
   biggestFlop,
   chicagoDate,
@@ -109,5 +113,44 @@ describe("awards", () => {
   it("gives an empty award a steady line", () => {
     assert.equal(emptyAwardLine("flop", "2026-Q4"), emptyAwardLine("flop", "2026-Q4"));
     assert.match(emptyAwardLine("safe", "2027"), /grade/i);
+  });
+});
+
+describe("awards page extras", () => {
+  it("ranks the field best first and lists games still due a grade", () => {
+    const field = awardField(games, "2026-01-01", "2026-12-31", "2026-12-24");
+    assert.equal(field[0].slug, "hit-hindsight");
+    assert.equal(field.at(-1)?.slug, "flop-big-miss");
+    assert.ok(!field.some((entry) => entry.slug === "late-hit" || entry.slug === "open"));
+    // "open" (released Oct 2) is graded on Dec 23 under the 60-day rule switch, so it's past; nothing else is due.
+    const pending = pendingGrades(
+      [...games, game({ slug: "due-soon", title: "Due Soon", releaseDate: "2026-10-30", launchFlopRisk: 20, outcomeBand: null })],
+      "2026-10-01",
+      "2026-12-31",
+      "2026-12-24",
+    );
+    assert.deepEqual(pending.map((row) => row.slug), ["due-soon"]);
+  });
+
+  it("writes one short line per winner", () => {
+    const winner = safestBet(games, "2026-01-01", "2026-12-31", "2026-12-24")!;
+    assert.match(awardShortLine(winner), /^Hit · \d+(\.\d)? · no call before launch$/);
+  });
+
+  it("condenses the race to its holders, without empty spells or repeats", () => {
+    const history = raceHistory(
+      [
+        { category: "biggest_flop", title: null, at: "2026-12-01" },
+        { category: "biggest_flop", title: "Forza Horizon 6", at: "2026-12-02" },
+        { category: "biggest_flop", title: null, at: "2026-12-02" },
+        { category: "biggest_flop", title: "Marvel's Wolverine", at: "2026-12-22" },
+        { category: "biggest_flop", title: "Marvel's Wolverine", at: "2026-12-22" },
+        { category: "safest_bet", title: "Big Walk", at: "2026-12-22" },
+        { category: "biggest_flop", title: "Gears of War: E-Day", at: "2026-12-23" },
+      ],
+      "biggest_flop",
+    );
+    assert.deepEqual(history.holders, ["Forza Horizon 6", "Marvel's Wolverine", "Gears of War: E-Day"]);
+    assert.equal(history.since, "2026-12-23");
   });
 });
