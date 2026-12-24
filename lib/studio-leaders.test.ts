@@ -39,3 +39,13 @@ test("founders first, one entry per person, unrelated roles dropped", () => {
   );
   assert.equal(leaders[1].open, false);
 });
+
+test("duplicate person records with a parenthetical show once, under the plain name", () => {
+  const leaders = studioLeaders([
+    role({ person_name: "Marcus Smith (creative director)", person_slug: "marcus-smith-creative-director", title: "Creative Director", start_date: "2010-01-01" }),
+    role({ person_name: "Marcus Smith", person_slug: "marcus-smith", title: "Creative Director", start_date: "2024-01-01" }),
+  ]);
+  assert.equal(leaders.length, 1);
+  assert.equal(leaders[0].name, "Marcus Smith");
+  assert.equal(leaders[0].slug, "marcus-smith");
+});
