@@ -21,7 +21,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
     : score.cancelled
       ? "cancelled"
       : score.flopRisk == null
-        ? "not scored"
+        ? score.outcome && score.outcome in BAND_HEX
+          ? `${score.outcome} (no call)`
+          : "not scored"
         : score.outcome && score.outcome in BAND_HEX
           ? `${score.outcome} (called ${score.flopRisk})`
           : `${score.flopRisk} ${score.band ?? ""}`.trim();
