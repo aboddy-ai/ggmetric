@@ -234,7 +234,10 @@ async function personId(db: Db, name: string): Promise<string> {
   const slug = slugify(name);
   const found = await db.query<{ id: string }>("SELECT id FROM people WHERE slug = $1", [slug]);
   if (found.rows[0]) return found.rows[0].id;
-  const made = await db.query<{ id: string }>("INSERT INTO people (slug, name) VALUES ($1, $2) RETURNING id", [slug, name]);
+  const made = await db.query<{ id: string }>(
+    "INSERT INTO people (slug, name) VALUES ($1, $2) ON CONFLICT (slug) DO UPDATE SET slug = EXCLUDED.slug RETURNING id",
+    [slug, name],
+  );
   return made.rows[0].id;
 }
 
