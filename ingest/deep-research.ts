@@ -4,6 +4,7 @@ import { APPROVED_SCORE_REVIEWS, REJECTED_SCORE_REVIEWS } from "@/content/score-
 import { APPROVED_FACT_REVIEWS, REJECTED_FACT_REVIEWS } from "@/content/fact-reviews";
 import { draftGameScore, insertScoreSnapshot, type GameRow } from "./baseline";
 import { slugify } from "./text";
+import { cleanPersonName } from "../lib/studio-leaders";
 
 type Db = {
   query: <T extends QueryResultRow = QueryResultRow>(text: string, params?: unknown[]) => Promise<QueryResult<T>>;
@@ -355,7 +356,9 @@ export async function sourceId(db: Db, url: string, outlet: string, title: strin
   return made.rows[0].id;
 }
 
-async function personId(db: Db, name: string): Promise<string> {
+async function personId(db: Db, rawName: string): Promise<string> {
+  // "Marcus Smith (creative director)" is Marcus Smith: a role in brackets made duplicate people (Dec 24, 2026).
+  const name = cleanPersonName(rawName);
   const slug = slugify(name);
   const found = await db.query<{ id: string }>("SELECT id FROM people WHERE slug = $1", [slug]);
   if (found.rows[0]) return found.rows[0].id;
