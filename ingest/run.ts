@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { guardClaude } from "./ai-guard";
 import { pathToFileURL } from "node:url";
 import pg from "pg";
 import { hyperdriveUrl } from "@/lib/db";
@@ -184,6 +185,8 @@ export async function runIngest(options: IngestOptions = {}): Promise<IngestResu
     hyperdriveUrl() ?? process.env.DATABASE_URL ?? "postgresql://ggmetric:ggmetric@127.0.0.1:5432/ggmetric";
   const client = new pg.Client({ connectionString });
   await client.connect();
+  // Every Claude call in this run counts against the daily budget (ingest/ai-guard.ts).
+  const releaseBudget = await guardClaude(client);
   try {
     await ensureIngestRuns(client);
     let lastUntil: string | null = null;
@@ -470,6 +473,7 @@ export async function runIngest(options: IngestOptions = {}): Promise<IngestResu
       throw error;
     }
   } finally {
+    await releaseBudget();
     await client.end();
   }
 }
