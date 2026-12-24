@@ -62,6 +62,15 @@ export const GAME_ART: Record<string, GameArtSet> = {
       "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4150720/4a7e5afcd338d786241a08a8bfb7ebeabec2ffd4/ss_4a7e5afcd338d786241a08a8bfb7ebeabec2ffd4.1920x1080.jpg",
     ],
   },
+  "brotato": {
+    cover: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1942280/library_600x900_2x.jpg",
+    hero: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1942280/b71bcf668c1411086681df7ad5f23930f85eecfe/library_hero.jpg",
+    shots: [
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1942280/ss_79be0eea0299da76bc50cef160fb669509f74e0b.1920x1080.jpg",
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1942280/ss_9d7d1532397e65d39a3b63e3b25bd3adf7a81b37.1920x1080.jpg",
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1942280/ss_8d4467bb3278d7f50bf457337bbe76d0053ebd83.1920x1080.jpg",
+    ],
+  },
   "big-walk": {
     cover: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1478500/5ce4747b1a7c3f3431fefd16976ce4316ac3615e/library_capsule_2x.jpg",
     hero: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1478500/f3bfb26a717fa99f84f4e831b1754e1f6a3032ad/library_hero.jpg",
