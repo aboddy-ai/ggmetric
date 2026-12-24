@@ -105,9 +105,20 @@ export async function listStudios() {
     locked_count: number;
     low_sample: boolean | null;
     success_score: number | null;
+    latest_news: string | null;
+    next_release: string | null;
+    last_release: string | null;
   }>(
     `SELECT s.slug, s.name, s.location, s.founded::text,
             p.name AS owner_name,
+            -- For the homepage order (lib/studio-order.ts): newest news, then nearest release.
+            (SELECT max(e.date)::text FROM events e
+             WHERE e.date <= CURRENT_DATE
+               AND (e.studio_id = s.id OR e.game_id IN (SELECT id FROM games WHERE studio_id = s.id))) AS latest_news,
+            (SELECT min(g.release_date)::text FROM games g
+             WHERE g.studio_id = s.id AND NOT g.is_dlc AND g.release_date >= CURRENT_DATE) AS next_release,
+            (SELECT max(g.release_date)::text FROM games g
+             WHERE g.studio_id = s.id AND NOT g.is_dlc AND g.release_date < CURRENT_DATE) AS last_release,
             (SELECT count(*)::int FROM (SELECT * FROM games WHERE NOT is_dlc) g WHERE g.studio_id = s.id) AS game_count,
             (SELECT count(*)::int FROM (SELECT * FROM games WHERE NOT is_dlc) g WHERE g.studio_id = s.id AND g.phase = 'locked') AS locked_count,
             ss.low_sample,
