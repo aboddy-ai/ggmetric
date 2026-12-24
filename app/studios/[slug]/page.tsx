@@ -184,7 +184,7 @@ export default async function StudioPage({
                 <li key={person.slug}>
                   <Link
                     href={`/people/${person.slug}`}
-                    className="block rounded-md border border-white/10 bg-white/[0.03] px-3 py-2 hover:border-[#5ee08a]/60"
+                    className="block h-full rounded-md border border-white/10 bg-white/[0.03] px-3 py-2 hover:border-[#5ee08a]/60"
                   >
                     <span className="block font-semibold text-white">
                       {person.name}
