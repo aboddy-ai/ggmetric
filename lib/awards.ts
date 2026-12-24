@@ -169,9 +169,13 @@ export function lockedSetIsHindsight(games: AwardGame[], start: string, end: str
   return locked.length > 0 && locked.every((game) => game.hindsight);
 }
 
-/** A decided award stays in the rare hero rotation for 14 days after the period ends. */
-export function awardHeroIsLive(ended: string, today: string): boolean {
-  return ended < today && ended >= addDays(today, -14);
+/**
+ * When an award gets the homepage hero. A quarter's Best and Worst Game run on the quarter's last day. A year's run
+ * from January 1 through January 7 of the next year.
+ */
+export function awardHeroIsLive(kind: "season" | "year", ended: string, today: string): boolean {
+  if (kind === "season") return today === ended;
+  return ended < today && today <= addDays(ended, 7);
 }
 
 function addDays(isoDate: string, days: number): string {
