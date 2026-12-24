@@ -267,3 +267,68 @@ export function emptyAwardLine(kind: "flop" | "safe", periodKey: string): string
   const hash = [...periodKey].reduce((sum, ch) => sum + ch.charCodeAt(0), 0);
   return list[hash % list.length];
 }
+
+/** One line per winner for the awards page: "Mixed · 42.7 · scored after launch". */
+export function awardShortLine(winner: Pick<AwardWinner, "outcomeBand" | "finalScore" | "calledBand" | "miss" | "launchFlopRisk" | "hindsight">): string {
+  const call = winner.calledBand
+    ? winner.miss === 0
+      ? `called ${winner.calledBand}, call held`
+      : `called ${winner.calledBand}`
+    : winner.launchFlopRisk != null
+      ? "scored after launch"
+      : "no call before launch";
+  return `${winner.outcomeBand ?? "Graded"} · ${winner.finalScore} · ${call}`;
+}
+
+export type FieldEntry = {
+  slug: string;
+  title: string;
+  finalScore: number;
+  band: string | null;
+  hindsight: boolean;
+};
+
+/** Every game graded in the period, best first (lowest Final Flop Score first). */
+export function awardField(games: AwardGame[], start: string, end: string, asOf: string): FieldEntry[] {
+  return ranked(games, start, end, asOf)
+    .sort(
+      (a, b) =>
+        b.game.successScore! - a.game.successScore! ||
+        a.lockDate.localeCompare(b.lockDate) ||
+        a.game.title.localeCompare(b.game.title),
+    )
+    .map(({ game }) => ({
+      slug: game.slug,
+      title: game.title,
+      finalScore: finalFlopScore(game.successScore!),
+      band: game.outcomeBand,
+      hindsight: game.hindsight || game.launchFlopRisk == null,
+    }));
+}
+
+/** Games not graded yet whose final grade is due before the period closes (so they could still win). */
+export function pendingGrades(games: AwardGame[], start: string, end: string, asOf: string): { slug: string; title: string; due: string }[] {
+  return games
+    .filter((game) => game.releaseDate && !(game.outcomeBand && CLOSED.has(game.outcomeBand)))
+    .map((game) => ({ game, due: gradeDueDate(game.releaseDate) }))
+    .filter((row): row is { game: AwardGame; due: string } => row.due != null)
+    .filter(({ game, due }) => due > asOf && due <= end && (!fullYear(start, end) || (game.releaseDate! >= start && game.releaseDate! <= end)))
+    .sort((a, b) => a.due.localeCompare(b.due) || a.game.title.localeCompare(b.game.title))
+    .map(({ game, due }) => ({ slug: game.slug, title: game.title, due }));
+}
+
+/**
+ * How the race moved, one line per award: the holders in order, without empty spells ("no qualifier", which came
+ * from rule changes, not the race) and without repeats.
+ */
+export function raceHistory(changes: { category: AwardCategory; title: string | null; at: string }[], category: AwardCategory): { holders: string[]; since: string | null } {
+  const holders: string[] = [];
+  let since: string | null = null;
+  for (const change of changes.filter((row) => row.category === category)) {
+    if (!change.title) continue;
+    if (holders.at(-1) === change.title) continue;
+    holders.push(change.title);
+    since = change.at;
+  }
+  return { holders, since };
+}
