@@ -189,6 +189,7 @@ export default async function HomePage() {
           band: game.predicted_band,
           studioName: game.studio_name,
           phase: game.phase,
+          trailerViews: game.trailer_views,
         },
       ];
     }),
