@@ -17,23 +17,40 @@ function call(partial: Partial<PredictionCall> & Pick<PredictionCall, "slug" | "
 }
 
 describe("live prediction calls", () => {
-  it("keeps GTA VI, Fable, and the next dated open game, in date order", () => {
+  it("shows the next game out plus the two most-watched trailers within 90 days, in date order", () => {
     const calls = livePredictionCalls(
       [
-        call({ slug: "fable", title: "Fable", releaseDate: "2027-02-23" }),
-        call({ slug: "old-game", title: "Old", releaseDate: "2026-10-01" }),
-        call({ slug: "god-of-war-laufey", title: "God of War Laufey", releaseDate: "2027-02-16" }),
-        call({ slug: "grand-theft-auto-vi", title: "Grand Theft Auto VI", releaseDate: "2026-11-19" }),
-        call({ slug: "later", title: "Later", releaseDate: "2028-01-01" }),
+        call({ slug: "old-game", releaseDate: "2026-10-01", trailerViews: 9_000_000 }),
+        call({ slug: "next-indie", releaseDate: "2026-11-02", trailerViews: 5_000 }),
+        call({ slug: "big-one", releaseDate: "2027-01-10", trailerViews: 8_000_000 }),
+        call({ slug: "mid", releaseDate: "2026-11-20", trailerViews: 900_000 }),
+        call({ slug: "big-two", releaseDate: "2026-12-15", trailerViews: 3_000_000 }),
+        call({ slug: "too-far", releaseDate: "2027-06-01", trailerViews: 20_000_000 }),
       ],
       TODAY,
     );
     assert.deepEqual(
       calls.map((game) => game.slug),
-      ["grand-theft-auto-vi", "god-of-war-laufey", "fable"],
+      ["next-indie", "big-two", "big-one"],
     );
     assert.equal(countdownLabel("2026-11-19", TODAY), "24 days");
     assert.equal(countdownLabel("2026-10-27", TODAY), "1 day");
+  });
+
+  it("fills with the next games by date when there are no headliners", () => {
+    const calls = livePredictionCalls(
+      [
+        call({ slug: "c", releaseDate: "2026-12-01" }),
+        call({ slug: "a", releaseDate: "2026-11-01" }),
+        call({ slug: "b", releaseDate: "2026-11-15", trailerViews: 200_000 }),
+        call({ slug: "d", releaseDate: "2026-12-20" }),
+      ],
+      TODAY,
+    );
+    assert.deepEqual(
+      calls.map((game) => game.slug),
+      ["a", "b", "c"],
+    );
   });
 });
 
