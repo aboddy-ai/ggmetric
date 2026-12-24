@@ -8,6 +8,7 @@ import { ScoreRing } from "@/components/score-ring";
 import { HeroSlider, type HeroSlideView } from "@/components/hero-slider";
 import { StudioMark } from "@/components/studio-mark";
 import { ArrowSlider } from "@/components/studio-slider";
+import { orderStudios } from "@/lib/studio-order";
 import { gameArt } from "@/lib/artwork";
 import { coverPalette, type CoverPalette } from "@/lib/cover-palette";
 import { isCancelledPhase } from "@/lib/cancelled";
@@ -462,7 +463,7 @@ export default async function HomePage() {
             </p>
           ) : (
             <ArrowSlider label="studios">
-              {studios.map((studio) => {
+              {orderStudios(studios, today).map((studio) => {
                 const recent = games
                   .filter((game) => game.studio_slug === studio.slug)
                   .slice()
