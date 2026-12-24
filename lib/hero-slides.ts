@@ -85,6 +85,8 @@ export type HeroFacts = {
 };
 
 export type DecidedAward = {
+  /** Quarter ("season") or year: decides the hero window (quarters on their last day, years Jan 1–7). */
+  kind: "season" | "year";
   ended: string;
   label: string;
   category: "biggest_flop" | "safest_bet";
@@ -1106,7 +1108,7 @@ function decidedAwardSlides(
   today: string,
 ): { slide: HeroSlide; date: string }[] {
   return awards
-    .filter((award) => awardHeroIsLive(award.ended, today) && award.game.slug)
+    .filter((award) => awardHeroIsLive(award.kind, award.ended, today) && award.game.slug)
     .map((award) => {
       const flop = award.category === "biggest_flop";
       const type = flop ? "award-flop" : "award-safe";
