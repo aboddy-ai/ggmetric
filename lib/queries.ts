@@ -1,12 +1,15 @@
 import {
+  awardField,
   awardHeroIsLive,
   biggestFlop,
   chicagoDate,
   closedPeriodKeys,
   currentPeriods,
+  pendingGrades,
   periodBounds,
   safestBet,
   type AwardCategory,
+  type FieldEntry,
   type AwardGame,
   type AwardPeriod,
   type AwardWinner,
@@ -1273,10 +1276,17 @@ export type AwardChangeRow = {
   title: string | null;
 };
 
+export type AwardStanding = {
+  /** Every game graded in the period, best first. */
+  field: FieldEntry[];
+  /** Games whose final grade is still due before the period closes. */
+  pending: { slug: string; title: string; due: string }[];
+};
+
 export type AwardBoard = {
   today: string;
-  season: StoredAward & { changes: AwardChangeRow[] };
-  year: StoredAward & { changes: AwardChangeRow[] };
+  season: StoredAward & { changes: AwardChangeRow[]; standing: AwardStanding };
+  year: StoredAward & { changes: AwardChangeRow[]; standing: AwardStanding };
   archive: StoredAward[];
   cancelledSlugs: string[];
 };
@@ -1635,12 +1645,20 @@ export async function loadAwards(): Promise<AwardBoard> {
       biggestFlop: seasonFlop,
       safestBet: seasonSafe,
       changes: log.filter((row) => row.periodKind === "season"),
+      standing: {
+        field: awardField(games, current.season.start, current.season.end, today),
+        pending: pendingGrades(games, current.season.start, current.season.end, today),
+      },
     },
     year: {
       period: current.year,
       biggestFlop: yearFlop,
       safestBet: yearSafe,
       changes: log.filter((row) => row.periodKind === "year"),
+      standing: {
+        field: awardField(games, current.year.start, current.year.end, today),
+        pending: pendingGrades(games, current.year.start, current.year.end, today),
+      },
     },
     archive: closed.sort(
       (a, b) =>
