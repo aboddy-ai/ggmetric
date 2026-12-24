@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { tinyArt } from "@/lib/tiny-art";
 
-
 /**
  * The GG mark: a black tile with see-through letters, over a blurred game image picked at random in the browser on
  * every page load (so it keeps changing even when the page itself comes from the edge cache). The letters take on
@@ -12,7 +11,8 @@ import { tinyArt } from "@/lib/tiny-art";
 export function BrandMark({ heroes }: { heroes: string[] }) {
   const [hero, setHero] = useState<string | null>(null);
   useEffect(() => {
-    if (heroes.length) setHero(tinyArt(heroes[Math.floor(Math.random() * heroes.length)]));
+    if (heroes.length)
+      setHero(tinyArt(heroes[Math.floor(Math.random() * heroes.length)]));
   }, [heroes]);
   useEffect(() => {
     if (!hero) return;
@@ -43,9 +43,17 @@ export function BrandMark({ heroes }: { heroes: string[] }) {
         ctx.drawImage(art, (size - w) / 2, (size - h) / 2, w, h);
         ctx.filter = "none";
         const inner = Math.round(size * 0.74);
-        ctx.drawImage(mark, (size - inner) / 2, (size - inner) / 2 + 1, inner, inner);
+        ctx.drawImage(
+          mark,
+          (size - inner) / 2,
+          (size - inner) / 2 + 1,
+          inner,
+          inner,
+        );
         const url = canvas.toDataURL("image/png");
-        for (const link of document.querySelectorAll<HTMLLinkElement>('link[rel~="icon"]')) {
+        for (const link of document.querySelectorAll<HTMLLinkElement>(
+          'link[rel~="icon"]',
+        )) {
           if (!link.dataset.static) link.dataset.static = link.href;
           link.href = url;
         }
@@ -63,25 +71,35 @@ export function BrandMark({ heroes }: { heroes: string[] }) {
   }, [hero]);
 
   return (
-    <span className="relative block size-7 shrink-0 overflow-hidden rounded-md bg-primary sm:size-8">
-      {hero ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={hero}
-          alt=""
-          aria-hidden
-          width={32}
-          height={32}
-          onError={(event) => {
-            // No small version for this game: fall back to its full image.
-            const full = heroes.find((url) => tinyArt(url) === hero);
-            if (full && event.currentTarget.src !== full) event.currentTarget.src = full;
-          }}
-          className="absolute inset-0 size-full scale-150 object-cover blur-[2px] brightness-125 saturate-150"
-        />
-      ) : null}
+    // The game image sits 1.5px inside the tile, so the rounded edge's soft pixels are only ever black: with both
+    // layers clipped to the same corner, the colors behind used to leak out as a faint outline.
+    <span className="relative block size-7 shrink-0 overflow-hidden rounded-md bg-black sm:size-8">
+      <span className="absolute inset-[1.5px] overflow-hidden rounded-[5px] bg-primary">
+        {hero ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={hero}
+            alt=""
+            aria-hidden
+            width={32}
+            height={32}
+            onError={(event) => {
+              // No small version for this game: fall back to its full image.
+              const full = heroes.find((url) => tinyArt(url) === hero);
+              if (full && event.currentTarget.src !== full)
+                event.currentTarget.src = full;
+            }}
+            className="absolute inset-0 size-full scale-150 object-cover blur-[2px] brightness-125 saturate-150"
+          />
+        ) : null}
+      </span>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/brand/gg-mark-128.png" alt="" aria-hidden className="absolute inset-0 size-full" />
+      <img
+        src="/brand/gg-mark-128.png"
+        alt=""
+        aria-hidden
+        className="absolute inset-0 size-full"
+      />
     </span>
   );
 }
