@@ -151,6 +151,8 @@ export async function listGames() {
     platforms: string[];
     studio_slug: string;
     studio_name: string;
+    /** Most-viewed trailer, for picking homepage headliners. */
+    trailer_views: number | null;
     flop_risk: number | null;
     predicted_band: string | null;
     outcome_band: string | null;
@@ -168,6 +170,7 @@ export async function listGames() {
               (SELECT max(e.created_at) FROM events e WHERE e.game_id = g.id)
             )::text AS scanned_at,
             s.slug AS studio_slug, s.name AS studio_name,
+            (SELECT max(m.value)::float8 FROM metrics m WHERE m.game_id = g.id AND m.metric = 'yt_views') AS trailer_views,
             CASE
               WHEN g.phase = 'locked' OR lock.band IS NOT NULL THEN call.flop_risk
               ELSE COALESCE(latest.flop_risk, call.flop_risk)
