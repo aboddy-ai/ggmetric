@@ -39,8 +39,8 @@ const article: Article = {
   gameSlugs: ["elden-ring"],
   studioSlugs: [],
   highlightIds: [],
-  heroImage: "/articles/ign-masterpieces-70-ten-out-of-tens/hero.jpg",
-  coverImage: "/articles/ign-masterpieces-70-ten-out-of-tens/cover.jpg",
+  heroImage: "/articles/ign-masterpieces-70-ten-out-of-tens/hero-shelf.jpg",
+  coverImage: "/articles/ign-masterpieces-70-ten-out-of-tens/cover-shelf.jpg",
   blocks: [
     {
       type: "p",
