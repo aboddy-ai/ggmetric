@@ -1,0 +1,78 @@
+{
+  "kind": "person",
+  "slug": "martin-halldin",
+  "researched": "2026-12-24",
+  "by": "cursor",
+  "data": {
+    "bio": "Martin Halldin is a founding member and audio lead at Wrong Organ, the Stockholm studio behind Mouthwashing. He studied game design at Futuregames, where he worked as audio designer and composer on How Fish Is Made. He composed the music for Mouthwashing and is credited as sound designer and composer on The Last One And Then Another.",
+    "bio_url": "https://nordicgame.com/speaker/martin-halldin/",
+    "nationality": null,
+    "nationality_url": null,
+    "born_year": null,
+    "born_url": null,
+    "current": {
+      "title": "Audio Lead",
+      "company": "Wrong Organ",
+      "since": null,
+      "url": "https://nordicgame.com/speaker/martin-halldin/"
+    },
+    "roles": [
+      {
+        "title": "Audio designer and composer",
+        "company": "Wrong Organ",
+        "start": null,
+        "end": null,
+        "game": "How Fish Is Made",
+        "url": "https://en.wikipedia.org/wiki/How_Fish_Is_Made"
+      },
+      {
+        "title": "Founding member",
+        "company": "Wrong Organ",
+        "start": null,
+        "end": null,
+        "game": null,
+        "url": "https://de.wikipedia.org/wiki/Wrong_Organ"
+      },
+      {
+        "title": "Sound designer and composer",
+        "company": "Wrong Organ",
+        "start": null,
+        "end": null,
+        "game": "The Last One And Then Another",
+        "url": "https://nordicgame.com/speaker/martin-halldin/"
+      },
+      {
+        "title": "Composer",
+        "company": "Wrong Organ",
+        "start": null,
+        "end": null,
+        "game": "Mouthwashing",
+        "url": "https://en.wikipedia.org/wiki/Mouthwashing_(video_game)"
+      },
+      {
+        "title": "Audio designer",
+        "company": "Wrong Organ",
+        "start": null,
+        "end": null,
+        "game": "Mouthwashing",
+        "url": "https://en.wikipedia.org/wiki/Mouthwashing_(video_game)"
+      },
+      {
+        "title": "Soundtrack artist",
+        "company": "Wrong Organ",
+        "start": "2024-10-14",
+        "end": null,
+        "game": "Mouthwashing",
+        "url": "https://store.steampowered.com/app/3276830/Mouthwashing_Soundtrack/"
+      },
+      {
+        "title": "Audio Lead",
+        "company": "Wrong Organ",
+        "start": null,
+        "end": null,
+        "game": null,
+        "url": "https://nordicgame.com/speaker/martin-halldin/"
+      }
+    ]
+  }
+}
