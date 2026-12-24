@@ -359,7 +359,13 @@ async function personId(db: Db, name: string): Promise<string> {
   const slug = slugify(name);
   const found = await db.query<{ id: string }>("SELECT id FROM people WHERE slug = $1", [slug]);
   if (found.rows[0]) return found.rows[0].id;
-  return (await db.query<{ id: string }>("INSERT INTO people (slug, name) VALUES ($1, $2) RETURNING id", [slug, name])).rows[0].id;
+  // ON CONFLICT: two runs (or two names that slug the same) can race to add the same person.
+  return (
+    await db.query<{ id: string }>(
+      "INSERT INTO people (slug, name) VALUES ($1, $2) ON CONFLICT (slug) DO UPDATE SET slug = EXCLUDED.slug RETURNING id",
+      [slug, name],
+    )
+  ).rows[0].id;
 }
 
 export type ResearchSummary = { studio?: string; mode?: string; added?: string; reviews?: number; error?: string };
