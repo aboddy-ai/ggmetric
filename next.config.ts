@@ -51,6 +51,11 @@ async function legacyRedirects(): Promise<
       ["micha-nowakowski", "michal-nowakowski"],
       ["samuli-syv-huoko", "samuli-syvahuoko"],
       ["st-phane-roussel", "stephane-roussel"],
+      // Duplicate people merged (Dec 24, 2026).
+      ["bryan-intihar-creative-director", "bryan-intihar"],
+      ["marcus-smith-creative-director", "marcus-smith"],
+      ["liang-qiwei-soulframe", "liang-qiwei"],
+      ["liang-qiwei-soulframe-liang", "liang-qiwei"],
     ].map(([from, to]) => ({
       source: `/people/${from}`,
       destination: `/people/${to}`,
