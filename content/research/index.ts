@@ -316,8 +316,8 @@ export const RESEARCH_FILES: { path: string; file: ResearchFile }[] = [
         "bio_url": "https://nordicgame.com/speaker/martin-halldin/",
         "nationality": null,
         "nationality_url": null,
-        "born_year": null,
-        "born_url": null,
+        "born_year": 1997,
+        "born_url": "https://www.alltombolag.se/person/martin-halldin-833305",
         "current": {
           "title": "Audio Lead",
           "company": "Wrong Organ",
