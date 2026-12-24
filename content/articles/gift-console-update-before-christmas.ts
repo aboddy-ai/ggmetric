@@ -34,7 +34,7 @@ const article: Article = {
   studioSlugs: [],
   highlightIds: [],
   heroImage: `${ART}/hero.svg`,
-  coverImage: `${ART}/cover.svg`,
+  coverImage: `${ART}/cover.jpg`,
   blocks: [
     {
       type: "p",
