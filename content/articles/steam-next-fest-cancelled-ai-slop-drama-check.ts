@@ -22,7 +22,7 @@ const article: Article = {
     "9fe9d7bb-3670-4a84-b2f8-8e2e7c2e9fa8",
     "55402b16-35ae-4ce6-b333-555018b3ce15",
   ],
-  heroImage: `${ART}/hero.svg`,
+  heroImage: `${ART}/hero.jpg`,
   coverImage: `${ART}/cover.svg`,
   blocks: [
     {

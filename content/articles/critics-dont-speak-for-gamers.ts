@@ -44,7 +44,7 @@ const article: Article = {
   gameSlugs: [],
   studioSlugs: [],
   highlightIds: [],
-  heroImage: `${ART}/cover.png`,
+  heroImage: `${ART}/cover.jpg`,
   heroPortrait: true,
   blocks: [
     {
