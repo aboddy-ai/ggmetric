@@ -1,0 +1,70 @@
+{
+  "kind": "person",
+  "slug": "martin-fryvaldsky",
+  "researched": "2026-12-24",
+  "by": "cursor",
+  "data": {
+    "bio": "Martin Frývaldský is CEO of Warhorse Studios, the Prague developer of the Kingdom Come series. He joined the studio in 2013 after work in private equity and as head of the rail freight company AWT. He remains CEO after Warhorse passed from investor Zdeněk Bakala to Embracer Group.",
+    "bio_url": "https://forbes.cz/lists/tc-26/martin-fryvaldsky/",
+    "nationality": "Czech",
+    "nationality_url": "https://forbes.cz/lists/tc-26/martin-fryvaldsky/",
+    "born_year": 1969,
+    "born_url": "https://www.hlidacstatu.cz/osoba/martin-fryvaldsky-betinsky",
+    "current": {
+      "title": "CEO",
+      "company": "Warhorse Studios",
+      "since": "2013-01-01",
+      "url": "https://warhorsestudios.cz/en/incident"
+    },
+    "roles": [
+      {
+        "title": "CEO",
+        "company": "AWT",
+        "start": null,
+        "end": null,
+        "game": null,
+        "url": "https://forbes.cz/lists/tc-26/martin-fryvaldsky/"
+      },
+      {
+        "title": "Investment manager",
+        "company": "BM Management",
+        "start": null,
+        "end": "2013-01-01",
+        "game": null,
+        "url": "https://www.lupa.cz/clanky/martin-fryvaldsky-warhorse-bez-podpory-komunity-by-kingdom-come-nevznikla/"
+      },
+      {
+        "title": "CEO",
+        "company": "Warhorse Studios",
+        "start": "2013-01-01",
+        "end": null,
+        "game": null,
+        "url": "https://www.lupa.cz/clanky/martin-fryvaldsky-warhorse-bez-podpory-komunity-by-kingdom-come-nevznikla/"
+      },
+      {
+        "title": "Chief Executive Officer",
+        "company": "Warhorse Studios",
+        "start": null,
+        "end": null,
+        "game": "Kingdom Come: Deliverance",
+        "url": "https://www.mobygames.com/game/103240/kingdom-come-deliverance/credits/windows/"
+      },
+      {
+        "title": "Chief Executive Officer",
+        "company": "Warhorse Studios",
+        "start": null,
+        "end": null,
+        "game": "Kingdom Come: Deliverance II",
+        "url": "https://www.mobygames.com/game/236887/kingdom-come-deliverance-ii/credits/windows/"
+      },
+      {
+        "title": "Managing Director",
+        "company": "Warhorse Studios",
+        "start": null,
+        "end": null,
+        "game": null,
+        "url": "https://warhorsestudios.cz/en/whistleblowing"
+      }
+    ]
+  }
+}

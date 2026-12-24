@@ -230,5 +230,272 @@ export const RESEARCH_FILES: { path: string; file: ResearchFile }[] = [
         ]
       }
     }
+  },
+  {
+    "path": "people/martin-fryvaldsky-2026-12-24.json",
+    "file": {
+      "kind": "person",
+      "slug": "martin-fryvaldsky",
+      "researched": "2026-12-24",
+      "by": "cursor",
+      "data": {
+        "bio": "Martin Frývaldský is CEO of Warhorse Studios, the Prague developer of the Kingdom Come series. He joined the studio in 2013 after work in private equity and as head of the rail freight company AWT. He remains CEO after Warhorse passed from investor Zdeněk Bakala to Embracer Group.",
+        "bio_url": "https://forbes.cz/lists/tc-26/martin-fryvaldsky/",
+        "nationality": "Czech",
+        "nationality_url": "https://forbes.cz/lists/tc-26/martin-fryvaldsky/",
+        "born_year": 1969,
+        "born_url": "https://www.hlidacstatu.cz/osoba/martin-fryvaldsky-betinsky",
+        "current": {
+          "title": "CEO",
+          "company": "Warhorse Studios",
+          "since": "2013-01-01",
+          "url": "https://warhorsestudios.cz/en/incident"
+        },
+        "roles": [
+          {
+            "title": "CEO",
+            "company": "AWT",
+            "start": null,
+            "end": null,
+            "game": null,
+            "url": "https://forbes.cz/lists/tc-26/martin-fryvaldsky/"
+          },
+          {
+            "title": "Investment manager",
+            "company": "BM Management",
+            "start": null,
+            "end": "2013-01-01",
+            "game": null,
+            "url": "https://www.lupa.cz/clanky/martin-fryvaldsky-warhorse-bez-podpory-komunity-by-kingdom-come-nevznikla/"
+          },
+          {
+            "title": "CEO",
+            "company": "Warhorse Studios",
+            "start": "2013-01-01",
+            "end": null,
+            "game": null,
+            "url": "https://www.lupa.cz/clanky/martin-fryvaldsky-warhorse-bez-podpory-komunity-by-kingdom-come-nevznikla/"
+          },
+          {
+            "title": "Chief Executive Officer",
+            "company": "Warhorse Studios",
+            "start": null,
+            "end": null,
+            "game": "Kingdom Come: Deliverance",
+            "url": "https://www.mobygames.com/game/103240/kingdom-come-deliverance/credits/windows/"
+          },
+          {
+            "title": "Chief Executive Officer",
+            "company": "Warhorse Studios",
+            "start": null,
+            "end": null,
+            "game": "Kingdom Come: Deliverance II",
+            "url": "https://www.mobygames.com/game/236887/kingdom-come-deliverance-ii/credits/windows/"
+          },
+          {
+            "title": "Managing Director",
+            "company": "Warhorse Studios",
+            "start": null,
+            "end": null,
+            "game": null,
+            "url": "https://warhorsestudios.cz/en/whistleblowing"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "path": "people/martin-halldin-2026-12-24.json",
+    "file": {
+      "kind": "person",
+      "slug": "martin-halldin",
+      "researched": "2026-12-24",
+      "by": "cursor",
+      "data": {
+        "bio": "Martin Halldin is a founding member and audio lead at Wrong Organ, the Stockholm studio behind Mouthwashing. He studied game design at Futuregames, where he worked as audio designer and composer on How Fish Is Made. He composed the music for Mouthwashing and is credited as sound designer and composer on The Last One And Then Another.",
+        "bio_url": "https://nordicgame.com/speaker/martin-halldin/",
+        "nationality": null,
+        "nationality_url": null,
+        "born_year": null,
+        "born_url": null,
+        "current": {
+          "title": "Audio Lead",
+          "company": "Wrong Organ",
+          "since": null,
+          "url": "https://nordicgame.com/speaker/martin-halldin/"
+        },
+        "roles": [
+          {
+            "title": "Audio designer and composer",
+            "company": "Wrong Organ",
+            "start": null,
+            "end": null,
+            "game": "How Fish Is Made",
+            "url": "https://en.wikipedia.org/wiki/How_Fish_Is_Made"
+          },
+          {
+            "title": "Founding member",
+            "company": "Wrong Organ",
+            "start": null,
+            "end": null,
+            "game": null,
+            "url": "https://de.wikipedia.org/wiki/Wrong_Organ"
+          },
+          {
+            "title": "Sound designer and composer",
+            "company": "Wrong Organ",
+            "start": null,
+            "end": null,
+            "game": "The Last One And Then Another",
+            "url": "https://nordicgame.com/speaker/martin-halldin/"
+          },
+          {
+            "title": "Composer",
+            "company": "Wrong Organ",
+            "start": null,
+            "end": null,
+            "game": "Mouthwashing",
+            "url": "https://en.wikipedia.org/wiki/Mouthwashing_(video_game)"
+          },
+          {
+            "title": "Audio designer",
+            "company": "Wrong Organ",
+            "start": null,
+            "end": null,
+            "game": "Mouthwashing",
+            "url": "https://en.wikipedia.org/wiki/Mouthwashing_(video_game)"
+          },
+          {
+            "title": "Soundtrack artist",
+            "company": "Wrong Organ",
+            "start": "2024-10-14",
+            "end": null,
+            "game": "Mouthwashing",
+            "url": "https://store.steampowered.com/app/3276830/Mouthwashing_Soundtrack/"
+          },
+          {
+            "title": "Audio Lead",
+            "company": "Wrong Organ",
+            "start": null,
+            "end": null,
+            "game": null,
+            "url": "https://nordicgame.com/speaker/martin-halldin/"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "path": "people/martin-klima-2026-12-24.json",
+    "file": {
+      "kind": "person",
+      "slug": "martin-klima",
+      "researched": "2026-12-24",
+      "by": "cursor",
+      "data": {
+        "bio": "Martin Klíma co-founded Warhorse Studios in 2011 and is Head of Development at the studio. He created the Czech tabletop RPG Dračí doupě, founded ALTAR Interactive, and later worked as a producer at Bohemia Interactive and Codemasters. He was executive producer on Kingdom Come: Deliverance and Kingdom Come: Deliverance II.",
+        "bio_url": "https://cedil.cesa.or.jp/cedil_sessions/view/3340",
+        "nationality": "Czech",
+        "nationality_url": "https://cs.wikipedia.org/wiki/Martin_Kl%C3%ADma",
+        "born_year": 1969,
+        "born_url": "https://cs.wikipedia.org/wiki/Martin_Kl%C3%ADma",
+        "current": {
+          "title": "Head of Development",
+          "company": "Warhorse Studios",
+          "since": null,
+          "url": "https://www.gamestar.de/artikel/warhorse-mitbegruender-martin-klima-interview,3460379.html"
+        },
+        "roles": [
+          {
+            "title": "Co-author",
+            "company": "Altar",
+            "start": "1990-01-01",
+            "end": null,
+            "game": "Dračí doupě",
+            "url": "https://cs.wikipedia.org/wiki/Martin_Kl%C3%ADma"
+          },
+          {
+            "title": "Founder",
+            "company": "ALTAR Interactive",
+            "start": null,
+            "end": null,
+            "game": "Original War",
+            "url": "https://cedil.cesa.or.jp/cedil_sessions/view/3340"
+          },
+          {
+            "title": "Founder",
+            "company": "ALTAR Interactive",
+            "start": null,
+            "end": null,
+            "game": "UFO: Aftermath",
+            "url": "https://cedil.cesa.or.jp/cedil_sessions/view/3340"
+          },
+          {
+            "title": "Producer",
+            "company": "Bohemia Interactive",
+            "start": "2005-01-01",
+            "end": null,
+            "game": null,
+            "url": "https://cs.wikipedia.org/wiki/Martin_Kl%C3%ADma"
+          },
+          {
+            "title": "Executive producer",
+            "company": "Bohemia Interactive Studios",
+            "start": null,
+            "end": null,
+            "game": "ARMA",
+            "url": "https://cedil.cesa.or.jp/cedil_sessions/view/3340"
+          },
+          {
+            "title": "Producer",
+            "company": "Codemasters",
+            "start": "2008-01-01",
+            "end": "2009-01-01",
+            "game": "Operation Flashpoint: Dragon Rising",
+            "url": "https://cs.wikipedia.org/wiki/Martin_Kl%C3%ADma"
+          },
+          {
+            "title": "Co-founder",
+            "company": "Warhorse Studios",
+            "start": "2011-07-25",
+            "end": null,
+            "game": null,
+            "url": "https://en.wikipedia.org/wiki/Warhorse_Studios"
+          },
+          {
+            "title": "Executive Producer",
+            "company": "Warhorse Studios",
+            "start": null,
+            "end": null,
+            "game": "Kingdom Come: Deliverance",
+            "url": "https://www.mobygames.com/game/103240/kingdom-come-deliverance/credits/windows/"
+          },
+          {
+            "title": "Executive Producer",
+            "company": "Warhorse Studios",
+            "start": null,
+            "end": null,
+            "game": "Kingdom Come: Deliverance II",
+            "url": "https://www.mobygames.com/game/236887/kingdom-come-deliverance-ii/credits/windows/"
+          },
+          {
+            "title": "Managing Director",
+            "company": "Warhorse Studios",
+            "start": null,
+            "end": null,
+            "game": null,
+            "url": "https://warhorsestudios.cz/en/whistleblowing"
+          },
+          {
+            "title": "Head of Development",
+            "company": "Warhorse Studios",
+            "start": null,
+            "end": null,
+            "game": null,
+            "url": "https://cedil.cesa.or.jp/cedil_sessions/view/3340"
+          }
+        ]
+      }
+    }
   }
 ];
