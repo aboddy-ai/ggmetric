@@ -1,5 +1,17 @@
 import type { SourceView } from "@/lib/queries";
 
+/** A source link short enough to read: site and path, cut at 64 characters. The full address is on hover. */
+export function shortUrl(url: string, max = 64): string {
+  let text = url;
+  try {
+    const parsed = new URL(url);
+    text = parsed.hostname.replace(/^www\./, "") + (parsed.pathname === "/" ? "" : parsed.pathname);
+  } catch {
+    // Not a full URL: show it as given, cut to length.
+  }
+  return text.length > max ? `${text.slice(0, max - 1)}…` : text;
+}
+
 export function SourceLine({ source }: { source: SourceView }) {
   const label = source.outlet ?? "Source";
   return (
@@ -10,8 +22,14 @@ export function SourceLine({ source }: { source: SourceView }) {
       </div>
       {source.title ? <span className="text-sm text-muted-foreground">{source.title}</span> : null}
       {source.url ? (
-        <a href={source.url} target="_blank" rel="noopener" className="text-sm text-[#5ee08a] hover:underline">
-          {source.url}
+        <a
+          href={source.url}
+          target="_blank"
+          rel="noopener"
+          title={source.url}
+          className="min-w-0 text-sm break-all text-[#5ee08a] hover:underline"
+        >
+          {shortUrl(source.url)}
         </a>
       ) : (
         <span className="font-mono text-[11px] text-muted-foreground">No URL in the case file</span>
