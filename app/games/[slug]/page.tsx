@@ -63,6 +63,7 @@ import {
   earlyRead,
   addDaysIso,
   lockDateFor,
+  lockDaysFor,
   shiftLabel,
   stageAnswer,
   stageFor,
@@ -605,6 +606,29 @@ export default async function GamePage({
         metric.value > 0 && METRIC_NAMES[metric.metric] != null,
     );
 
+  const metricTiles = (
+    <ul className="mt-3 grid grid-cols-2 gap-2">
+      {shownMetrics.map((metric) => (
+        <li
+          key={metric.id}
+          className="rounded-md bg-card px-3 py-2.5 ring-1 ring-white/10"
+        >
+          <div className="text-xl font-extrabold tabular-nums">
+            {metricLabel(metric.metric, metric.value)}
+          </div>
+          <div className="mt-0.5 text-[10px] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
+            {metricName(metric.metric)}
+          </div>
+          {metric.outlet ? (
+            <div className="mt-1 text-[11px] text-white/55">
+              {metric.outlet}
+            </div>
+          ) : null}
+        </li>
+      ))}
+    </ul>
+  );
+
   const flagsAndTimeline = (
     <>
       <RedFlagList
@@ -871,6 +895,10 @@ export default async function GamePage({
               </div>
             </details>
           ) : null}
+          {/* Questions sit under the highlights so the left column runs as long as Score Details on the right. */}
+          <div className="mt-10">
+            <GameFaq items={faq} />
+          </div>
         </section>
 
         <section
@@ -936,6 +964,7 @@ export default async function GamePage({
               score={lock.success_score}
               band={lock.band}
               rows={breakdown}
+              gradeDays={lockDaysFor(game.release_date)}
             />
           ) : null}
           <CiteControl
@@ -951,28 +980,20 @@ export default async function GamePage({
                 prediction,
               ),
             })}
+            compact
           />
           {shownMetrics.length ? (
-            <ul className="mt-3 grid grid-cols-2 gap-3">
-              {shownMetrics.map((metric) => (
-                <li
-                  key={metric.id}
-                  className="rounded-md bg-card px-4 py-4 ring-1 ring-white/10"
-                >
-                  <div className="text-3xl font-extrabold tabular-nums">
-                    {metricLabel(metric.metric, metric.value)}
-                  </div>
-                  <div className="mt-1 text-[11px] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
-                    {metricName(metric.metric)}
-                  </div>
-                  {metric.outlet ? (
-                    <div className="mt-2 text-xs text-white/55">
-                      {metric.outlet}
-                    </div>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
+            // Graded games lead with the breakdown, so the raw numbers sit one click away.
+            lock?.success_score != null && breakdown.length ? (
+              <details className="mt-3">
+                <summary className="cursor-pointer text-xs font-semibold text-[#5ee08a]">
+                  The numbers behind it ({shownMetrics.length})
+                </summary>
+                {metricTiles}
+              </details>
+            ) : (
+              metricTiles
+            )
           ) : (
             <p className="mt-3 text-sm text-muted-foreground">
               No public results were stored for this game.
@@ -1056,8 +1077,6 @@ export default async function GamePage({
       ) : (
         scoringSections
       )}
-
-      <GameFaq items={faq} />
 
       <ShareKit
         path={`/games/${game.slug}`}
