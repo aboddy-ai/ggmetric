@@ -7,29 +7,45 @@ export type PredictionCall = {
   band: string | null;
   studioName: string;
   phase?: string;
+  /** Most-viewed trailer; picks the headliners. */
+  trailerViews?: number | null;
 };
 
-const NAMED = new Set(["grand-theft-auto-vi", "fable"]);
+/** A headliner releases within this many days... */
+export const HEADLINER_DAYS = 90;
+/** ...and has a trailer with at least this many views. */
+export const HEADLINER_MIN_VIEWS = 1_000_000;
 
-/** GTA VI, Fable, and the next other open game that has a stored date. Past dates stay off the strip. */
-export function livePredictionCalls(games: PredictionCall[], today: string): PredictionCall[] {
+const DAY = 86_400_000;
+const byDate = (a: PredictionCall, b: PredictionCall) =>
+  a.releaseDate.localeCompare(b.releaseDate) || a.title.localeCompare(b.title);
+
+/**
+ * Homepage Coming Up: three open games with a date still ahead. Slot one is always the next game out. The other two
+ * go to headliners, the most-watched trailers among games releasing within 90 days (1M views or more). When there
+ * aren't two headliners, the next games by date fill the rest. Shown in date order.
+ */
+export function livePredictionCalls(games: PredictionCall[], today: string, slots = 3): PredictionCall[] {
   const day = today.slice(0, 10);
-  const open = games.filter((game) => game.releaseDate.slice(0, 10) > day);
-  const named = ["grand-theft-auto-vi", "fable"]
-    .map((slug) => open.find((game) => game.slug === slug))
-    .filter((game): game is PredictionCall => Boolean(game));
-  const next = open
-    .filter((game) => !NAMED.has(game.slug))
-    .sort((a, b) => a.releaseDate.localeCompare(b.releaseDate) || a.title.localeCompare(b.title))[0];
-  const picked = next ? [...named, next] : named;
-  const seen = new Set<string>();
-  return picked
-    .filter((game) => {
-      if (seen.has(game.slug)) return false;
-      seen.add(game.slug);
-      return true;
-    })
-    .sort((a, b) => a.releaseDate.localeCompare(b.releaseDate) || a.title.localeCompare(b.title));
+  const open = games.filter((game) => game.releaseDate.slice(0, 10) > day).sort(byDate);
+  if (!open.length) return [];
+  const next = open[0];
+  const horizon = Date.parse(`${day}T00:00:00Z`) + HEADLINER_DAYS * DAY;
+  const headliners = open
+    .filter(
+      (game) =>
+        game.slug !== next.slug &&
+        (game.trailerViews ?? 0) >= HEADLINER_MIN_VIEWS &&
+        Date.parse(`${game.releaseDate.slice(0, 10)}T00:00:00Z`) <= horizon,
+    )
+    .sort((a, b) => (b.trailerViews ?? 0) - (a.trailerViews ?? 0) || byDate(a, b))
+    .slice(0, slots - 1);
+  const picked = [next, ...headliners];
+  for (const game of open) {
+    if (picked.length >= slots) break;
+    if (!picked.some((p) => p.slug === game.slug)) picked.push(game);
+  }
+  return picked.sort(byDate);
 }
 
 export function countdownLabel(releaseDate: string, today: string): string {
