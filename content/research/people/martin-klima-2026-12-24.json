@@ -1,0 +1,110 @@
+{
+  "kind": "person",
+  "slug": "martin-klima",
+  "researched": "2026-12-24",
+  "by": "cursor",
+  "data": {
+    "bio": "Martin Klíma co-founded Warhorse Studios in 2011 and is Head of Development at the studio. He created the Czech tabletop RPG Dračí doupě, founded ALTAR Interactive, and later worked as a producer at Bohemia Interactive and Codemasters. He was executive producer on Kingdom Come: Deliverance and Kingdom Come: Deliverance II.",
+    "bio_url": "https://cedil.cesa.or.jp/cedil_sessions/view/3340",
+    "nationality": "Czech",
+    "nationality_url": "https://cs.wikipedia.org/wiki/Martin_Kl%C3%ADma",
+    "born_year": 1969,
+    "born_url": "https://cs.wikipedia.org/wiki/Martin_Kl%C3%ADma",
+    "current": {
+      "title": "Head of Development",
+      "company": "Warhorse Studios",
+      "since": null,
+      "url": "https://www.gamestar.de/artikel/warhorse-mitbegruender-martin-klima-interview,3460379.html"
+    },
+    "roles": [
+      {
+        "title": "Co-author",
+        "company": "Altar",
+        "start": "1990-01-01",
+        "end": null,
+        "game": "Dračí doupě",
+        "url": "https://cs.wikipedia.org/wiki/Martin_Kl%C3%ADma"
+      },
+      {
+        "title": "Founder",
+        "company": "ALTAR Interactive",
+        "start": null,
+        "end": null,
+        "game": "Original War",
+        "url": "https://cedil.cesa.or.jp/cedil_sessions/view/3340"
+      },
+      {
+        "title": "Founder",
+        "company": "ALTAR Interactive",
+        "start": null,
+        "end": null,
+        "game": "UFO: Aftermath",
+        "url": "https://cedil.cesa.or.jp/cedil_sessions/view/3340"
+      },
+      {
+        "title": "Producer",
+        "company": "Bohemia Interactive",
+        "start": "2005-01-01",
+        "end": null,
+        "game": null,
+        "url": "https://cs.wikipedia.org/wiki/Martin_Kl%C3%ADma"
+      },
+      {
+        "title": "Executive producer",
+        "company": "Bohemia Interactive Studios",
+        "start": null,
+        "end": null,
+        "game": "ARMA",
+        "url": "https://cedil.cesa.or.jp/cedil_sessions/view/3340"
+      },
+      {
+        "title": "Producer",
+        "company": "Codemasters",
+        "start": "2008-01-01",
+        "end": "2009-01-01",
+        "game": "Operation Flashpoint: Dragon Rising",
+        "url": "https://cs.wikipedia.org/wiki/Martin_Kl%C3%ADma"
+      },
+      {
+        "title": "Co-founder",
+        "company": "Warhorse Studios",
+        "start": "2011-07-25",
+        "end": null,
+        "game": null,
+        "url": "https://en.wikipedia.org/wiki/Warhorse_Studios"
+      },
+      {
+        "title": "Executive Producer",
+        "company": "Warhorse Studios",
+        "start": null,
+        "end": null,
+        "game": "Kingdom Come: Deliverance",
+        "url": "https://www.mobygames.com/game/103240/kingdom-come-deliverance/credits/windows/"
+      },
+      {
+        "title": "Executive Producer",
+        "company": "Warhorse Studios",
+        "start": null,
+        "end": null,
+        "game": "Kingdom Come: Deliverance II",
+        "url": "https://www.mobygames.com/game/236887/kingdom-come-deliverance-ii/credits/windows/"
+      },
+      {
+        "title": "Managing Director",
+        "company": "Warhorse Studios",
+        "start": null,
+        "end": null,
+        "game": null,
+        "url": "https://warhorsestudios.cz/en/whistleblowing"
+      },
+      {
+        "title": "Head of Development",
+        "company": "Warhorse Studios",
+        "start": null,
+        "end": null,
+        "game": null,
+        "url": "https://cedil.cesa.or.jp/cedil_sessions/view/3340"
+      }
+    ]
+  }
+}
