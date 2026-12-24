@@ -2,6 +2,7 @@ import type { QueryResult, QueryResultRow } from "pg";
 import { findExisting, type KnownGame } from "./dedupe";
 import { igdbClient, twitchToken } from "./igdb";
 import { slugify } from "./text";
+import { cleanPersonName } from "../lib/studio-leaders";
 
 /**
  * Studio dossiers: what the hand-built case files have, built automatically for studios that don't have one yet.
@@ -230,7 +231,9 @@ async function source(db: Db, url: string, outlet: string, title: string): Promi
   return made.rows[0].id;
 }
 
-async function personId(db: Db, name: string): Promise<string> {
+async function personId(db: Db, rawName: string): Promise<string> {
+  // "Marcus Smith (creative director)" is Marcus Smith: a role in brackets made duplicate people (Dec 24, 2026).
+  const name = cleanPersonName(rawName);
   const slug = slugify(name);
   const found = await db.query<{ id: string }>("SELECT id FROM people WHERE slug = $1", [slug]);
   if (found.rows[0]) return found.rows[0].id;
