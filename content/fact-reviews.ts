@@ -20,6 +20,7 @@ export const APPROVED_FACT_REVIEWS: string[] = [
   "f445205f-2db8-4acc-bfe9-3e01f1291932", // Eurocom Entertainment Software closed 2012-12-06
   "ff1fd619-8a56-4b27-8117-c2d31305a7c5", // Tribute Games founded 2011-05-09
   "de2fd231-d32c-4489-8eae-be6bf3f119e8", // Blind Squirrel Games location: Irvine, California, United States
+  "e0634dd8-747d-4a6f-a80e-92c5901ada39", // Ryu Ga Gotoku Studio location: Shinagawa, Tokyo, Japan
 ];
 export const REJECTED_FACT_REVIEWS: string[] = [
   "c4b02893-0737-48ff-8b52-d7ac7efbf6ec", // Capcom Production Studio 4 closed 2005-01-01 (year placeholder)
