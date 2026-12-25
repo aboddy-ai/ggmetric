@@ -132,12 +132,15 @@ function LineupCard({
   rank,
   gift = false,
   eager = false,
+  large = false,
 }: {
   item: HeroLineupItem;
   rank: number | null;
   gift?: boolean;
   /** Only the slide on screen loads its posters right away. */
   eager?: boolean;
+  /** Two-game slides show bigger posters, so ask for a sharper image. */
+  large?: boolean;
 }) {
   const [broken, setBroken] = useState(false);
   const scored = item.flopRisk != null || item.band != null;
@@ -148,7 +151,7 @@ function LineupCard({
         {item.poster && !broken ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={cloudflareLoader({ src: item.poster, width: 256 })}
+            src={cloudflareLoader({ src: item.poster, width: large ? 512 : 256 })}
             alt={`${item.title} cover`}
             loading={eager ? "eager" : "lazy"}
             decoding="async"
@@ -386,6 +389,8 @@ function HeroFrame({
     slide.title
   );
   const hasArt = Boolean(slide.artSlug && slide.artTitle);
+  // Two games in a 2-wide grid sized for four came out tiny; give the pair a wider art column instead.
+  const duo = !hasArt && slide.lineup.length === 2;
   const christmas = slide.theme === "christmas";
   const celebration = slide.theme === "celebration";
   const epicTheme = slide.theme === "epic";
@@ -524,7 +529,7 @@ function HeroFrame({
         </>
       ) : null}
       <div
-        className={`relative mx-auto grid w-full max-w-7xl items-center gap-x-4 gap-y-4 px-4 pt-6 pb-12 sm:px-8 md:min-h-[42rem] md:content-center md:gap-x-12 md:gap-y-0 md:py-12 md:pr-16 lg:pr-24 lg:pl-10 md:grid-cols-[minmax(0,1fr)_21.15rem] md:[grid-template-areas:'head_art'_'stats_art'_'line_art'_'cta_art'] ${
+        className={`relative mx-auto grid w-full max-w-7xl items-center gap-x-4 gap-y-4 px-4 pt-6 pb-12 sm:px-8 md:min-h-[42rem] md:content-center md:gap-x-12 md:gap-y-0 md:py-12 md:pr-16 lg:pr-24 lg:pl-10 ${duo ? "md:grid-cols-[minmax(0,1fr)_26rem] lg:grid-cols-[minmax(0,1fr)_34rem]" : "md:grid-cols-[minmax(0,1fr)_21.15rem]"} md:[grid-template-areas:'head_art'_'stats_art'_'line_art'_'cta_art'] ${
           hasArt
             ? "grid-cols-[6.5rem_minmax(0,1fr)] [grid-template-areas:'art_head'_'stats_stats'_'line_line'_'cta_cta'] sm:grid-cols-[9rem_minmax(0,1fr)]"
             : "grid-cols-1 [grid-template-areas:'head'_'art'_'stats'_'line'_'cta']"
@@ -543,7 +548,13 @@ function HeroFrame({
             cancelled={slide.artCancelled}
           />
         ) : slide.lineup.length ? (
-          <div className="grid w-full grid-cols-4 gap-2 [grid-area:art] md:w-[21.15rem] md:grid-cols-2 md:gap-x-4 md:gap-y-3 md:justify-self-center">
+          <div
+            className={
+              duo
+                ? "mx-auto grid w-full max-w-[22rem] grid-cols-2 gap-3 [grid-area:art] md:max-w-none md:w-[26rem] md:gap-4 md:justify-self-center lg:w-[34rem] lg:gap-5"
+                : "grid w-full grid-cols-4 gap-2 [grid-area:art] md:w-[21.15rem] md:grid-cols-2 md:gap-x-4 md:gap-y-3 md:justify-self-center"
+            }
+          >
             {slide.lineup.map((item, itemIndex) => (
               <LineupCard
                 key={`${item.slug ?? item.title}-${itemIndex}`}
@@ -551,6 +562,7 @@ function HeroFrame({
                 rank={slide.type === "service-month" ? itemIndex + 1 : null}
                 gift={christmas}
                 eager={active}
+                large={duo}
               />
             ))}
           </div>
