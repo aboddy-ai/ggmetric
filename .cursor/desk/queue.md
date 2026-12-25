@@ -1,6 +1,6 @@
 # Article desk queue
 
-Daily Automation B reads this file. Add a row when Aaron greenlights a pitch or idea that should be written on a later run.
+Daily Automation B reads this file and also pitches new articles each morning. Add a row when Aaron greenlights a pitch or idea that should be written on a later run.
 
 Format (YAML-ish list):
 

@@ -3,7 +3,7 @@
 Run this **after** drafting and **before** the draft summary. Full Pitch, Daily, and this desk must pass every item. Writing rules live in `.cursor/desk/ARTICLE-RULES.md`; this checklist is the last pass.
 
 ## Five checks still hold
-- Topic came from breakouts, candidates, or Aaron. No second article on the same topic this week.
+- Topic came from breakouts, candidates, a recent site highlight the daily desk checked, or Aaron. No second article on the same topic this week.
 - Purpose matches the verdict.
 - At least 3 independent sources from at least 2 different sites, beyond the subject's own page.
 - Headline and verdict claims are sourced. Unproven or false claims are not the headline premise.

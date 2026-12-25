@@ -37,6 +37,7 @@ const TYPE_WEIGHT: Record<string, { points: number; purpose: ArticlePurpose; ang
   restructure: { points: 20, purpose: "studio-call", angle: "Merger, reshuffle or slow wind-down? What the track record says." },
   departure: { points: 20, purpose: "studio-call", angle: "Does losing this lead change the game's odds?" },
   delay: { points: 20, purpose: "reaction", angle: "Good delay or bad delay? What the studio's past delays turned into." },
+  controversy: { points: 25, purpose: "drama", angle: "Is the backlash fair? Fact-check the claims." },
   launch: { points: 10, purpose: "reaction", angle: "Did it land the way our score said it would?" },
 };
 
@@ -46,7 +47,7 @@ const SIGNALS: { pattern: RegExp; points: number; reason: string; purpose?: Arti
   { pattern: /bankrupt|insolven|administration\b/, points: 25, reason: "bankruptcy" },
   { pattern: /\b(ceo|president|founder|director|studio head)\b/, points: 15, reason: "leadership" },
   { pattern: /lawsuit|sued|\bsues\b|court|legal action/, points: 20, reason: "legal fight", purpose: "drama", angle: "Who's right? Fact-check both sides." },
-  { pattern: /backlash|boycott|review[- ]bomb|controvers|outrage|petition|refund/, points: 20, reason: "community backlash", purpose: "drama", angle: "Is the backlash fair? Fact-check the claims." },
+  { pattern: /backlash|boycott|review[- ]bomb|controvers|criticis|outrage|petition|refund/, points: 20, reason: "community backlash", purpose: "drama", angle: "Is the backlash fair? Fact-check the claims." },
   { pattern: /\bunion|strike|walkout/, points: 15, reason: "labor", purpose: "drama", angle: "What's actually happening inside the studio, sourced." },
   { pattern: /live[- ]service|battle pass|microtransaction|pay[- ]to[- ]win/, points: 10, reason: "monetization" },
   { pattern: /\bai\b|generative|machine learning/, points: 10, reason: "AI in games" },

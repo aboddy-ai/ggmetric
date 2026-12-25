@@ -62,6 +62,23 @@ test("reveals and patches are not article material on their own", () => {
   assert.equal(scoreCandidate(event({ type: "patch", headline: "Second update is out" }), TODAY), null);
 });
 
+test("a fresh controversy with criticism and several sources is a drama pitch", () => {
+  const c = scoreCandidate(
+    event({ type: "controversy", headline: "Director comments draw criticism", sourceCount: 3 }),
+    TODAY,
+  );
+  assert.ok(c);
+  assert.equal(c.purpose, "drama");
+  assert.ok(c.score >= CANDIDATE_THRESHOLD);
+});
+
+test("an old controversy with no drama signal stays below the bar", () => {
+  assert.equal(
+    scoreCandidate(event({ type: "controversy", headline: "Studio posted a statement", sourceCount: 1, date: "2026-10-01" }), TODAY),
+    null,
+  );
+});
+
 test("covered or passed highlights are skipped and results are ranked", () => {
   const events = [
     event({ id: "a", type: "layoffs", sourceCount: 5 }),

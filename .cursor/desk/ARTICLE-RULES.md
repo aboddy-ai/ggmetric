@@ -12,7 +12,7 @@ Byline is always `xebosley` (Aaron). You are writing as him, so you never make u
 
 Do all five, in order. If one fails, stop and tell Aaron instead of writing around it.
 
-1. **Topic.** Where did it come from? It must be from the breakouts queue (`/api/articles/breakouts`), the candidates queue (`/api/articles/candidates`), or Aaron himself. Don't pick reaction topics on your own. Never write two articles on the same topic in one week, for example three GTA 6/GOTY takes in two days.
+1. **Topic.** Where did it come from? It must be from the breakouts queue (`/api/articles/breakouts`), the candidates queue (`/api/articles/candidates`), a recent highlight the daily desk pulled from the site, or Aaron himself. Don't pick reaction topics from outside those sources. Never write two articles on the same topic in one week, for example three GTA 6/GOTY takes in two days.
 2. **Purpose.** Pick exactly one: `studio-call`, `reaction`, `drama`, `guide`, `plug`, `concept`. The verdict must answer that purpose. A `plug` says whether it's worth the money or time. A `studio-call` says whether the studio will make it.
 3. **Sources.** Do you have **at least 3 independent sources from at least 2 different sites**, beyond the subject's own press release or page? If every source is the company itself (all IGN for an IGN story, all Konami for a Konami story), you don't have enough yet. Keep researching.
 4. **Claims.** List every factual claim the headline and verdict make. Each one must be backed by a source. A claim you'd have to mark `unproven` or `false` in a fact check **cannot be the headline's premise.**

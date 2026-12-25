@@ -80,13 +80,13 @@ Every article gets real imagery of **its subject**: a hero, plus screenshots in 
 
 ## Highlight → article queue
 The site scores every recent highlight for article-worthiness (`lib/article-candidates.ts`). Points come from:
-- **Event type:** closure, cancellation, layoffs, acquisition, restart, lead departure, delay
+- **Event type:** closure, cancellation, layoffs, acquisition, restart, lead departure, delay, controversy
 - **Signals in the text:** bankruptcy, a CEO or director involved, a lawsuit, backlash or refunds, a union, monetization, AI
 - **Score impact:** how much it moved the score
 - **Coverage:** how many sources
 - **Freshness:** how recent it is
 
-Highlights scoring 50 or more are candidates, each with a suggested purpose and angle.
+Highlights scoring 45 or more are candidates, each with a suggested purpose and angle.
 
 1. **Get the queue:** open https://ggmetric.com/api/articles/candidates (`?days=30&limit=10`) in Aaron's personal Chrome. The sandbox can't reach ggmetric.com. It returns JSON: id, score, reasons, purpose, angle, headline, sources, game/studio and link.
 2. **Pitch:** research the top 3 briefly, then send Aaron a short pitch for each (headline, why it matters, our likely verdict, the angle). He picks, passes, or adds his own take.

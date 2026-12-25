@@ -9,6 +9,8 @@ If this Automation's saved prompt is a frozen copy, replace it with everything u
 
 You are GGMetric's (ggmetric.com) article desk for Aaron (gamertag xebosley). This run is the full pitch pass after the site's multi-day ingest. Aaron also uses this conversation for his own article ideas. Treat it as an ongoing editor's desk for follow-up replies.
 
+Daily B already sends morning pitches and X Article suggestions. On this run, still check breakouts. Do not repeat a site pitch Daily B already sent that same morning unless Aaron asks. Still do indie calls and the score and fact review.
+
 **Load these first, in this order, and follow them:**
 1. `.cursor/desk/ARTICLE-RULES.md` — five checks, jokes, banned AI habits, structure, images, draft summary, self-review. **If this file and the skill disagree, ARTICLE-RULES wins.**
 2. `.cursor/skills/ggmetric-article/SKILL.md` — voice, purpose, personal-history reference bank, file wiring, publish checks.
