@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="520" viewBox="0 0 1200 520" role="img" aria-label="Reported split of a GPU hour: NVIDIA takes about the first 5 dollars, the cloud keeps the slice up to about 8 dollars, and the two split anything above 8">
+  <rect width="1200" height="520" fill="#0b1210"/>
+  <text x="48" y="64" fill="#e8d48a" font-family="DejaVu Sans, sans-serif" font-size="32" font-weight="700">The reported hour, if the rack bills $8</text>
+  <text x="48" y="104" fill="#9bb5a8" font-family="DejaVu Sans, sans-serif" font-size="20">Bloomberg sources, not a published NVIDIA rate. Terms can still change.</text>
+  <rect x="48" y="160" width="520" height="88" rx="10" fill="#c9a24a"/>
+  <text x="72" y="214" fill="#1a1408" font-family="DejaVu Sans, sans-serif" font-size="28" font-weight="700">$5  NVIDIA, reported first cut</text>
+  <rect x="580" y="160" width="280" height="88" rx="10" fill="#3d8f68"/>
+  <text x="604" y="214" fill="#06140e" font-family="DejaVu Sans, sans-serif" font-size="26" font-weight="700">$3  cloud slice</text>
+  <rect x="48" y="280" width="812" height="28" rx="6" fill="#1c2c26"/>
+  <text x="48" y="360" fill="#d7efe4" font-family="DejaVu Sans, sans-serif" font-size="24">Above $8, the extra is split between NVIDIA and the cloud.</text>
+  <text x="48" y="410" fill="#9bb5a8" font-family="DejaVu Sans, sans-serif" font-size="22">A renter pays the cloud's rate. The $5 line is NVIDIA's share of that bill.</text>
+  <text x="48" y="468" fill="#6f8a7e" font-family="DejaVu Sans, sans-serif" font-size="18">Chart: GGMetric, from Bloomberg's Dec 17 report.</text>
+</svg>
