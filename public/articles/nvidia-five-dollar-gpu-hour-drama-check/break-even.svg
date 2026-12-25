@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="560" viewBox="0 0 1200 560" role="img" aria-label="Break-even hours if a 31000 dollar H100 estimate is divided by 5 dollars, by 8 dollars, and by the AWS H100 capacity block rate of 5.97 dollars">
+  <rect width="1200" height="560" fill="#0b1210"/>
+  <text x="48" y="58" fill="#e8d48a" font-family="DejaVu Sans, sans-serif" font-size="30" font-weight="700">$31,000 H100 estimate, hours to match it</text>
+  <text x="48" y="96" fill="#9bb5a8" font-family="DejaVu Sans, sans-serif" font-size="20">Our arithmetic. Running 24 hours a day. The purchase figure is an estimate, not a list price.</text>
+  <text x="48" y="170" fill="#d7efe4" font-family="DejaVu Sans, sans-serif" font-size="22">At the reported $5 cut</text>
+  <rect x="48" y="186" width="860" height="36" rx="6" fill="#c9a24a"/>
+  <text x="920" y="212" fill="#e8d48a" font-family="DejaVu Sans, sans-serif" font-size="22">6,200 h · 258 days</text>
+  <text x="48" y="270" fill="#d7efe4" font-family="DejaVu Sans, sans-serif" font-size="22">If the renter paid $8</text>
+  <rect x="48" y="286" width="538" height="36" rx="6" fill="#3d8f68"/>
+  <text x="600" y="312" fill="#9fe0be" font-family="DejaVu Sans, sans-serif" font-size="22">3,875 h · 161 days</text>
+  <text x="48" y="370" fill="#d7efe4" font-family="DejaVu Sans, sans-serif" font-size="22">At AWS H100 block, $5.97</text>
+  <rect x="48" y="386" width="720" height="36" rx="6" fill="#6aa7c9"/>
+  <text x="784" y="412" fill="#c5e4f4" font-family="DejaVu Sans, sans-serif" font-size="22">5,193 h · 216 days</text>
+  <text x="48" y="490" fill="#9bb5a8" font-family="DejaVu Sans, sans-serif" font-size="20">None of these hours buys the chip. On the reported model, NVIDIA keeps the system.</text>
+  <text x="48" y="528" fill="#6f8a7e" font-family="DejaVu Sans, sans-serif" font-size="18">Chart: GGMetric. $31,000 is MRKT's Dec 10 estimate. AWS rate from the Capacity Blocks page.</text>
+</svg>
