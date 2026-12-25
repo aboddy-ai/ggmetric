@@ -1,0 +1,110 @@
+{
+  "kind": "person",
+  "slug": "martin-sahlin",
+  "researched": "2026-12-25",
+  "by": "cursor",
+  "data": {
+    "bio": "Martin Sahlin is a Swedish game developer and creative director at Windup Games in Umeå. He previously worked at Coldwood Interactive, where he directed and wrote Unravel and Unravel Two. He co-founded Windup in 2022 and is creative director on Hela: Of Mice & Magic.",
+    "bio_url": "https://www.dualshockers.com/interview-hela-devs-want-you-to-feel-like-a-kid-again-in-swedens-nature/",
+    "nationality": "Swedish",
+    "nationality_url": "https://www.theguardian.com/technology/2015/nov/06/video-games-yarn-coldwood-interactive-electronic-arts",
+    "born_year": 1977,
+    "born_url": "https://bokmassan.se/participants/martin-sahlin/",
+    "current": {
+      "title": "Creative Director",
+      "company": "Windup Games",
+      "since": "2022-01-01",
+      "url": "https://www.dualshockers.com/interview-hela-devs-want-you-to-feel-like-a-kid-again-in-swedens-nature/"
+    },
+    "roles": [
+      {
+        "title": "Creative Director",
+        "company": "Coldwood Interactive",
+        "start": null,
+        "end": null,
+        "game": "The Fight: Lights Out",
+        "url": "https://web.archive.org/web/20230318160118/https://www.mobygames.com/game/110920/the-fight-lights-out/credits/ps3/"
+      },
+      {
+        "title": "Art Director",
+        "company": "Coldwood Interactive",
+        "start": null,
+        "end": null,
+        "game": "The Fight: Lights Out",
+        "url": "https://web.archive.org/web/20230318160118/https://www.mobygames.com/game/110920/the-fight-lights-out/credits/ps3/"
+      },
+      {
+        "title": "Creative Director",
+        "company": "Coldwood Interactive",
+        "start": null,
+        "end": null,
+        "game": "Unravel",
+        "url": "https://www.theguardian.com/technology/2015/nov/06/video-games-yarn-coldwood-interactive-electronic-arts"
+      },
+      {
+        "title": "Director",
+        "company": "Coldwood Interactive",
+        "start": null,
+        "end": null,
+        "game": "Unravel",
+        "url": "https://en.wikipedia.org/wiki/Unravel_(video_game)"
+      },
+      {
+        "title": "Writer",
+        "company": "Coldwood Interactive",
+        "start": null,
+        "end": null,
+        "game": "Unravel",
+        "url": "https://en.wikipedia.org/wiki/Unravel_(video_game)"
+      },
+      {
+        "title": "Designer",
+        "company": "Coldwood Interactive",
+        "start": null,
+        "end": null,
+        "game": "Unravel",
+        "url": "https://en.wikipedia.org/wiki/Unravel_(video_game)"
+      },
+      {
+        "title": "Director",
+        "company": "Coldwood Interactive",
+        "start": null,
+        "end": null,
+        "game": "Unravel Two",
+        "url": "https://en.wikipedia.org/wiki/Unravel_Two"
+      },
+      {
+        "title": "Creative Director",
+        "company": "Coldwood Interactive",
+        "start": null,
+        "end": null,
+        "game": "Unravel Two",
+        "url": "https://variety.com/2018/gaming/features/unravel-two-interview-1202842450/"
+      },
+      {
+        "title": "Co-founder",
+        "company": "Windup Games",
+        "start": "2022-01-01",
+        "end": null,
+        "game": null,
+        "url": "https://www.gamespot.com/articles/unravel-is-still-leaving-an-impact-a-decade-after-launch/1100-6538072/"
+      },
+      {
+        "title": "Creative Director",
+        "company": "Windup Games",
+        "start": "2022-01-01",
+        "end": null,
+        "game": null,
+        "url": "https://www.dualshockers.com/interview-hela-devs-want-you-to-feel-like-a-kid-again-in-swedens-nature/"
+      },
+      {
+        "title": "Creative Director",
+        "company": "Windup Games",
+        "start": null,
+        "end": null,
+        "game": "Hela",
+        "url": "https://www.gematsu.com/2024/08/scandinavian-folklore-inspired-open-world-adventure-game-hela-announced-for-consoles-pc"
+      }
+    ]
+  }
+}

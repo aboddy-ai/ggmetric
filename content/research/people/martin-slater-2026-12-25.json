@@ -1,0 +1,65 @@
+{
+  "kind": "person",
+  "slug": "martin-slater",
+  "researched": "2026-12-25",
+  "by": "cursor",
+  "data": {
+    "bio": "Martin Slater is a game programmer who served as studio head of 2K Australia in Canberra. He was PC lead programmer on BioShock and later studio director during BioShock 2 and the early XCOM project. He left 2K Australia in February 2011.",
+    "bio_url": "https://en.wikipedia.org/wiki/2K_Australia",
+    "nationality": null,
+    "nationality_url": null,
+    "born_year": null,
+    "born_url": null,
+    "current": null,
+    "roles": [
+      {
+        "title": "Programming (CA Oz)",
+        "company": "The Creative Assembly",
+        "start": null,
+        "end": null,
+        "game": "Rome: Total War",
+        "url": "https://web.archive.org/web/20241128103949/https://www.mobygames.com/game/15182/rome-total-war/credits/windows/"
+      },
+      {
+        "title": "PC Lead Programmer",
+        "company": "2K Australia",
+        "start": null,
+        "end": null,
+        "game": "BioShock",
+        "url": "https://web.archive.org/web/20250406154122/https://www.mobygames.com/game/29886/bioshock/credits/windows/"
+      },
+      {
+        "title": "Studio Director",
+        "company": "2K Australia",
+        "start": null,
+        "end": null,
+        "game": "BioShock 2",
+        "url": "https://www.myps3.com.au/GuideDetail.aspx?id=256"
+      },
+      {
+        "title": "Studio Director",
+        "company": "2K Australia",
+        "start": null,
+        "end": null,
+        "game": null,
+        "url": "https://kotaku.com/2k-studio-name-madness-continues-with-new-xcom-game-5518388"
+      },
+      {
+        "title": "Studio Head",
+        "company": "2K Australia",
+        "start": null,
+        "end": "2011-02-28",
+        "game": null,
+        "url": "https://en.wikipedia.org/wiki/2K_Australia"
+      },
+      {
+        "title": "Chief Technology Officer",
+        "company": "Wicked Workshop",
+        "start": null,
+        "end": null,
+        "game": "Harry Potter: Quidditch Champions",
+        "url": "https://web.archive.org/web/20250613010835/https://www.mobygames.com/game/229918/harry-potter-quidditch-champions/credits/playstation-5/"
+      }
+    ]
+  }
+}

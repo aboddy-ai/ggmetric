@@ -232,6 +232,122 @@ export const RESEARCH_FILES: { path: string; file: ResearchFile }[] = [
     }
   },
   {
+    "path": "people/martin-de-ronde-2026-12-25.json",
+    "file": {
+      "kind": "person",
+      "slug": "martin-de-ronde",
+      "researched": "2026-12-25",
+      "by": "cursor",
+      "data": {
+        "bio": "Martin de Ronde co-founded Guerrilla Games, the Dutch studio behind Killzone. He later co-founded Vanguard Games and Force Field, and served as creative director on Metro Awakening at Vertigo Games. Vertigo closed its Amsterdam studio in June 2026.",
+        "bio_url": "https://en.wikipedia.org/wiki/Guerrilla_Games",
+        "nationality": "Dutch",
+        "nationality_url": "https://nielsthooft.com/halo-spartan-assault",
+        "born_year": null,
+        "born_url": null,
+        "current": null,
+        "roles": [
+          {
+            "title": "Founder",
+            "company": "Formula Game Development",
+            "start": "1998-01-01",
+            "end": "1999-01-01",
+            "game": null,
+            "url": "https://en.wikipedia.org/wiki/Guerrilla_Games"
+          },
+          {
+            "title": "Co-founder",
+            "company": "Guerrilla Games",
+            "start": "2000-01-01",
+            "end": null,
+            "game": null,
+            "url": "https://en.wikipedia.org/wiki/Guerrilla_Games"
+          },
+          {
+            "title": "Managing Director",
+            "company": "Lost Boys Games",
+            "start": "2000-01-01",
+            "end": null,
+            "game": null,
+            "url": "https://en.wikipedia.org/wiki/Guerrilla_Games"
+          },
+          {
+            "title": "Commercial Director",
+            "company": "Guerrilla Games",
+            "start": null,
+            "end": "2004-01-01",
+            "game": "Killzone",
+            "url": "https://www.mediamatic.net/en/page/41681/martin-de-ronde"
+          },
+          {
+            "title": "Director",
+            "company": "OneBigGame",
+            "start": "2007-01-01",
+            "end": null,
+            "game": null,
+            "url": "https://www.mediamatic.net/en/page/41681/martin-de-ronde"
+          },
+          {
+            "title": "Co-owner",
+            "company": "Vanguard Games",
+            "start": null,
+            "end": null,
+            "game": null,
+            "url": "https://www.control-online.nl/2013/08/28/interview-vanguard-games-over-zijn-halo-avontuur-wie-krijgt-er-nu-de-kans-om-met-zon-groot-ip-te-werken/"
+          },
+          {
+            "title": "Creative Director",
+            "company": "Vanguard Games",
+            "start": null,
+            "end": null,
+            "game": "Halo: Spartan Assault",
+            "url": "https://nielsthooft.com/halo-spartan-assault"
+          },
+          {
+            "title": "Creative Director",
+            "company": "Vanguard Games",
+            "start": null,
+            "end": null,
+            "game": "Halo: Spartan Strike",
+            "url": "https://web.archive.org/web/20240713003433/https://www.mobygames.com/game/73371/halo-spartan-strike/credits/windows/"
+          },
+          {
+            "title": "Creative Director",
+            "company": "Force Field",
+            "start": null,
+            "end": null,
+            "game": null,
+            "url": "https://embracer.com/releases/embracer-group-acquires-force-field/"
+          },
+          {
+            "title": "Creative Director",
+            "company": "Vertigo Games",
+            "start": null,
+            "end": null,
+            "game": "Metro Awakening",
+            "url": "https://blog.playstation.com/2024/07/12/official-playstation-podcast-episode-489-tame-the-rage/"
+          },
+          {
+            "title": "Director",
+            "company": "Vertigo Games",
+            "start": null,
+            "end": null,
+            "game": "Metro Awakening",
+            "url": "https://en.wikipedia.org/wiki/Metro_Awakening"
+          },
+          {
+            "title": "Creative Director",
+            "company": "Vertigo Studios Amsterdam",
+            "start": null,
+            "end": null,
+            "game": "Metro Awakening",
+            "url": "https://web.archive.org/web/20241122215658/https://www.mobygames.com/game/233003/metro-awakening/credits/windows/"
+          }
+        ]
+      }
+    }
+  },
+  {
     "path": "people/martin-fryvaldsky-2026-12-24.json",
     "file": {
       "kind": "person",
@@ -493,6 +609,187 @@ export const RESEARCH_FILES: { path: string; file: ResearchFile }[] = [
             "end": null,
             "game": null,
             "url": "https://cedil.cesa.or.jp/cedil_sessions/view/3340"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "path": "people/martin-sahlin-2026-12-25.json",
+    "file": {
+      "kind": "person",
+      "slug": "martin-sahlin",
+      "researched": "2026-12-25",
+      "by": "cursor",
+      "data": {
+        "bio": "Martin Sahlin is a Swedish game developer and creative director at Windup Games in Umeå. He previously worked at Coldwood Interactive, where he directed and wrote Unravel and Unravel Two. He co-founded Windup in 2022 and is creative director on Hela: Of Mice & Magic.",
+        "bio_url": "https://www.dualshockers.com/interview-hela-devs-want-you-to-feel-like-a-kid-again-in-swedens-nature/",
+        "nationality": "Swedish",
+        "nationality_url": "https://www.theguardian.com/technology/2015/nov/06/video-games-yarn-coldwood-interactive-electronic-arts",
+        "born_year": 1977,
+        "born_url": "https://bokmassan.se/participants/martin-sahlin/",
+        "current": {
+          "title": "Creative Director",
+          "company": "Windup Games",
+          "since": "2022-01-01",
+          "url": "https://www.dualshockers.com/interview-hela-devs-want-you-to-feel-like-a-kid-again-in-swedens-nature/"
+        },
+        "roles": [
+          {
+            "title": "Creative Director",
+            "company": "Coldwood Interactive",
+            "start": null,
+            "end": null,
+            "game": "The Fight: Lights Out",
+            "url": "https://web.archive.org/web/20230318160118/https://www.mobygames.com/game/110920/the-fight-lights-out/credits/ps3/"
+          },
+          {
+            "title": "Art Director",
+            "company": "Coldwood Interactive",
+            "start": null,
+            "end": null,
+            "game": "The Fight: Lights Out",
+            "url": "https://web.archive.org/web/20230318160118/https://www.mobygames.com/game/110920/the-fight-lights-out/credits/ps3/"
+          },
+          {
+            "title": "Creative Director",
+            "company": "Coldwood Interactive",
+            "start": null,
+            "end": null,
+            "game": "Unravel",
+            "url": "https://www.theguardian.com/technology/2015/nov/06/video-games-yarn-coldwood-interactive-electronic-arts"
+          },
+          {
+            "title": "Director",
+            "company": "Coldwood Interactive",
+            "start": null,
+            "end": null,
+            "game": "Unravel",
+            "url": "https://en.wikipedia.org/wiki/Unravel_(video_game)"
+          },
+          {
+            "title": "Writer",
+            "company": "Coldwood Interactive",
+            "start": null,
+            "end": null,
+            "game": "Unravel",
+            "url": "https://en.wikipedia.org/wiki/Unravel_(video_game)"
+          },
+          {
+            "title": "Designer",
+            "company": "Coldwood Interactive",
+            "start": null,
+            "end": null,
+            "game": "Unravel",
+            "url": "https://en.wikipedia.org/wiki/Unravel_(video_game)"
+          },
+          {
+            "title": "Director",
+            "company": "Coldwood Interactive",
+            "start": null,
+            "end": null,
+            "game": "Unravel Two",
+            "url": "https://en.wikipedia.org/wiki/Unravel_Two"
+          },
+          {
+            "title": "Creative Director",
+            "company": "Coldwood Interactive",
+            "start": null,
+            "end": null,
+            "game": "Unravel Two",
+            "url": "https://variety.com/2018/gaming/features/unravel-two-interview-1202842450/"
+          },
+          {
+            "title": "Co-founder",
+            "company": "Windup Games",
+            "start": "2022-01-01",
+            "end": null,
+            "game": null,
+            "url": "https://www.gamespot.com/articles/unravel-is-still-leaving-an-impact-a-decade-after-launch/1100-6538072/"
+          },
+          {
+            "title": "Creative Director",
+            "company": "Windup Games",
+            "start": "2022-01-01",
+            "end": null,
+            "game": null,
+            "url": "https://www.dualshockers.com/interview-hela-devs-want-you-to-feel-like-a-kid-again-in-swedens-nature/"
+          },
+          {
+            "title": "Creative Director",
+            "company": "Windup Games",
+            "start": null,
+            "end": null,
+            "game": "Hela",
+            "url": "https://www.gematsu.com/2024/08/scandinavian-folklore-inspired-open-world-adventure-game-hela-announced-for-consoles-pc"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "path": "people/martin-slater-2026-12-25.json",
+    "file": {
+      "kind": "person",
+      "slug": "martin-slater",
+      "researched": "2026-12-25",
+      "by": "cursor",
+      "data": {
+        "bio": "Martin Slater is a game programmer who served as studio head of 2K Australia in Canberra. He was PC lead programmer on BioShock and later studio director during BioShock 2 and the early XCOM project. He left 2K Australia in February 2011.",
+        "bio_url": "https://en.wikipedia.org/wiki/2K_Australia",
+        "nationality": null,
+        "nationality_url": null,
+        "born_year": null,
+        "born_url": null,
+        "current": null,
+        "roles": [
+          {
+            "title": "Programming (CA Oz)",
+            "company": "The Creative Assembly",
+            "start": null,
+            "end": null,
+            "game": "Rome: Total War",
+            "url": "https://web.archive.org/web/20241128103949/https://www.mobygames.com/game/15182/rome-total-war/credits/windows/"
+          },
+          {
+            "title": "PC Lead Programmer",
+            "company": "2K Australia",
+            "start": null,
+            "end": null,
+            "game": "BioShock",
+            "url": "https://web.archive.org/web/20250406154122/https://www.mobygames.com/game/29886/bioshock/credits/windows/"
+          },
+          {
+            "title": "Studio Director",
+            "company": "2K Australia",
+            "start": null,
+            "end": null,
+            "game": "BioShock 2",
+            "url": "https://www.myps3.com.au/GuideDetail.aspx?id=256"
+          },
+          {
+            "title": "Studio Director",
+            "company": "2K Australia",
+            "start": null,
+            "end": null,
+            "game": null,
+            "url": "https://kotaku.com/2k-studio-name-madness-continues-with-new-xcom-game-5518388"
+          },
+          {
+            "title": "Studio Head",
+            "company": "2K Australia",
+            "start": null,
+            "end": "2011-02-28",
+            "game": null,
+            "url": "https://en.wikipedia.org/wiki/2K_Australia"
+          },
+          {
+            "title": "Chief Technology Officer",
+            "company": "Wicked Workshop",
+            "start": null,
+            "end": null,
+            "game": "Harry Potter: Quidditch Champions",
+            "url": "https://web.archive.org/web/20250613010835/https://www.mobygames.com/game/229918/harry-potter-quidditch-champions/credits/playstation-5/"
           }
         ]
       }

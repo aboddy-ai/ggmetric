@@ -1,0 +1,113 @@
+{
+  "kind": "person",
+  "slug": "martin-de-ronde",
+  "researched": "2026-12-25",
+  "by": "cursor",
+  "data": {
+    "bio": "Martin de Ronde co-founded Guerrilla Games, the Dutch studio behind Killzone. He later co-founded Vanguard Games and Force Field, and served as creative director on Metro Awakening at Vertigo Games. Vertigo closed its Amsterdam studio in June 2026.",
+    "bio_url": "https://en.wikipedia.org/wiki/Guerrilla_Games",
+    "nationality": "Dutch",
+    "nationality_url": "https://nielsthooft.com/halo-spartan-assault",
+    "born_year": null,
+    "born_url": null,
+    "current": null,
+    "roles": [
+      {
+        "title": "Founder",
+        "company": "Formula Game Development",
+        "start": "1998-01-01",
+        "end": "1999-01-01",
+        "game": null,
+        "url": "https://en.wikipedia.org/wiki/Guerrilla_Games"
+      },
+      {
+        "title": "Co-founder",
+        "company": "Guerrilla Games",
+        "start": "2000-01-01",
+        "end": null,
+        "game": null,
+        "url": "https://en.wikipedia.org/wiki/Guerrilla_Games"
+      },
+      {
+        "title": "Managing Director",
+        "company": "Lost Boys Games",
+        "start": "2000-01-01",
+        "end": null,
+        "game": null,
+        "url": "https://en.wikipedia.org/wiki/Guerrilla_Games"
+      },
+      {
+        "title": "Commercial Director",
+        "company": "Guerrilla Games",
+        "start": null,
+        "end": "2004-01-01",
+        "game": "Killzone",
+        "url": "https://www.mediamatic.net/en/page/41681/martin-de-ronde"
+      },
+      {
+        "title": "Director",
+        "company": "OneBigGame",
+        "start": "2007-01-01",
+        "end": null,
+        "game": null,
+        "url": "https://www.mediamatic.net/en/page/41681/martin-de-ronde"
+      },
+      {
+        "title": "Co-owner",
+        "company": "Vanguard Games",
+        "start": null,
+        "end": null,
+        "game": null,
+        "url": "https://www.control-online.nl/2013/08/28/interview-vanguard-games-over-zijn-halo-avontuur-wie-krijgt-er-nu-de-kans-om-met-zon-groot-ip-te-werken/"
+      },
+      {
+        "title": "Creative Director",
+        "company": "Vanguard Games",
+        "start": null,
+        "end": null,
+        "game": "Halo: Spartan Assault",
+        "url": "https://nielsthooft.com/halo-spartan-assault"
+      },
+      {
+        "title": "Creative Director",
+        "company": "Vanguard Games",
+        "start": null,
+        "end": null,
+        "game": "Halo: Spartan Strike",
+        "url": "https://web.archive.org/web/20240713003433/https://www.mobygames.com/game/73371/halo-spartan-strike/credits/windows/"
+      },
+      {
+        "title": "Creative Director",
+        "company": "Force Field",
+        "start": null,
+        "end": null,
+        "game": null,
+        "url": "https://embracer.com/releases/embracer-group-acquires-force-field/"
+      },
+      {
+        "title": "Creative Director",
+        "company": "Vertigo Games",
+        "start": null,
+        "end": null,
+        "game": "Metro Awakening",
+        "url": "https://blog.playstation.com/2024/07/12/official-playstation-podcast-episode-489-tame-the-rage/"
+      },
+      {
+        "title": "Director",
+        "company": "Vertigo Games",
+        "start": null,
+        "end": null,
+        "game": "Metro Awakening",
+        "url": "https://en.wikipedia.org/wiki/Metro_Awakening"
+      },
+      {
+        "title": "Creative Director",
+        "company": "Vertigo Studios Amsterdam",
+        "start": null,
+        "end": null,
+        "game": "Metro Awakening",
+        "url": "https://web.archive.org/web/20241122215658/https://www.mobygames.com/game/233003/metro-awakening/credits/windows/"
+      }
+    ]
+  }
+}
