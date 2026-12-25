@@ -2914,9 +2914,13 @@ export const GAME_ART: Record<string, GameArtSet> = {
     shots: [],
   },
   "stranger-than-heaven": {
-    cover: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4260840/b0056b5de9974b7cb60ca7b73590567fdd182572/library_capsule.jpg",
-    hero: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4260840/3e40b76faf9a3eafb4397dd51308eb2e48ac3660/header.jpg",
-    shots: [],
+    cover: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4260840/b0056b5de9974b7cb60ca7b73590567fdd182572/library_capsule_2x.jpg",
+    hero: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4260840/3766e1f4bf75c55ddbf263f379b552b8c5f99e92/library_hero.jpg",
+    shots: [
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4260840/f65464e2f5e566b75133e70b66835eaa1426b346/ss_f65464e2f5e566b75133e70b66835eaa1426b346.1920x1080.jpg",
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4260840/3e647a8f13db648173828e0ab5f98361b3695617/ss_3e647a8f13db648173828e0ab5f98361b3695617.1920x1080.jpg",
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4260840/dde75984ccd7f1a6c957174b23cd4344bd0dbe44/ss_dde75984ccd7f1a6c957174b23cd4344bd0dbe44.1920x1080.jpg",
+    ],
   },
   "ninja-gaiden-ii": {
     cover: "/covers/ninja-gaiden-ii.jpg",

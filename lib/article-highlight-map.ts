@@ -7,4 +7,5 @@ export const HIGHLIGHT_ARTICLES: Record<string, { slug: string; title: string }>
   "9fe9d7bb-3670-4a84-b2f8-8e2e7c2e9fa8": { slug: "steam-next-fest-cancelled-ai-slop-drama-check", title: "Valve Cancelled Steam Next Fest. Is AI Slop Really to Blame?" },
   "55402b16-35ae-4ce6-b333-555018b3ce15": { slug: "steam-next-fest-cancelled-ai-slop-drama-check", title: "Valve Cancelled Steam Next Fest. Is AI Slop Really to Blame?" },
   "3eb943a3-3dcc-4d52-bca8-8f223edd3086": { slug: "dei-detected-flags-on-ggmetric", title: "Meet DEI Detected: Its Flags Now Show on GGMetric Game Pages" },
+  "daf1b48d-f0a5-4607-9baa-7582e53c8d80": { slug: "yokoyama-female-fans-could-leave", title: "Yokoyama Said Female Fans Could Leave. Is the Backlash Fair?" },
 };
