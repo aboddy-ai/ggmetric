@@ -3,6 +3,7 @@ import { findExisting, type KnownGame } from "./dedupe";
 import { igdbClient, twitchToken } from "./igdb";
 import { slugify } from "./text";
 import { cleanPersonName } from "../lib/studio-leaders";
+import { eventTypeFor } from "./types";
 
 /**
  * Studio dossiers: what the hand-built case files have, built automatically for studios that don't have one yet.
@@ -453,7 +454,7 @@ async function buildOne(
       const precision = event.precision === "year" || event.precision === "month" ? event.precision : "day";
       const made = await db.query<{ id: string }>(
         `INSERT INTO events (type, studio_id, date, date_precision, headline, status) VALUES ($1, $2, $3, $4, $5, 'confirmed') RETURNING id`,
-        [event.type, studio.id, event.date, precision, headline],
+        [eventTypeFor(event.type, headline), studio.id, event.date, precision, headline],
       );
       const src = fact.source === "wikipedia" ? wikiSource : fact.source === "igdb" ? igdbSource : wdSource;
       if (src) await db.query("INSERT INTO event_sources (event_id, source_id) VALUES ($1, $2) ON CONFLICT DO NOTHING", [made.rows[0].id, src]);
