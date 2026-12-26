@@ -284,10 +284,15 @@ export default async function HomePage() {
   const heroSlides: HeroSlideView[] = (
     await Promise.all(
       slides.map(async (slide) => {
-        const lineup = slide.lineup.map((item) => ({
+        let lineup = slide.lineup.map((item) => ({
           ...item,
           poster: (item.slug ? gameArt(item.slug)?.cover : null) ?? item.poster,
         }));
+        // Store sales pick extra games; show only ones with box art, four or two so the grid stays full.
+        if (slide.type === "store-sale") {
+          const withArt = lineup.filter((item) => item.poster);
+          lineup = withArt.slice(0, withArt.length >= 4 ? 4 : withArt.length >= 2 ? 2 : 0);
+        }
         const cover = slide.artSlug
           ? (gameArt(slide.artSlug)?.cover ?? null)
           : (lineup.find((item) => item.poster)?.poster ?? null);
