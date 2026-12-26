@@ -398,13 +398,13 @@ function SalePanel({
   const [broken, setBroken] = useState(false);
   return (
     <div
-      className={`${shownOnPhone ? "flex" : "hidden md:flex"} min-w-0 items-center gap-4 overflow-hidden rounded-md border p-3 md:flex-col md:items-stretch md:gap-3 md:p-4 ${look.ring}`}
+      className={`${shownOnPhone ? "flex" : "hidden md:flex"} min-w-0 flex-wrap items-center gap-4 overflow-hidden rounded-md border p-4 md:flex-nowrap md:flex-col md:items-stretch md:gap-3 md:p-4 ${look.ring}`}
       style={{ background: look.glow }}
     >
       {pick?.poster && !broken ? (
         <Link
           href={pick.slug ? `/games/${pick.slug}` : panel.href}
-          className="group block w-24 shrink-0 md:order-2 md:w-full"
+          className="group block w-36 shrink-0 sm:w-44 md:order-2 md:w-full"
         >
           <div className="relative aspect-[3/4] w-full overflow-hidden rounded-sm bg-white/10 shadow-[0_12px_32px_rgba(0,0,0,0.5)]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -417,14 +417,14 @@ function SalePanel({
               className="size-full object-cover transition group-hover:scale-[1.03]"
             />
           </div>
-          <div className="mt-1.5 hidden md:block">
+          <div className="mt-1.5">
             <div className="truncate text-xs font-bold text-white">{pick.title}</div>
             {pick.tag ? <div className="text-[11px] text-white/65">{pick.tag}</div> : null}
           </div>
         </Link>
       ) : null}
       <div className="min-w-0 flex-1 md:order-1 md:flex-none">
-        <div className="flex items-center gap-2 text-sm font-extrabold text-white md:text-base">
+        <div className="flex items-center gap-2 text-lg font-extrabold text-white md:text-base">
           {look.logo ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={look.logo} alt="" aria-hidden className="h-4 w-auto shrink-0 md:h-5" />
@@ -435,20 +435,20 @@ function SalePanel({
           {panel.ends}
         </div>
       </div>
-      <div className="flex shrink-0 flex-col gap-1.5 md:order-3 md:mt-auto">
+      <div className="grid w-full grid-cols-2 gap-2 md:order-3 md:mt-auto md:flex md:flex-col md:gap-1.5">
         <a
           href={panel.href}
           target="_blank"
           rel="nofollow noopener"
-          className={`inline-flex items-center justify-center gap-1 rounded-sm px-3 py-1.5 text-xs font-extrabold transition md:py-2 md:text-sm ${look.cta}`}
+          className={`inline-flex items-center justify-center gap-1 rounded-sm px-3 py-2.5 text-sm font-extrabold transition md:py-2 ${look.cta}`}
         >
-          Shop<span className="hidden md:inline"> the sale</span>
+          Shop the sale
           <span aria-hidden>&#8599;</span>
         </a>
         {panel.article ? (
           <Link
             href={`/articles/${panel.article}`}
-            className="inline-flex items-center justify-center gap-1 rounded-sm border border-white/25 bg-black/30 px-3 py-1.5 text-xs font-bold md:py-2 text-white transition hover:border-white/60 hover:bg-black/45 md:text-sm"
+            className="inline-flex items-center justify-center gap-1 rounded-sm border border-white/25 bg-black/30 px-3 py-2.5 text-sm font-bold md:py-2 text-white transition hover:border-white/60 hover:bg-black/45 md:text-sm"
           >
             What We&apos;d Buy<span aria-hidden>&rarr;</span>
           </Link>
