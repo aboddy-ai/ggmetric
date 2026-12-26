@@ -408,7 +408,7 @@ function SalePanel({ panel, active }: { panel: HeroSalePanel; active: boolean })
     // Phones: a full-width row per store (Epic is left off to keep the hero short). Desktop: a full-height band
     // edge to edge, its content sitting under the shared heading.
     <div
-      className={`min-w-0 items-center gap-3 px-4 py-3 sm:px-8 md:h-full md:flex-col md:items-center md:justify-end md:gap-3 md:px-4 md:pt-48 md:pb-14 md:text-center lg:px-6 ${panel.store === "epic" ? "hidden md:flex" : "flex"}`}
+      className={`min-w-0 items-center gap-3 px-4 py-3 sm:px-8 md:h-full md:flex-col md:items-center md:justify-end md:gap-2.5 md:px-4 md:pb-12 md:text-center lg:px-6 ${panel.store === "epic" ? "hidden md:flex" : "flex"}`}
       style={{ background: SALE_BAND[panel.store] }}
     >
       <div className="min-w-0 flex-1 md:flex-none">
@@ -436,7 +436,7 @@ function SalePanel({ panel, active }: { panel: HeroSalePanel; active: boolean })
       {pick?.poster && !broken ? (
         <Link
           href={pick.slug ? `/games/${pick.slug}` : panel.href}
-          className="group order-first block w-12 shrink-0 md:order-none md:w-full md:max-w-[13rem]"
+          className="group order-first block w-12 shrink-0 md:order-none md:w-full md:max-w-[10.5rem] lg:max-w-[11.5rem]"
         >
           <div className="relative aspect-[3/4] w-full overflow-hidden rounded-sm bg-black/20 shadow-[0_16px_40px_rgba(0,0,0,0.55)]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -455,7 +455,7 @@ function SalePanel({ panel, active }: { panel: HeroSalePanel; active: boolean })
           </div>
         </Link>
       ) : null}
-      <div className="flex w-28 shrink-0 flex-col gap-1.5 md:w-full md:max-w-[13rem]">
+      <div className="flex w-28 shrink-0 flex-col gap-1.5 md:w-full md:max-w-[11.5rem]">
         <a
           href={panel.href}
           target="_blank"
