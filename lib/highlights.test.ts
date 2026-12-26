@@ -339,3 +339,14 @@ describe("highlight studio filter", () => {
     assert.equal(highlightBelongsToStudio(studioOnly, ""), true);
   });
 });
+
+describe("controversies", () => {
+  it("make the highlights band", () => {
+    const cards = selectHighlights(
+      [event({ id: "c1", type: "controversy", headline: "Studio faces backlash over AI voice acting" })],
+      "2026-12-26",
+    );
+    assert.equal(cards[0]?.kind, "controversy");
+    assert.equal(cards[0]?.label, "Controversy");
+  });
+});
