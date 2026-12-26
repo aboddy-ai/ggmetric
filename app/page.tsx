@@ -299,11 +299,22 @@ export default async function HomePage() {
           lineup = withArt.slice(0, withArt.length >= 4 ? 4 : withArt.length >= 2 ? 2 : 0);
           for (const item of lineup) if (item.slug) saleShown.add(item.slug);
         }
+        // All-stores sale slide: each column keeps its best pick with box art that no other column shows.
+        const sales = slide.sales?.map((panel) => {
+          const pick = panel.picks
+            .map((item) => ({
+              ...item,
+              poster: (item.slug ? gameArt(item.slug)?.cover : null) ?? item.poster,
+            }))
+            .find((item) => item.poster && !(item.slug && saleShown.has(item.slug)));
+          if (pick?.slug) saleShown.add(pick.slug);
+          return { ...panel, picks: pick ? [pick] : [] };
+        });
         const cover = slide.artSlug
           ? (gameArt(slide.artSlug)?.cover ?? null)
           : (lineup.find((item) => item.poster)?.poster ?? null);
         const palette = cover ? await coverPalette(cover) : null;
-        return { ...slide, lineup, cover, wash: heroWash(palette) };
+        return { ...slide, lineup, sales, cover, wash: heroWash(palette) };
       }),
     )
   ).filter((slide) => slide.type !== "now-tracked" || slide.cover !== null);
