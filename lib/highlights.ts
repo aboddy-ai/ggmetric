@@ -21,6 +21,7 @@ export const HIGHLIGHT_KINDS = [
   "sale",
   "closure",
   "launch",
+  "controversy",
 ] as const;
 
 export type HighlightKind = (typeof HIGHLIGHT_KINDS)[number];
@@ -48,6 +49,7 @@ const LABELS: Record<HighlightKind, string> = {
   sale: "Sale",
   closure: "Closure",
   launch: "Launch",
+  controversy: "Controversy",
 };
 
 const ROUTINE = new Set(["note", "review", "baseline"]);
@@ -94,6 +96,7 @@ export function highlightKind(event: Pick<HeroEvent, "type" | "status" | "headli
   if (event.type === "restart") return "restart";
   if (event.type === "shutdown" || event.type === "closure" || event.type === "cancellation") return "closure";
   if (event.type === "launch") return "launch";
+  if (event.type === "controversy") return "controversy";
   if (event.type === "departure" && isLeadLeaving(text)) return "lead";
   if (isLiveServicePivot(text)) return "pivot";
   return null;
