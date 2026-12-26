@@ -187,6 +187,8 @@ export type HeroSlide = {
   external?: boolean;
   /** A short line under the button, e.g. where the link goes. */
   ctaNote?: string | null;
+  /** A second, in-site link under the button (a store sale's deals article). */
+  extraLink?: { href: string; label: string } | null;
 };
 
 const RARE_CAP = 2;
@@ -1201,9 +1203,20 @@ export function salePicks(
   games: HeroGame[],
   store: StoreSale["store"],
   today: string,
-  limit = 8,
+  limit = 16,
 ): HeroGame[] {
   const platforms = STORE_PLATFORMS[store];
+  const consoles = Object.values(STORE_PLATFORMS).flat();
+  // Only on this store's hardware (Mac, mobile and the like don't count against it): Ghost of Yōtei on PlayStation,
+  // not God of War, which is on PC too.
+  const exclusive = (game: HeroGame) =>
+    game.platforms.every(
+      (platform) => platforms.includes(platform) || !consoles.includes(platform),
+    );
+  const graded = (game: HeroGame) => game.outcomeBand != null;
+  // Exclusives that landed, then shared games that landed, then exclusive and shared safe bets.
+  const tier = (game: HeroGame) =>
+    (graded(game) ? 0 : 2) + (exclusive(game) ? 0 : 1);
   const rank = (game: HeroGame) =>
     game.outcomeBand === "Hit" ? 0 : game.outcomeBand === "Solid" ? 1 : 2;
   return games
@@ -1218,6 +1231,7 @@ export function salePicks(
     })
     .sort(
       (a, b) =>
+        tier(a) - tier(b) ||
         rank(a) - rank(b) ||
         (rank(a) === 2
           ? (a.launchFlopRisk ?? a.flopRisk!) - (b.launchFlopRisk ?? b.flopRisk!)
@@ -1263,14 +1277,9 @@ export function storeSaleSlide(
     })),
   );
   slide.theme = sale.store === "epic" ? "epic" : sale.store;
-  if (sale.article) {
-    // Our picks for this sale first; the article links on to the store.
-    slide.href = `/articles/${sale.article}`;
-    slide.cta = "What We'd Buy";
-    slide.external = false;
-    slide.ctaNote = `Our picks for the ${sale.name}, with links to the store.`;
-    return slide;
-  }
+  // The store stays the main button; our picks article is a second link under it.
+  if (sale.article)
+    slide.extraLink = { href: `/articles/${sale.article}`, label: "What We'd Buy" };
   slide.external = true;
   slide.ctaNote = `You'll be taken to the ${/store$/i.test(sale.storeName) ? sale.storeName : `${sale.storeName} store`}.`;
   return slide;
