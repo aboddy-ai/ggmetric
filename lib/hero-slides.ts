@@ -1263,6 +1263,14 @@ export function storeSaleSlide(
     })),
   );
   slide.theme = sale.store === "epic" ? "epic" : sale.store;
+  if (sale.article) {
+    // Our picks for this sale first; the article links on to the store.
+    slide.href = `/articles/${sale.article}`;
+    slide.cta = "What We'd Buy";
+    slide.external = false;
+    slide.ctaNote = `Our picks for the ${sale.name}, with links to the store.`;
+    return slide;
+  }
   slide.external = true;
   slide.ctaNote = `You'll be taken to the ${/store$/i.test(sale.storeName) ? sale.storeName : `${sale.storeName} store`}.`;
   return slide;

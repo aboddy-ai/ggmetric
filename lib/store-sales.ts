@@ -21,6 +21,8 @@ export type StoreSale = {
    * The slide then avoids naming an exact end date.
    */
   estimated?: boolean;
+  /** Our "what we'd buy" article for this sale. When set, the hero slide opens it instead of the store. */
+  article?: string;
 };
 
 export const STORE_SALES: StoreSale[] = [
@@ -32,6 +34,7 @@ export const STORE_SALES: StoreSale[] = [
     end: "2027-01-04",
     url: "https://store.steampowered.com/specials",
     source: "https://partner.steamgames.com/doc/marketing/upcoming_events",
+    article: "steam-winter-sale-2026-what-we-would-buy",
   },
   {
     store: "epic",
@@ -41,6 +44,7 @@ export const STORE_SALES: StoreSale[] = [
     end: "2027-01-07",
     url: "https://store.epicgames.com/en-US/",
     source: "Epic developer sale calendar (Holiday Sale 2026)",
+    article: "epic-holiday-sale-2026-what-we-would-buy",
   },
   {
     store: "nintendo",
@@ -50,29 +54,31 @@ export const STORE_SALES: StoreSale[] = [
     end: "2027-01-03",
     url: "https://www.nintendo.com/us/store/deals/",
     source:
-      "https://nintendowire.com/news/2026/12/08/nintendo-to-discount-switch-2-nintendo-switch-sports-resort-bundle-for-one-week-starting-december-13-2026/",
+      "https://nintendowire.com/news/2026/12/08/nintendo-to-discount-switch-2-nintendo-switch-sports-resort-bundle-for-one-week-starting-december-13-2026/ (Nintendo's sale page: ends Jan 3, 11:59 PM PT)",
+    article: "nintendo-play-the-hits-sale-2026-what-we-would-buy",
   },
   {
     store: "xbox",
     storeName: "Xbox Store",
     name: "Xbox Countdown Sale",
     start: "2026-12-16",
-    end: "2027-01-04",
+    end: "2027-01-06",
     url: "https://www.xbox.com/en-US/promotions/sales/sales-and-specials",
     source:
-      "https://www.purexbox.com/news/2026/12/xbox-countdown-sale-2026-begins-next-week-1000plus-games-set-to-be-included (start); https://whenisthenextsale.com/sales/xbox-countdown-sale/ (end, estimated)",
+      "https://www.purexbox.com/news/2026/12/xbox-countdown-sale-2026-begins-next-week-1000plus-games-set-to-be-included (start); https://www.gaming.net/xbox-deals/ and https://www.digitalcitizen.life/xbox-countdown-sale-red-dead-redemption-2-14-99-modern-warfare-4-48-99-january-6/ (end: Jan 6, from Xbox's sale page)",
     estimated: true,
+    article: "xbox-countdown-sale-2026-what-we-would-buy",
   },
   {
     store: "playstation",
     storeName: "PlayStation Store",
     name: "PlayStation Holiday Sale",
-    start: "2026-12-22",
-    end: "2027-01-15",
+    start: "2026-12-21",
+    end: "2027-01-20",
     url: "https://store.playstation.com/en-us/pages/deals",
     source:
-      "https://allgameprices.com/en/sales/ and https://coingate.com/gift-cards/articles/article/playstation-holiday-sale (both estimated)",
-    estimated: true,
+      "PS Store Holiday Sale banner (Ends 1/20) and https://twistedvoxel.com/playstation-store-holiday-sale-2026-best-deals/ (Dec 21 to Jan 20; some deals end Jan 8)",
+    article: "playstation-holiday-sale-2026-what-we-would-buy",
   },
   {
     store: "steam",

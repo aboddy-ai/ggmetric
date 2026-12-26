@@ -17,7 +17,7 @@ test("live sales are the ones running today, soonest ending first", () => {
   );
   assert.deepEqual(
     liveSales("2027-01-05").map((s) => s.store),
-    ["epic", "playstation"],
+    ["xbox", "epic", "playstation"],
   );
   assert.equal(liveSales("2027-02-01").length, 0);
 });
@@ -33,12 +33,30 @@ test("a sale id round-trips and the redirect carries UTM tags", () => {
 });
 
 test("store sale slide tells the reader where they're going", () => {
-  const slide = storeSaleSlide(STORE_SALES[0], "2027-01-03");
+  const spring = STORE_SALES.find((sale) => sale.name === "Steam Spring Sale")!;
+  const slide = storeSaleSlide(spring, "2027-03-24");
   assert.equal(slide.external, true);
   assert.equal(slide.theme, "steam");
-  assert.equal(slide.href, "/go/sale/steam-2026-12-17");
+  assert.equal(slide.href, "/go/sale/steam-2027-03-18");
   assert.equal(slide.ctaNote, "You'll be taken to the Steam store.");
   assert.match(slide.line, /^Ends tomorrow\./);
+});
+
+test("a sale with our picks article opens the article, not the store", () => {
+  const slide = storeSaleSlide(STORE_SALES[0], "2027-01-03");
+  assert.equal(slide.external, false);
+  assert.equal(slide.href, "/articles/steam-winter-sale-2026-what-we-would-buy");
+  assert.equal(slide.cta, "What We'd Buy");
+  assert.match(slide.line, /^Ends tomorrow\./);
+});
+
+test("every sale article exists", async () => {
+  const { ARTICLES } = await import("../content/articles");
+  for (const sale of STORE_SALES.filter((s) => s.article))
+    assert.ok(
+      ARTICLES.some((a) => a.slug === sale.article),
+      `${sale.name}: no article ${sale.article}`,
+    );
 });
 
 test("the holiday banner is gone after Christmas", () => {
@@ -49,7 +67,7 @@ test("the holiday banner is gone after Christmas", () => {
 test("a store named ...Store isn't called a store twice", () => {
   const epic = STORE_SALES.find((sale) => sale.store === "epic")!;
   assert.equal(
-    storeSaleSlide(epic, "2026-12-28").ctaNote,
+    storeSaleSlide({ ...epic, article: undefined }, "2026-12-28").ctaNote,
     "You'll be taken to the Epic Games Store.",
   );
 });
@@ -67,7 +85,7 @@ test("the hero shows three live sales and rotates which three each day", () => {
 
 test("an estimated sale doesn't claim an exact end date", () => {
   const xbox = STORE_SALES.find((sale) => sale.store === "xbox")!;
-  const slide = storeSaleSlide(xbox, "2026-12-28");
+  const slide = storeSaleSlide({ ...xbox, article: undefined }, "2026-12-28");
   assert.match(slide.line, /^Runs into January\./);
   assert.equal(slide.ctaNote, "You'll be taken to the Xbox Store.");
   assert.equal(slide.theme, "xbox");

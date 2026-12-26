@@ -977,7 +977,8 @@ it("a live store sale leads the hero after Christmas", () => {
   const slides = buildHeroSlides(facts(), "2026-12-28");
   const sales = slides.filter((slide) => slide.type === "store-sale");
   assert.equal(sales.length, 3);
-  assert.ok(sales.every((slide) => slide.external && slide.ctaNote));
+  // Each live sale has our picks article now, so the slide opens it (the article links on to the store).
+  assert.ok(sales.every((slide) => slide.href?.startsWith("/articles/") && slide.ctaNote));
   assert.equal(
     slides.some((slide) => slide.theme === "christmas"),
     false,
