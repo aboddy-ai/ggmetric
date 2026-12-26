@@ -383,30 +383,22 @@ function saleLook(store: HeroSalePanel["store"]) {
   };
 }
 
-function SalePanel({
-  panel,
-  active,
-  shownOnPhone,
-}: {
-  panel: HeroSalePanel;
-  active: boolean;
-  /** Phones show one store per visit; the rest are desktop-only. */
-  shownOnPhone: boolean;
-}) {
+function SalePanel({ panel, active }: { panel: HeroSalePanel; active: boolean }) {
   const look = saleLook(panel.store);
   const pick = panel.picks[0] ?? null;
   const [broken, setBroken] = useState(false);
   return (
+    // Phones: one compact row per store, so all five fit. Desktop: a full-height column, cover filling the middle.
     <div
-      className={`${shownOnPhone ? "flex" : "hidden md:flex"} min-w-0 flex-wrap items-center gap-4 overflow-hidden rounded-md border p-4 md:flex-nowrap md:flex-col md:items-stretch md:gap-3 md:p-4 ${look.ring}`}
+      className={`flex min-w-0 items-center gap-3 overflow-hidden rounded-md border p-2.5 md:h-full md:flex-col md:items-stretch md:gap-3 md:p-4 ${look.ring}`}
       style={{ background: look.glow }}
     >
       {pick?.poster && !broken ? (
         <Link
           href={pick.slug ? `/games/${pick.slug}` : panel.href}
-          className="group block w-36 shrink-0 sm:w-44 md:order-2 md:w-full"
+          className="group block w-14 shrink-0 md:order-2 md:flex md:min-h-0 md:w-full md:flex-1 md:flex-col"
         >
-          <div className="relative aspect-[3/4] w-full overflow-hidden rounded-sm bg-white/10 shadow-[0_12px_32px_rgba(0,0,0,0.5)]">
+          <div className="relative aspect-[3/4] w-full overflow-hidden rounded-sm bg-white/10 shadow-[0_12px_32px_rgba(0,0,0,0.5)] md:aspect-auto md:min-h-[14rem] md:flex-1">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={cloudflareLoader({ src: pick.poster, width: 384 })}
@@ -414,17 +406,17 @@ function SalePanel({
               loading={active ? "eager" : "lazy"}
               decoding="async"
               onError={() => setBroken(true)}
-              className="size-full object-cover transition group-hover:scale-[1.03]"
+              className="absolute inset-0 size-full object-cover object-top transition group-hover:scale-[1.03]"
             />
           </div>
-          <div className="mt-1.5">
+          <div className="mt-1.5 hidden md:block">
             <div className="truncate text-xs font-bold text-white">{pick.title}</div>
             {pick.tag ? <div className="text-[11px] text-white/65">{pick.tag}</div> : null}
           </div>
         </Link>
       ) : null}
       <div className="min-w-0 flex-1 md:order-1 md:flex-none">
-        <div className="flex items-center gap-2 text-lg font-extrabold text-white md:text-base">
+        <div className="flex items-center gap-2 text-sm font-extrabold text-white md:text-base">
           {look.logo ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={look.logo} alt="" aria-hidden className="h-4 w-auto shrink-0 md:h-5" />
@@ -434,23 +426,28 @@ function SalePanel({
         <div className={`mt-1 text-xs font-semibold ${look.kicker}`} title={panel.saleName}>
           {panel.ends}
         </div>
+        {pick ? (
+          <div className="mt-0.5 truncate text-[11px] text-white/60 md:hidden">
+            Pick: {pick.title}
+          </div>
+        ) : null}
       </div>
-      <div className="grid w-full grid-cols-2 gap-2 md:order-3 md:mt-auto md:flex md:flex-col md:gap-1.5">
+      <div className="flex w-28 shrink-0 flex-col gap-1.5 md:order-3 md:w-auto">
         <a
           href={panel.href}
           target="_blank"
           rel="nofollow noopener"
-          className={`inline-flex items-center justify-center gap-1 rounded-sm px-3 py-2.5 text-sm font-extrabold transition md:py-2 ${look.cta}`}
+          className={`inline-flex items-center justify-center gap-1 rounded-sm px-2 py-1.5 text-xs font-extrabold transition md:px-3 md:py-2 md:text-sm ${look.cta}`}
         >
-          Shop the sale
+          Shop<span className="hidden md:inline"> the sale</span>
           <span aria-hidden>&#8599;</span>
         </a>
         {panel.article ? (
           <Link
             href={`/articles/${panel.article}`}
-            className="inline-flex items-center justify-center gap-1 rounded-sm border border-white/25 bg-black/30 px-3 py-2.5 text-sm font-bold md:py-2 text-white transition hover:border-white/60 hover:bg-black/45 md:text-sm"
+            className="inline-flex items-center justify-center gap-1 rounded-sm border border-white/25 bg-black/30 px-2 py-1.5 text-xs font-bold text-white transition hover:border-white/60 hover:bg-black/45 md:px-3 md:py-2 md:text-sm"
           >
-            What We&apos;d Buy<span aria-hidden>&rarr;</span>
+            What We&apos;d Buy<span aria-hidden className="hidden md:inline">&rarr;</span>
           </Link>
         ) : null}
       </div>
@@ -458,14 +455,8 @@ function SalePanel({
   );
 }
 
-/** Every live store sale on one slide: a column per store on desktop, a row per store on phones. */
+/** Every live store sale on one slide: a full-height column per store on desktop, a row per store on phones. */
 function SalesBoard({ slide, active }: { slide: HeroSlideView; active: boolean }) {
-  const panels = slide.sales ?? [];
-  // Phones get one store, picked at random each visit (after load, so server and browser HTML match).
-  const [phonePick, setPhonePick] = useState(0);
-  useEffect(() => {
-    setPhonePick(Math.floor(Math.random() * panels.length));
-  }, [panels.length]);
   return (
     <div className="relative h-full overflow-hidden bg-[#070709] md:min-h-[42rem]">
       <div
@@ -476,22 +467,17 @@ function SalesBoard({ slide, active }: { slide: HeroSlideView; active: boolean }
             "radial-gradient(ellipse at 15% 0%, rgba(94,224,138,0.14), transparent 55%), radial-gradient(ellipse at 90% 100%, rgba(0,112,209,0.16), transparent 55%)",
         }}
       />
-      <div className="relative mx-auto flex w-full max-w-7xl flex-col justify-center px-4 pt-6 pb-12 sm:px-8 md:min-h-[42rem] md:py-12 lg:px-10">
+      <div className="relative mx-auto flex w-full max-w-7xl flex-col px-4 pt-6 pb-12 sm:px-8 md:h-[42rem] md:pt-8 md:pb-12 lg:px-10">
         <p className="text-[11px] font-bold tracking-[0.18em] text-[#5ee08a] uppercase md:text-xs">
           {slide.kicker}
         </p>
-        <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-white sm:text-4xl md:text-5xl">
+        <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-white sm:text-4xl md:text-4xl">
           {slide.title}
         </h2>
-        <p className="mt-2 max-w-2xl text-sm text-white/80 md:text-base">{slide.line}</p>
-        <div className="mt-5 grid grid-cols-1 gap-2 md:mt-8 md:grid-cols-5 md:gap-4">
-          {panels.map((panel, panelIndex) => (
-            <SalePanel
-              key={panel.href}
-              panel={panel}
-              active={active}
-              shownOnPhone={panelIndex === phonePick}
-            />
+        <p className="mt-1.5 max-w-2xl text-sm text-white/80 md:text-base">{slide.line}</p>
+        <div className="mt-4 grid grid-cols-1 gap-2 md:mt-6 md:min-h-0 md:flex-1 md:grid-cols-5 md:gap-4">
+          {(slide.sales ?? []).map((panel) => (
+            <SalePanel key={panel.href} panel={panel} active={active} />
           ))}
         </div>
       </div>
