@@ -975,12 +975,15 @@ describe("hero slides", () => {
 
 it("a live store sale leads the hero after Christmas", () => {
   const slides = buildHeroSlides(facts(), "2026-12-28");
-  const sales = slides.filter((slide) => slide.type === "store-sale");
-  assert.equal(sales.length, 3);
-  // Each live sale goes to the store, with our picks article linked under the button.
+  // Five sales are live, so they share one slide: a column per store, each with the store link and our article.
+  const sales = slides.filter((slide) => slide.type === "store-sales");
+  assert.equal(sales.length, 1);
+  assert.equal(slides.filter((slide) => slide.type === "store-sale").length, 0);
+  const panels = sales[0].sales!;
+  assert.equal(panels.length, 5);
   assert.ok(
-    sales.every(
-      (slide) => slide.external && slide.ctaNote && slide.extraLink?.href.startsWith("/articles/"),
+    panels.every(
+      (panel) => panel.href.startsWith("/go/sale/") && panel.article && panel.ends,
     ),
   );
   assert.equal(
@@ -992,7 +995,7 @@ it("a live store sale leads the hero after Christmas", () => {
 it("no store sale slide while the holiday banner is up", () => {
   assert.equal(
     buildHeroSlides(facts(), "2026-12-20").some(
-      (slide) => slide.type === "store-sale",
+      (slide) => slide.type === "store-sale" || slide.type === "store-sales",
     ),
     false,
   );
