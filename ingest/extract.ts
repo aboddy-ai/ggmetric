@@ -3,6 +3,7 @@ import { isAiControversy } from "../lib/ai-slop";
 import { outletAllowed } from "../lib/outlets";
 import { hasAlias, hostOf, normalize, outletKey, stripOutletSuffix, titleAliases } from "./text";
 import type { Catalog, CatalogStudio, Classified, Cluster, ClusterSource, EventType, FeedItem } from "./types";
+import { eventTypeFor } from "./types";
 
 /** Studios the live scoreboard tracks. Epic Games is in the database and stays off this sweep. */
 export const TRACKED_STUDIOS = [
@@ -342,6 +343,7 @@ export function classifyType(title: string): EventType | null {
     /\b(out now|out today|available now|launches today|launched today|officially launches|launches worldwide)\b/i.test(
       title,
     ) &&
+    eventTypeFor("launch", title) === "launch" &&
     !/\b(hub|merchandise|store|trailer)\b/i.test(title) &&
     !/\blaunches on\b/i.test(title)
   ) {
