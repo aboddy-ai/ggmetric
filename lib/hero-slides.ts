@@ -1223,6 +1223,9 @@ export function salePicks(
     .filter((game) => {
       if (game.cancelled || !game.releaseDate) return false;
       if (game.releaseDate.slice(0, 10) > today) return false;
+      // Recent games only: back-catalog entries (Mass Effect 2, 2011's Modern Warfare 3) carry thin platform lists
+      // that read as PC exclusives, and a sale slide should show what people are shopping for now.
+      if (game.releaseDate.slice(0, 10) < addDays(today, -3 * 365)) return false;
       if (!game.platforms.some((platform) => platforms.includes(platform)))
         return false;
       if (game.outcomeBand) return game.outcomeBand === "Hit" || game.outcomeBand === "Solid";
