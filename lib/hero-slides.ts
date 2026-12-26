@@ -1183,7 +1183,56 @@ export function epicSlide(
 }
 
 /** A big storefront sale that's live today: links to the store's own sale page and says so under the button. */
-export function storeSaleSlide(sale: StoreSale, today: string): HeroSlide {
+/** The platforms each store sells for. */
+const STORE_PLATFORMS: Record<StoreSale["store"], string[]> = {
+  steam: ["PC"],
+  epic: ["PC"],
+  playstation: ["PS5", "PS4"],
+  xbox: ["Xbox Series X|S", "Xbox One", "Xbox"],
+  nintendo: ["Switch 2", "Switch"],
+};
+
+/**
+ * Released games on the store's platforms that held up on our scores: graded Hit, then Solid, then the lowest Flop
+ * Risk among released games still being scored. More than the slide shows, since the page drops games without art.
+ * We don't know what's discounted, so these are "safe buys on this store", never "on sale".
+ */
+export function salePicks(
+  games: HeroGame[],
+  store: StoreSale["store"],
+  today: string,
+  limit = 8,
+): HeroGame[] {
+  const platforms = STORE_PLATFORMS[store];
+  const rank = (game: HeroGame) =>
+    game.outcomeBand === "Hit" ? 0 : game.outcomeBand === "Solid" ? 1 : 2;
+  return games
+    .filter((game) => {
+      if (game.cancelled || !game.releaseDate) return false;
+      if (game.releaseDate.slice(0, 10) > today) return false;
+      if (!game.platforms.some((platform) => platforms.includes(platform)))
+        return false;
+      if (game.outcomeBand) return game.outcomeBand === "Hit" || game.outcomeBand === "Solid";
+      const risk = game.launchFlopRisk ?? game.flopRisk;
+      return risk != null && risk <= 35;
+    })
+    .sort(
+      (a, b) =>
+        rank(a) - rank(b) ||
+        (rank(a) === 2
+          ? (a.launchFlopRisk ?? a.flopRisk!) - (b.launchFlopRisk ?? b.flopRisk!)
+          : (b.successScore ?? 0) - (a.successScore ?? 0)) ||
+        b.releaseDate!.localeCompare(a.releaseDate!) ||
+        compareTitle(a.title, b.title),
+    )
+    .slice(0, limit);
+}
+
+export function storeSaleSlide(
+  sale: StoreSale,
+  today: string,
+  games: HeroGame[] = [],
+): HeroSlide {
   const daysLeft = Math.max(0, daysBetween(today, sale.end));
   const ends = sale.estimated
     ? "Runs into January."
@@ -1204,7 +1253,14 @@ export function storeSaleSlide(sale: StoreSale, today: string): HeroSlide {
       line: `${ends} Check our Flop Risk before you buy: a cheap game that flopped is still a game that flopped.`,
       cta: `Shop the ${sale.name}`,
     },
-    [],
+    salePicks(games, sale.store, today).map((game) => ({
+      slug: game.slug,
+      title: game.title,
+      poster: null,
+      flopRisk: game.outcomeBand ? null : (game.launchFlopRisk ?? game.flopRisk),
+      band: game.outcomeBand ?? bandFromFlopRisk(game.launchFlopRisk ?? game.flopRisk!),
+      tag: game.outcomeBand ? `Landed ${game.outcomeBand}` : "Safe bet",
+    })),
   );
   slide.theme = sale.store === "epic" ? "epic" : sale.store;
   slide.external = true;
@@ -1447,7 +1503,7 @@ export function buildHeroSlides(
   // The holiday banner owns the hero through Christmas; store sales take over from Dec 26.
   if (!christmasSeason(today))
     rare.unshift(
-      ...heroSales(today).map((sale) => storeSaleSlide(sale, today)),
+      ...heroSales(today).map((sale) => storeSaleSlide(sale, today, facts.games)),
     );
   const regular = [
     newRelease(facts.games, today),
