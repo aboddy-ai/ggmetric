@@ -482,7 +482,7 @@ function SalePanel({ panel, active }: { panel: HeroSalePanel; active: boolean })
 function SalesBoard({ slide, active }: { slide: HeroSlideView; active: boolean }) {
   return (
     <div className="relative h-full overflow-hidden bg-black md:h-[42rem]">
-      <div className="relative z-10 px-4 pt-5 pb-4 sm:px-8 md:pointer-events-none md:absolute md:inset-x-0 md:top-0 md:bg-gradient-to-b md:from-black/75 md:via-black/45 md:to-transparent md:px-0 md:pt-10 md:pb-16">
+      <div className="relative z-10 px-4 pt-5 pb-4 sm:px-8 md:pointer-events-none md:absolute md:inset-x-0 md:top-0 md:bg-gradient-to-b md:from-black/75 md:via-black/45 md:to-transparent md:px-0 md:pt-8 md:pb-16">
         <div className="mx-auto max-w-7xl md:px-8 md:text-center lg:px-10">
           <p className="text-[11px] font-bold tracking-[0.18em] text-[#5ee08a] uppercase md:text-xs">
             {slide.kicker}
@@ -490,7 +490,7 @@ function SalesBoard({ slide, active }: { slide: HeroSlideView; active: boolean }
           <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-white drop-shadow-[0_2px_16px_rgba(0,0,0,0.85)] sm:text-4xl md:text-5xl">
             {slide.title}
           </h2>
-          <p className="mx-auto mt-1.5 max-w-2xl text-sm text-white/85 drop-shadow-[0_1px_8px_rgba(0,0,0,0.8)] md:text-base">
+          <p className="mx-auto mt-1.5 max-w-2xl text-sm text-white/85 drop-shadow-[0_1px_8px_rgba(0,0,0,0.8)] md:max-w-4xl md:text-base">
             {slide.line}
           </p>
         </div>
