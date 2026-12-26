@@ -5,6 +5,7 @@ import { planScore } from "./objective";
 import { slugify } from "./text";
 import { cleanPersonName } from "../lib/studio-leaders";
 import type { Catalog, Cluster } from "./types";
+import { eventTypeFor } from "./types";
 import { UNRELEASED } from "./cancellations";
 
 /** Events that only happen once per studio or game, so a second report within months is the same story. */
@@ -127,7 +128,7 @@ export async function writeClusters(
            type, game_id, studio_id, person_ids, date, date_precision, headline, summary,
            status, confidence, impact
          ) VALUES ($1, $2, $3, $4, $5, 'day', $6, NULL, $7, $8, NULL) RETURNING id`,
-        [cluster.type, gameId, studioId, people, cluster.date, cluster.headline, cluster.status, cluster.confidence],
+        [eventTypeFor(cluster.type, cluster.headline), gameId, studioId, people, cluster.date, cluster.headline, cluster.status, cluster.confidence],
       );
       eventId = created.rows[0].id;
       inserted = true;
