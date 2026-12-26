@@ -15,6 +15,7 @@ const EPIC_LOGO_LIGHT = "https://cdn.simpleicons.org/epicgames/ffffff";
 /** Subscription slides wear the service's colors: its logo scattered behind the art, a tinted wash, its own button. */
 const SERVICE_BRAND = {
   gamepass: {
+    name: "Xbox Game Pass",
     // Xbox's own Game Pass wordmark (green); the backdrop copies are turned white.
     logo: "https://cms-assets.xboxservices.com/assets/dc/a1/dca12e01-f367-4d86-a2c8-1ef23bfd593a.png",
     label: null,
@@ -27,6 +28,7 @@ const SERVICE_BRAND = {
     glow: "radial-gradient(ellipse at 82% 18%, rgba(16,124,16,0.55), transparent 58%), radial-gradient(ellipse at 6% 100%, rgba(16,124,16,0.38), transparent 55%), linear-gradient(to bottom, transparent 62%, rgba(0,0,0,0.6))",
   },
   psplus: {
+    name: "PlayStation Plus",
     logo: "https://cdn.simpleicons.org/playstation/ffffff",
     label: "PlayStation Plus",
     pillLogo: "h-4 md:h-5",
@@ -37,8 +39,9 @@ const SERVICE_BRAND = {
     cta: "bg-[#ffc72c] text-black shadow-[0_0_24px_rgba(255,199,44,0.45)] hover:bg-[#ffd45c]",
     glow: "radial-gradient(ellipse at 82% 18%, rgba(0,112,209,0.6), transparent 58%), radial-gradient(ellipse at 8% 100%, rgba(0,55,145,0.55), transparent 55%), radial-gradient(ellipse at 55% 0%, rgba(255,199,44,0.14), transparent 45%), linear-gradient(to bottom, transparent 62%, rgba(0,0,0,0.6))",
   },
-  // Store sale slides: each store's own colors; Xbox and Nintendo have no hosted mark we can use, so they get a text pill.
+  // Store sale slides: each store's own colors. Xbox and Nintendo use their wordmark logos, so no text label.
   steam: {
+    name: "Steam",
     logo: "https://cdn.simpleicons.org/steam/ffffff",
     label: "Steam Sale",
     pillLogo: "h-4 md:h-5",
@@ -50,6 +53,7 @@ const SERVICE_BRAND = {
     glow: "radial-gradient(ellipse at 82% 18%, rgba(42,71,94,0.75), transparent 58%), radial-gradient(ellipse at 6% 100%, rgba(102,192,244,0.3), transparent 55%), linear-gradient(to bottom, transparent 62%, rgba(0,0,0,0.6))",
   },
   playstation: {
+    name: "PlayStation Store",
     logo: "https://cdn.simpleicons.org/playstation/ffffff",
     label: "PlayStation Store",
     pillLogo: "h-4 md:h-5",
@@ -61,10 +65,12 @@ const SERVICE_BRAND = {
     glow: "radial-gradient(ellipse at 82% 18%, rgba(0,112,209,0.6), transparent 58%), radial-gradient(ellipse at 8% 100%, rgba(0,55,145,0.55), transparent 55%), linear-gradient(to bottom, transparent 62%, rgba(0,0,0,0.6))",
   },
   xbox: {
-    logo: null,
-    label: "Xbox Store",
-    pillLogo: "",
-    marks: ["", "", ""],
+    name: "Xbox Store",
+    // Xbox's own white sphere-and-wordmark, from xbox.com's header.
+    logo: "https://cms-assets.xboxservices.com/assets/3f/68/3f68325f-da5c-4091-94b7-6c3c967db98c.png",
+    label: null,
+    pillLogo: "h-3.5 md:h-4",
+    marks: ["h-auto w-[22rem] md:w-[40rem]", "h-auto w-56", "h-auto w-72"],
     whiten: false,
     pill: "bg-[#107c10] text-white shadow-[0_0_24px_rgba(16,124,16,0.6)]",
     kicker: "text-[#9be89b]",
@@ -72,10 +78,12 @@ const SERVICE_BRAND = {
     glow: "radial-gradient(ellipse at 82% 18%, rgba(16,124,16,0.55), transparent 58%), radial-gradient(ellipse at 6% 100%, rgba(16,124,16,0.38), transparent 55%), linear-gradient(to bottom, transparent 62%, rgba(0,0,0,0.6))",
   },
   nintendo: {
-    logo: null,
-    label: "Nintendo eShop",
-    pillLogo: "",
-    marks: ["", "", ""],
+    name: "Nintendo eShop",
+    // Nintendo's racetrack logo, taken from nintendo.com's header and turned white.
+    logo: "/brand/nintendo-white.svg",
+    label: null,
+    pillLogo: "h-4 md:h-5",
+    marks: ["h-auto w-[22rem] md:w-[40rem]", "h-auto w-56", "h-auto w-72"],
     whiten: false,
     pill: "bg-[#e60012] text-white shadow-[0_0_24px_rgba(230,0,18,0.55)]",
     kicker: "text-[#ff8a8a]",
@@ -365,7 +373,8 @@ function saleLook(store: HeroSalePanel["store"]) {
   if (store === "epic")
     return {
       logo: EPIC_LOGO_LIGHT,
-      label: "Epic",
+      label: "Epic" as string | null,
+      name: "Epic Games Store",
       kicker: "text-white/75",
       cta: "bg-white text-black hover:bg-white/85",
       glow: "radial-gradient(ellipse at 50% 0%, rgba(255,255,255,0.16), transparent 62%), #0d0d0d",
@@ -374,8 +383,10 @@ function saleLook(store: HeroSalePanel["store"]) {
   const brand = SERVICE_BRAND[store];
   return {
     logo: brand.logo,
-    // "Steam Sale" is the slide pill's wording; the column just names the store.
-    label: brand.label === "Steam Sale" ? "Steam" : brand.label,
+    // "Steam Sale" is the slide pill's wording; the column just names the store. Wordmark logos (Xbox, Nintendo)
+    // have no label and stand alone.
+    label: (brand.label === "Steam Sale" ? "Steam" : brand.label) as string | null,
+    name: brand.name as string,
     kicker: brand.kicker,
     cta: brand.cta,
     glow: `${brand.glow}, #0b0b0f`,
@@ -419,9 +430,14 @@ function SalePanel({ panel, active }: { panel: HeroSalePanel; active: boolean })
         <div className="flex items-center gap-2 text-sm font-extrabold text-white md:text-base">
           {look.logo ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={look.logo} alt="" aria-hidden className="h-4 w-auto shrink-0 md:h-5" />
+            <img
+              src={look.logo}
+              alt={look.label ? "" : look.name}
+              aria-hidden={look.label ? true : undefined}
+              className="h-4 w-auto shrink-0 md:h-5"
+            />
           ) : null}
-          <span className="truncate">{look.label}</span>
+          {look.label ? <span className="truncate">{look.label}</span> : null}
         </div>
         <div className={`mt-1 text-xs font-semibold ${look.kicker}`} title={panel.saleName}>
           {panel.ends}
@@ -736,7 +752,7 @@ function HeroFrame({
               {brand.logo ? (
                 <img
                   src={brand.logo}
-                  alt={brand.label ? "" : "Xbox Game Pass"}
+                  alt={brand.label ? "" : brand.name}
                   className={`w-auto ${brand.pillLogo}`}
                 />
               ) : null}
