@@ -5,6 +5,7 @@ import { APPROVED_FACT_REVIEWS, REJECTED_FACT_REVIEWS } from "@/content/fact-rev
 import { draftGameScore, insertScoreSnapshot, type GameRow } from "./baseline";
 import { slugify } from "./text";
 import { cleanPersonName } from "../lib/studio-leaders";
+import { eventTypeFor } from "./types";
 
 type Db = {
   query: <T extends QueryResultRow = QueryResultRow>(text: string, params?: unknown[]) => Promise<QueryResult<T>>;
@@ -522,7 +523,7 @@ export async function saveStudioFindings(
         `INSERT INTO events (type, game_id, studio_id, date, date_precision, headline, summary, status, confidence)
          VALUES ($1, $2, $3, $4, $5, $6, $7, 'confirmed', 0.8) RETURNING id`,
         [
-          event.type,
+          eventTypeFor(event.type, event.headline),
           event.game ? (gameIds.get(event.game) ?? null) : null,
           next.id,
           event.date,
