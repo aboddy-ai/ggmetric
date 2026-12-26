@@ -7,7 +7,7 @@ import { tinyArt } from "@/lib/tiny-art";
 import { GameArt } from "@/components/game-art";
 import { ScoreRing } from "@/components/score-ring";
 import { StudioMark } from "@/components/studio-mark";
-import type { HeroLineupItem, HeroSlide } from "@/lib/hero-slides";
+import type { HeroLineupItem, HeroSalePanel, HeroSlide } from "@/lib/hero-slides";
 
 const EPIC_LOGO_DARK = "https://cdn.simpleicons.org/epicgames/000000";
 const EPIC_LOGO_LIGHT = "https://cdn.simpleicons.org/epicgames/ffffff";
@@ -360,6 +360,145 @@ export function HeroSlider({
   );
 }
 
+/** Each store's colors on the all-stores sale slide (Epic isn't a SERVICE_BRAND theme: it has its own slide style). */
+function saleLook(store: HeroSalePanel["store"]) {
+  if (store === "epic")
+    return {
+      logo: EPIC_LOGO_LIGHT,
+      label: "Epic",
+      kicker: "text-white/75",
+      cta: "bg-white text-black hover:bg-white/85",
+      glow: "radial-gradient(ellipse at 50% 0%, rgba(255,255,255,0.16), transparent 62%), #0d0d0d",
+      ring: "border-white/20",
+    };
+  const brand = SERVICE_BRAND[store];
+  return {
+    logo: brand.logo,
+    // "Steam Sale" is the slide pill's wording; the column just names the store.
+    label: brand.label === "Steam Sale" ? "Steam" : brand.label,
+    kicker: brand.kicker,
+    cta: brand.cta,
+    glow: `${brand.glow}, #0b0b0f`,
+    ring: "border-white/15",
+  };
+}
+
+function SalePanel({
+  panel,
+  active,
+  shownOnPhone,
+}: {
+  panel: HeroSalePanel;
+  active: boolean;
+  /** Phones show one store per visit; the rest are desktop-only. */
+  shownOnPhone: boolean;
+}) {
+  const look = saleLook(panel.store);
+  const pick = panel.picks[0] ?? null;
+  const [broken, setBroken] = useState(false);
+  return (
+    <div
+      className={`${shownOnPhone ? "flex" : "hidden md:flex"} min-w-0 items-center gap-4 overflow-hidden rounded-md border p-3 md:flex-col md:items-stretch md:gap-3 md:p-4 ${look.ring}`}
+      style={{ background: look.glow }}
+    >
+      {pick?.poster && !broken ? (
+        <Link
+          href={pick.slug ? `/games/${pick.slug}` : panel.href}
+          className="group block w-24 shrink-0 md:order-2 md:w-full"
+        >
+          <div className="relative aspect-[3/4] w-full overflow-hidden rounded-sm bg-white/10 shadow-[0_12px_32px_rgba(0,0,0,0.5)]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={cloudflareLoader({ src: pick.poster, width: 384 })}
+              alt={`${pick.title} cover`}
+              loading={active ? "eager" : "lazy"}
+              decoding="async"
+              onError={() => setBroken(true)}
+              className="size-full object-cover transition group-hover:scale-[1.03]"
+            />
+          </div>
+          <div className="mt-1.5 hidden md:block">
+            <div className="truncate text-xs font-bold text-white">{pick.title}</div>
+            {pick.tag ? <div className="text-[11px] text-white/65">{pick.tag}</div> : null}
+          </div>
+        </Link>
+      ) : null}
+      <div className="min-w-0 flex-1 md:order-1 md:flex-none">
+        <div className="flex items-center gap-2 text-sm font-extrabold text-white md:text-base">
+          {look.logo ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={look.logo} alt="" aria-hidden className="h-4 w-auto shrink-0 md:h-5" />
+          ) : null}
+          <span className="truncate">{look.label}</span>
+        </div>
+        <div className={`mt-1 text-xs font-semibold ${look.kicker}`} title={panel.saleName}>
+          {panel.ends}
+        </div>
+      </div>
+      <div className="flex shrink-0 flex-col gap-1.5 md:order-3 md:mt-auto">
+        <a
+          href={panel.href}
+          target="_blank"
+          rel="nofollow noopener"
+          className={`inline-flex items-center justify-center gap-1 rounded-sm px-3 py-1.5 text-xs font-extrabold transition md:py-2 md:text-sm ${look.cta}`}
+        >
+          Shop<span className="hidden md:inline"> the sale</span>
+          <span aria-hidden>&#8599;</span>
+        </a>
+        {panel.article ? (
+          <Link
+            href={`/articles/${panel.article}`}
+            className="inline-flex items-center justify-center gap-1 rounded-sm border border-white/25 bg-black/30 px-3 py-1.5 text-xs font-bold md:py-2 text-white transition hover:border-white/60 hover:bg-black/45 md:text-sm"
+          >
+            What We&apos;d Buy<span aria-hidden>&rarr;</span>
+          </Link>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+/** Every live store sale on one slide: a column per store on desktop, a row per store on phones. */
+function SalesBoard({ slide, active }: { slide: HeroSlideView; active: boolean }) {
+  const panels = slide.sales ?? [];
+  // Phones get one store, picked at random each visit (after load, so server and browser HTML match).
+  const [phonePick, setPhonePick] = useState(0);
+  useEffect(() => {
+    setPhonePick(Math.floor(Math.random() * panels.length));
+  }, [panels.length]);
+  return (
+    <div className="relative h-full overflow-hidden bg-[#070709] md:min-h-[42rem]">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            "radial-gradient(ellipse at 15% 0%, rgba(94,224,138,0.14), transparent 55%), radial-gradient(ellipse at 90% 100%, rgba(0,112,209,0.16), transparent 55%)",
+        }}
+      />
+      <div className="relative mx-auto flex w-full max-w-7xl flex-col justify-center px-4 pt-6 pb-12 sm:px-8 md:min-h-[42rem] md:py-12 lg:px-10">
+        <p className="text-[11px] font-bold tracking-[0.18em] text-[#5ee08a] uppercase md:text-xs">
+          {slide.kicker}
+        </p>
+        <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-white sm:text-4xl md:text-5xl">
+          {slide.title}
+        </h2>
+        <p className="mt-2 max-w-2xl text-sm text-white/80 md:text-base">{slide.line}</p>
+        <div className="mt-5 grid grid-cols-1 gap-2 md:mt-8 md:grid-cols-5 md:gap-4">
+          {panels.map((panel, panelIndex) => (
+            <SalePanel
+              key={panel.href}
+              panel={panel}
+              active={active}
+              shownOnPhone={panelIndex === phonePick}
+            />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function HeroFrame({
   slide,
   active,
@@ -367,6 +506,7 @@ function HeroFrame({
   slide: HeroSlideView;
   active: boolean;
 }) {
+  if (slide.sales?.length) return <SalesBoard slide={slide} active={active} />;
   const long = slide.title.length > 48;
   const titleClass = `mt-1 max-w-3xl font-extrabold tracking-tight text-balance text-white drop-shadow-[0_2px_16px_rgba(0,0,0,0.85)] md:mt-2 ${
     long
