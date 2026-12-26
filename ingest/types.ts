@@ -50,6 +50,18 @@ export const EVENT_TYPES = [
 
 export type EventType = (typeof EVENT_TYPES)[number];
 
+/** Demos, trailers, theme songs and betas are news about a game, not its release. Open betas of free games count. */
+const NOT_A_LAUNCH =
+  /\b(demo|trailer|teaser|theme song|soundtrack|ost|playtest|closed beta|beta test|music video)\b/i;
+
+/**
+ * Every writer of events passes its type through here: a "launch" whose headline is a demo or trailer is saved as a
+ * reveal, so it stays off the launch highlights (Stranger Than Heaven's demo and theme song were, Dec 2026).
+ */
+export function eventTypeFor<T extends string | undefined>(type: T, headline: string): T | "reveal" {
+  return type === "launch" && NOT_A_LAUNCH.test(headline) ? "reveal" : type;
+}
+
 export type Classified = {
   type: EventType;
   studio: string;
