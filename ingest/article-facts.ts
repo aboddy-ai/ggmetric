@@ -4,6 +4,7 @@ import {
   type Article,
   type ArticleFact,
 } from "../lib/articles";
+import { eventTypeFor } from "./types";
 
 /**
  * Articles to data: every fact an article lists becomes a highlight (an event) on its game or studio, backed by the
@@ -165,7 +166,7 @@ export async function syncArticleFacts(
             `INSERT INTO events (type, game_id, studio_id, date, date_precision, headline, summary, status, confidence)
              VALUES ($1, $2, $3, $4, $5, $6, $7, 'confirmed', 0.9) RETURNING id`,
             [
-              fact.type,
+              eventTypeFor(fact.type, fact.headline),
               game?.id ?? null,
               studioId,
               fact.date,
