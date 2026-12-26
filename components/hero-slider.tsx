@@ -368,29 +368,35 @@ export function HeroSlider({
   );
 }
 
-/** Each store's colors on the all-stores sale slide (Epic isn't a SERVICE_BRAND theme: it has its own slide style). */
+/** Each store's band on the all-stores sale slide: its color top to bottom, its logo, its button style. */
+const SALE_BAND: Record<HeroSalePanel["store"], string> = {
+  nintendo: "linear-gradient(to bottom, #e60012 0%, #a3000d 45%, #3d0005 100%)",
+  playstation: "linear-gradient(to bottom, #0070d1 0%, #00439c 45%, #001a40 100%)",
+  xbox: "linear-gradient(to bottom, #107c10 0%, #0b5a0b 45%, #032103 100%)",
+  steam: "linear-gradient(to bottom, #2a475e 0%, #1b2838 45%, #0b1118 100%)",
+  epic: "linear-gradient(to bottom, #3a3a3a 0%, #1e1e1e 45%, #080808 100%)",
+};
+
 function saleLook(store: HeroSalePanel["store"]) {
   if (store === "epic")
     return {
       logo: EPIC_LOGO_LIGHT,
       label: "Epic" as string | null,
       name: "Epic Games Store",
-      kicker: "text-white/75",
       cta: "bg-white text-black hover:bg-white/85",
-      glow: "radial-gradient(ellipse at 50% 0%, rgba(255,255,255,0.16), transparent 62%), #0d0d0d",
-      ring: "border-white/20",
     };
   const brand = SERVICE_BRAND[store];
   return {
     logo: brand.logo,
-    // "Steam Sale" is the slide pill's wording; the column just names the store. Wordmark logos (Xbox, Nintendo)
+    // "Steam Sale" is the slide pill's wording; the band just names the store. Wordmark logos (Xbox, Nintendo)
     // have no label and stand alone.
     label: (brand.label === "Steam Sale" ? "Steam" : brand.label) as string | null,
     name: brand.name as string,
-    kicker: brand.kicker,
-    cta: brand.cta,
-    glow: `${brand.glow}, #0b0b0f`,
-    ring: "border-white/15",
+    // Bands are already the store's color, so the button flips to white with the store's color as text.
+    cta:
+      store === "steam"
+        ? "bg-[#66c0f4] text-black hover:bg-[#8fd2f8]"
+        : "bg-white text-black hover:bg-white/85",
   };
 }
 
@@ -399,17 +405,40 @@ function SalePanel({ panel, active }: { panel: HeroSalePanel; active: boolean })
   const pick = panel.picks[0] ?? null;
   const [broken, setBroken] = useState(false);
   return (
-    // Phones: one compact row per store, so all five fit. Desktop: a full-height column, cover filling the middle.
+    // Phones: a full-width row per store (Epic is left off to keep the hero short). Desktop: a full-height band
+    // edge to edge, its content sitting under the shared heading.
     <div
-      className={`flex min-w-0 items-center gap-3 overflow-hidden rounded-md border p-2.5 md:h-full md:flex-col md:items-stretch md:gap-3 md:p-4 ${look.ring}`}
-      style={{ background: look.glow }}
+      className={`min-w-0 items-center gap-3 px-4 py-3 sm:px-8 md:h-full md:flex-col md:items-center md:justify-end md:gap-3 md:px-4 md:pt-48 md:pb-14 md:text-center lg:px-6 ${panel.store === "epic" ? "hidden md:flex" : "flex"}`}
+      style={{ background: SALE_BAND[panel.store] }}
     >
+      <div className="min-w-0 flex-1 md:flex-none">
+        <div className="flex items-center gap-2 text-sm font-extrabold text-white md:justify-center md:text-lg">
+          {look.logo ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={look.logo}
+              alt={look.label ? "" : look.name}
+              aria-hidden={look.label ? true : undefined}
+              className="h-4 w-auto shrink-0 md:h-6"
+            />
+          ) : null}
+          {look.label ? <span className="truncate">{look.label}</span> : null}
+        </div>
+        <div className="mt-1 text-xs font-semibold text-white/85 md:text-sm" title={panel.saleName}>
+          {panel.ends}
+        </div>
+        {pick ? (
+          <div className="mt-0.5 truncate text-[11px] text-white/70 md:hidden">
+            Pick: {pick.title}
+          </div>
+        ) : null}
+      </div>
       {pick?.poster && !broken ? (
         <Link
           href={pick.slug ? `/games/${pick.slug}` : panel.href}
-          className="group block w-14 shrink-0 md:order-2 md:flex md:min-h-0 md:w-full md:flex-1 md:flex-col"
+          className="group order-first block w-12 shrink-0 md:order-none md:w-full md:max-w-[13rem]"
         >
-          <div className="relative aspect-[3/4] w-full overflow-hidden rounded-sm bg-white/10 shadow-[0_12px_32px_rgba(0,0,0,0.5)] md:aspect-auto md:min-h-[14rem] md:flex-1">
+          <div className="relative aspect-[3/4] w-full overflow-hidden rounded-sm bg-black/20 shadow-[0_16px_40px_rgba(0,0,0,0.55)]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={cloudflareLoader({ src: pick.poster, width: 384 })}
@@ -417,38 +446,16 @@ function SalePanel({ panel, active }: { panel: HeroSalePanel; active: boolean })
               loading={active ? "eager" : "lazy"}
               decoding="async"
               onError={() => setBroken(true)}
-              className="absolute inset-0 size-full object-cover object-top transition group-hover:scale-[1.03]"
+              className="size-full object-cover transition group-hover:scale-[1.03]"
             />
           </div>
           <div className="mt-1.5 hidden md:block">
             <div className="truncate text-xs font-bold text-white">{pick.title}</div>
-            {pick.tag ? <div className="text-[11px] text-white/65">{pick.tag}</div> : null}
+            {pick.tag ? <div className="text-[11px] text-white/75">{pick.tag}</div> : null}
           </div>
         </Link>
       ) : null}
-      <div className="min-w-0 flex-1 md:order-1 md:flex-none">
-        <div className="flex items-center gap-2 text-sm font-extrabold text-white md:text-base">
-          {look.logo ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={look.logo}
-              alt={look.label ? "" : look.name}
-              aria-hidden={look.label ? true : undefined}
-              className="h-4 w-auto shrink-0 md:h-5"
-            />
-          ) : null}
-          {look.label ? <span className="truncate">{look.label}</span> : null}
-        </div>
-        <div className={`mt-1 text-xs font-semibold ${look.kicker}`} title={panel.saleName}>
-          {panel.ends}
-        </div>
-        {pick ? (
-          <div className="mt-0.5 truncate text-[11px] text-white/60 md:hidden">
-            Pick: {pick.title}
-          </div>
-        ) : null}
-      </div>
-      <div className="flex w-28 shrink-0 flex-col gap-1.5 md:order-3 md:w-auto">
+      <div className="flex w-28 shrink-0 flex-col gap-1.5 md:w-full md:max-w-[13rem]">
         <a
           href={panel.href}
           target="_blank"
@@ -461,7 +468,7 @@ function SalePanel({ panel, active }: { panel: HeroSalePanel; active: boolean })
         {panel.article ? (
           <Link
             href={`/articles/${panel.article}`}
-            className="inline-flex items-center justify-center gap-1 rounded-sm border border-white/25 bg-black/30 px-2 py-1.5 text-xs font-bold text-white transition hover:border-white/60 hover:bg-black/45 md:px-3 md:py-2 md:text-sm"
+            className="inline-flex items-center justify-center gap-1 rounded-sm border border-white/40 bg-black/25 px-2 py-1.5 text-xs font-bold text-white transition hover:border-white/80 hover:bg-black/40 md:px-3 md:py-2 md:text-sm"
           >
             What We&apos;d Buy<span aria-hidden className="hidden md:inline">&rarr;</span>
           </Link>
@@ -471,31 +478,27 @@ function SalePanel({ panel, active }: { panel: HeroSalePanel; active: boolean })
   );
 }
 
-/** Every live store sale on one slide: a full-height column per store on desktop, a row per store on phones. */
+/** Every live store sale on one slide: edge-to-edge color bands per store, the heading floating across the top. */
 function SalesBoard({ slide, active }: { slide: HeroSlideView; active: boolean }) {
   return (
-    <div className="relative h-full overflow-hidden bg-[#070709] md:min-h-[42rem]">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background:
-            "radial-gradient(ellipse at 15% 0%, rgba(94,224,138,0.14), transparent 55%), radial-gradient(ellipse at 90% 100%, rgba(0,112,209,0.16), transparent 55%)",
-        }}
-      />
-      <div className="relative mx-auto flex w-full max-w-7xl flex-col px-4 pt-6 pb-12 sm:px-8 md:h-[42rem] md:pt-8 md:pb-12 lg:px-10">
-        <p className="text-[11px] font-bold tracking-[0.18em] text-[#5ee08a] uppercase md:text-xs">
-          {slide.kicker}
-        </p>
-        <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-white sm:text-4xl md:text-4xl">
-          {slide.title}
-        </h2>
-        <p className="mt-1.5 max-w-2xl text-sm text-white/80 md:text-base">{slide.line}</p>
-        <div className="mt-4 grid grid-cols-1 gap-2 md:mt-6 md:min-h-0 md:flex-1 md:grid-cols-5 md:gap-4">
-          {(slide.sales ?? []).map((panel) => (
-            <SalePanel key={panel.href} panel={panel} active={active} />
-          ))}
+    <div className="relative h-full overflow-hidden bg-black md:h-[42rem]">
+      <div className="relative z-10 px-4 pt-5 pb-4 sm:px-8 md:pointer-events-none md:absolute md:inset-x-0 md:top-0 md:bg-gradient-to-b md:from-black/75 md:via-black/45 md:to-transparent md:px-0 md:pt-10 md:pb-16">
+        <div className="mx-auto max-w-7xl md:px-8 md:text-center lg:px-10">
+          <p className="text-[11px] font-bold tracking-[0.18em] text-[#5ee08a] uppercase md:text-xs">
+            {slide.kicker}
+          </p>
+          <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-white drop-shadow-[0_2px_16px_rgba(0,0,0,0.85)] sm:text-4xl md:text-5xl">
+            {slide.title}
+          </h2>
+          <p className="mx-auto mt-1.5 max-w-2xl text-sm text-white/85 drop-shadow-[0_1px_8px_rgba(0,0,0,0.8)] md:text-base">
+            {slide.line}
+          </p>
         </div>
+      </div>
+      <div className="grid grid-cols-1 pb-10 md:h-full md:grid-cols-5 md:pb-0">
+        {(slide.sales ?? []).map((panel) => (
+          <SalePanel key={panel.href} panel={panel} active={active} />
+        ))}
       </div>
     </div>
   );
