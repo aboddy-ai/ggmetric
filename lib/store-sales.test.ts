@@ -42,11 +42,14 @@ test("store sale slide tells the reader where they're going", () => {
   assert.match(slide.line, /^Ends tomorrow\./);
 });
 
-test("a sale with our picks article opens the article, not the store", () => {
+test("a sale with our picks article keeps the store button and links the article under it", () => {
   const slide = storeSaleSlide(STORE_SALES[0], "2027-01-03");
-  assert.equal(slide.external, false);
-  assert.equal(slide.href, "/articles/steam-winter-sale-2026-what-we-would-buy");
-  assert.equal(slide.cta, "What We'd Buy");
+  assert.equal(slide.external, true);
+  assert.equal(slide.href, "/go/sale/steam-2026-12-17");
+  assert.deepEqual(slide.extraLink, {
+    href: "/articles/steam-winter-sale-2026-what-we-would-buy",
+    label: "What We'd Buy",
+  });
   assert.match(slide.line, /^Ends tomorrow\./);
 });
 
@@ -108,6 +111,11 @@ test("sale picks are released games on that store that held up, best first", () 
   ];
   assert.deepEqual(salePicks(games, "playstation", "2026-12-26").map((g) => g.slug), ["hit", "solid", "open"]);
   assert.deepEqual(salePicks(games, "steam", "2026-12-26").map((g) => g.slug), ["pc-only"]);
+  const shared = game("shared-hit", { outcomeBand: "Hit", successScore: 95, platforms: ["PS5", "PC", "Mac"] });
+  assert.deepEqual(
+    salePicks([shared, ...games], "playstation", "2026-12-26").map((g) => g.slug),
+    ["hit", "solid", "shared-hit", "open"],
+  );
   const slide = storeSaleSlide(STORE_SALES.find((s) => s.store === "playstation")!, "2026-12-26", games);
   assert.deepEqual(slide.lineup.map((item) => item.tag), ["Landed Hit", "Landed Solid", "Safe bet"]);
 });
