@@ -281,6 +281,8 @@ export default async function HomePage() {
     epicJokes: EPIC_JOKES,
   });
   const highlights = selectHighlights(facts.events, today);
+  // Games already on a store-sale slide, so the next store shows different ones.
+  const saleShown = new Set<string>();
   const heroSlides: HeroSlideView[] = (
     await Promise.all(
       slides.map(async (slide) => {
@@ -288,10 +290,14 @@ export default async function HomePage() {
           ...item,
           poster: (item.slug ? gameArt(item.slug)?.cover : null) ?? item.poster,
         }));
-        // Store sales pick extra games; show only ones with box art, four or two so the grid stays full.
+        // Store sales pick extra games; show only ones with box art, four or two so the grid stays full, and none
+        // another store's slide already shows (Steam and Epic are both PC).
         if (slide.type === "store-sale") {
-          const withArt = lineup.filter((item) => item.poster);
+          const withArt = lineup.filter(
+            (item) => item.poster && !(item.slug && saleShown.has(item.slug)),
+          );
           lineup = withArt.slice(0, withArt.length >= 4 ? 4 : withArt.length >= 2 ? 2 : 0);
+          for (const item of lineup) if (item.slug) saleShown.add(item.slug);
         }
         const cover = slide.artSlug
           ? (gameArt(slide.artSlug)?.cover ?? null)
