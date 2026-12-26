@@ -570,7 +570,7 @@ export default async function HomePage() {
 
         <Shelf
           title="Major Highlights"
-          note="Layoffs, leads leaving, delays, restarts, live-service pivots, acquisitions, sales, closures, and launches. Newest first."
+          note="Layoffs, leads leaving, delays, restarts, live-service pivots, acquisitions, sales, closures, launches, and controversies. Newest first."
         >
           <p className="-mt-1 mb-3">
             <Link
