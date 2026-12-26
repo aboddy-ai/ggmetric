@@ -776,6 +776,20 @@ function HeroFrame({
                 {slide.ctaNote}
               </p>
             ) : null}
+            {slide.extraLink ? (
+              <Link
+                href={slide.extraLink.href}
+                className="group mt-3 flex w-full items-center justify-center gap-1.5 rounded-sm border border-white/25 bg-black/30 px-4 py-2 text-sm font-bold text-white transition hover:border-white/60 hover:bg-black/45 sm:inline-flex sm:w-auto"
+              >
+                {slide.extraLink.label}
+                <span
+                  aria-hidden
+                  className="transition-transform group-hover:translate-x-1"
+                >
+                  &rarr;
+                </span>
+              </Link>
+            ) : null}
           </div>
         ) : null}
       </div>
