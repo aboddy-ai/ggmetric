@@ -1,5 +1,5 @@
 import { awardHeroIsLive } from "./awards";
-import { heroSales, saleId, type StoreSale } from "./store-sales";
+import { heroSales, liveSales, saleId, type StoreSale } from "./store-sales";
 import {
   bandsOff,
   bandsOffLabel,
@@ -148,7 +148,8 @@ export type HeroSlide = {
     | "grade-day"
     | "crowd-split"
     | "epic-free"
-    | "store-sale";
+    | "store-sale"
+    | "store-sales";
   subject: string;
   kicker: string;
   title: string;
@@ -189,6 +190,23 @@ export type HeroSlide = {
   ctaNote?: string | null;
   /** A second, in-site link under the button (a store sale's deals article). */
   extraLink?: { href: string; label: string } | null;
+  /** The all-stores sale slide: one column per live store sale. */
+  sales?: HeroSalePanel[];
+};
+
+/** One store's column on the all-stores sale slide. */
+export type HeroSalePanel = {
+  store: StoreSale["store"];
+  storeName: string;
+  saleName: string;
+  /** "Ends Jan 3", "Ends today", "Into January". */
+  ends: string;
+  /** The store's sale page, through our /go/sale redirect. */
+  href: string;
+  /** Our What We'd Buy article for this sale. */
+  article: string | null;
+  /** Candidate picks, best first; the page keeps the first one with box art that no other column shows. */
+  picks: HeroLineupItem[];
 };
 
 const RARE_CAP = 2;
@@ -1245,6 +1263,59 @@ export function salePicks(
     .slice(0, limit);
 }
 
+function salePickItems(games: HeroGame[], store: StoreSale["store"], today: string): HeroLineupItem[] {
+  return salePicks(games, store, today).map((game) => ({
+    slug: game.slug,
+    title: game.title,
+    poster: null,
+    flopRisk: game.outcomeBand ? null : (game.launchFlopRisk ?? game.flopRisk),
+    band: game.outcomeBand ?? bandFromFlopRisk(game.launchFlopRisk ?? game.flopRisk!),
+    tag: game.outcomeBand ? `Landed ${game.outcomeBand}` : "Safe bet",
+  }));
+}
+
+/** How long a sale runs, for its column: "Dec 17 – Jan 4 · 9 days left". Estimated end dates aren't printed. */
+export function saleEnds(sale: StoreSale, today: string): string {
+  if (sale.estimated) return `${shortDate(sale.start)} – into January`;
+  const daysLeft = Math.max(0, daysBetween(today, sale.end));
+  const left =
+    daysLeft === 0 ? "ends today" : daysLeft === 1 ? "ends tomorrow" : `${daysLeft} days left`;
+  return `${shortDate(sale.start)} – ${shortDate(sale.end)} · ${left}`;
+}
+
+/** Two or more store sales live: one slide with a column per store, so none waits for its day in the rotation. */
+export function storeSalesSlide(
+  sales: StoreSale[],
+  today: string,
+  games: HeroGame[] = [],
+): HeroSlide {
+  const slide = lineupSlide(
+    {
+      id: `store-sales:${sales.map((sale) => saleId(sale)).join("+")}`,
+      type: "store-sales",
+      kicker: `${sales.length} stores, live now`,
+      // One heading over every store, so the columns don't each repeat "sale".
+      title: /-(12|01)-/.test(`-${today.slice(5, 7)}-`) ? "Holiday Sales Are Live" : "Store Sales Are Live",
+      href: null,
+      stat: "",
+      statLabel: "",
+      line: "Check our Flop Risk before you buy: a cheap game that flopped is still a game that flopped.",
+      cta: null,
+    },
+    [],
+  );
+  slide.sales = sales.map((sale) => ({
+    store: sale.store,
+    storeName: sale.storeName,
+    saleName: sale.name,
+    ends: saleEnds(sale, today),
+    href: `/go/sale/${saleId(sale)}`,
+    article: sale.article ?? null,
+    picks: salePickItems(games, sale.store, today),
+  }));
+  return slide;
+}
+
 export function storeSaleSlide(
   sale: StoreSale,
   today: string,
@@ -1270,14 +1341,7 @@ export function storeSaleSlide(
       line: `${ends} Check our Flop Risk before you buy: a cheap game that flopped is still a game that flopped.`,
       cta: `Shop the ${sale.name}`,
     },
-    salePicks(games, sale.store, today).map((game) => ({
-      slug: game.slug,
-      title: game.title,
-      poster: null,
-      flopRisk: game.outcomeBand ? null : (game.launchFlopRisk ?? game.flopRisk),
-      band: game.outcomeBand ?? bandFromFlopRisk(game.launchFlopRisk ?? game.flopRisk!),
-      tag: game.outcomeBand ? `Landed ${game.outcomeBand}` : "Safe bet",
-    })),
+    salePickItems(games, sale.store, today),
   );
   slide.theme = sale.store === "epic" ? "epic" : sale.store;
   // The store stays the main button; our picks article is a second link under it.
@@ -1523,7 +1587,9 @@ export function buildHeroSlides(
   // The holiday banner owns the hero through Christmas; store sales take over from Dec 26.
   if (!christmasSeason(today))
     rare.unshift(
-      ...heroSales(today).map((sale) => storeSaleSlide(sale, today, facts.games)),
+      ...(liveSales(today).length >= 2
+        ? [storeSalesSlide(liveSales(today), today, facts.games)]
+        : heroSales(today).map((sale) => storeSaleSlide(sale, today, facts.games))),
     );
   const regular = [
     newRelease(facts.games, today),
