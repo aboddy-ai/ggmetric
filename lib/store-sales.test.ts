@@ -8,7 +8,7 @@ import {
   saleRedirectUrl,
   STORE_SALES,
 } from "./store-sales";
-import { christmasSeason, storeSaleSlide } from "./hero-slides";
+import { christmasSeason, salePicks, storeSaleSlide, type HeroGame } from "./hero-slides";
 
 test("live sales are the ones running today, soonest ending first", () => {
   assert.deepEqual(
@@ -71,4 +71,25 @@ test("an estimated sale doesn't claim an exact end date", () => {
   assert.match(slide.line, /^Runs into January\./);
   assert.equal(slide.ctaNote, "You'll be taken to the Xbox Store.");
   assert.equal(slide.theme, "xbox");
+});
+
+test("sale picks are released games on that store that held up, best first", () => {
+  const game = (slug: string, over: Partial<HeroGame>): HeroGame => ({
+    slug, title: slug, studioSlug: "s", studioName: "S", releaseDate: "2026-06-01", releaseWindow: null,
+    platforms: ["PS5"], cancelled: false, locked: false, flopRisk: 30, launchFlopRisk: null,
+    calledBand: null, outcomeBand: null, successScore: null, ...over,
+  });
+  const games = [
+    game("solid", { outcomeBand: "Solid", successScore: 66 }),
+    game("hit", { outcomeBand: "Hit", successScore: 81 }),
+    game("flop", { outcomeBand: "Flop" }),
+    game("open", { flopRisk: 20 }),
+    game("risky", { flopRisk: 60 }),
+    game("pc-only", { outcomeBand: "Hit", platforms: ["PC"] }),
+    game("unreleased", { releaseDate: "2027-03-01", flopRisk: 10 }),
+  ];
+  assert.deepEqual(salePicks(games, "playstation", "2026-12-26").map((g) => g.slug), ["hit", "solid", "open"]);
+  assert.deepEqual(salePicks(games, "steam", "2026-12-26").map((g) => g.slug), ["pc-only"]);
+  const slide = storeSaleSlide(STORE_SALES.find((s) => s.store === "playstation")!, "2026-12-26", games);
+  assert.deepEqual(slide.lineup.map((item) => item.tag), ["Landed Hit", "Landed Solid", "Safe bet"]);
 });
