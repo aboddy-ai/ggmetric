@@ -1,9 +1,9 @@
 import { personPageIndexable } from "@/lib/index-inputs";
 import { newestRole, personSnippet } from "@/lib/snippets";
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import Link from "next/link";
 import { JsonLd } from "@/components/json-ld";
-import { MissingSlug } from "@/components/missing";
 import { formatPrecision } from "@/lib/format";
 import { crumbGraph, pageMeta, siteOrigin } from "@/lib/search";
 import { getPersonNote } from "@/lib/site-pages";
@@ -15,11 +15,8 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const person = await getPersonNote(slug);
-  if (!person)
-    return {
-      title: "Person not found · GGMetric",
-      robots: { index: false, follow: true },
-    };
+  // A real 404 (not a 200 "not found" page), so Google drops dead people URLs.
+  if (!person) notFound();
   const snippet = personSnippet(person);
   return pageMeta({
     title: snippet.title,
@@ -36,7 +33,7 @@ export default async function PersonPage({
 }) {
   const { slug } = await params;
   const person = await getPersonNote(slug);
-  if (!person) return <MissingSlug kind="person" slug={slug} />;
+  if (!person) notFound();
   // Likely current: a dated role with no end, at a studio or company (not a single game credit).
   const newest = newestRole(person.roles);
   const current = newest.current ? newest.role : null;
