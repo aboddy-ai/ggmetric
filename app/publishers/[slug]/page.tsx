@@ -1,9 +1,9 @@
 import { publisherPageIndexable } from "@/lib/index-inputs";
 import { publisherSnippet } from "@/lib/snippets";
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import Link from "next/link";
 import { JsonLd } from "@/components/json-ld";
-import { MissingSlug } from "@/components/missing";
 import { displayRelease } from "@/lib/format";
 import { crumbGraph, pageMeta, siteOrigin } from "@/lib/search";
 import { getPublisherNote } from "@/lib/site-pages";
@@ -15,11 +15,8 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const publisher = await getPublisherNote(slug);
-  if (!publisher)
-    return {
-      title: "Publisher not found · GGMetric",
-      robots: { index: false, follow: true },
-    };
+  // A real 404 (not a 200 "not found" page), so Google drops dead publisher URLs.
+  if (!publisher) notFound();
   const snippet = publisherSnippet(publisher);
   return pageMeta({
     title: snippet.title,
@@ -36,7 +33,7 @@ export default async function PublisherPage({
 }) {
   const { slug } = await params;
   const publisher = await getPublisherNote(slug);
-  if (!publisher) return <MissingSlug kind="publisher" slug={slug} />;
+  if (!publisher) notFound();
 
   return (
     <article className="mx-auto flex max-w-3xl flex-col gap-8">
