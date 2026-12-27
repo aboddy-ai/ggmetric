@@ -785,7 +785,7 @@ function HeroFrame({
             </Link>
           ) : null}
           {active ? (
-            <h1 className={titleClass}>{slideTitle}</h1>
+            <h2 className={titleClass}>{slideTitle}</h2>
           ) : (
             <p className={titleClass}>{slideTitle}</p>
           )}
