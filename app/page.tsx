@@ -342,6 +342,8 @@ export default async function HomePage() {
         })}
       />
       <div className="flex flex-col gap-6 md:gap-10">
+        {/* The page's one h1, rendered on the server: the hero slider only has h2s, so crawlers saw no h1. */}
+        <h1 className="sr-only">GGMetric: Video Game Flop Risk Scores and Hit or Flop Grades</h1>
         {heroSlides.length ? (
           <HeroSlider
             slides={heroSlides}
