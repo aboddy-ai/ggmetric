@@ -123,10 +123,14 @@ describe("search snippets", () => {
   });
 
   it("keeps thin people and publisher pages out of the index", () => {
-    assert.equal(personIndexable({ roles: 1, roleGames: 0, events: 0 }), false);
-    assert.equal(personIndexable({ roles: 2, roleGames: 0, events: 0 }), true);
-    assert.equal(personIndexable({ roles: 1, roleGames: 1, events: 0 }), true);
-    assert.equal(personIndexable({ roles: 0, roleGames: 0, events: 1 }), true);
+    // No bio, or a short one: never indexed, whatever else is on file.
+    assert.equal(personIndexable({ roles: 6, roleGames: 2, events: 4 }), false);
+    assert.equal(personIndexable({ roles: 6, roleGames: 2, events: 4, bioLength: 149 }), false);
+    // A real bio still needs a reason to search for the person.
+    assert.equal(personIndexable({ roles: 2, roleGames: 0, events: 1, bioLength: 400 }), false);
+    assert.equal(personIndexable({ roles: 1, roleGames: 1, events: 0, bioLength: 400 }), true);
+    assert.equal(personIndexable({ roles: 0, roleGames: 0, events: 2, bioLength: 400 }), true);
+    assert.equal(personIndexable({ roles: 3, roleGames: 0, events: 0, bioLength: 150 }), true);
     assert.equal(publisherIndexable({ studios: 0 }), false);
     assert.equal(publisherIndexable({ studios: 1 }), true);
   });
