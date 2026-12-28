@@ -1,0 +1,86 @@
+{
+  "kind": "person",
+  "slug": "matt-white",
+  "researched": "2026-12-28",
+  "by": "cursor",
+  "data": {
+    "bio": "Matt White is co-founder of Expression Games and creative director of Hell Let Loose: Vietnam. Expression Games develops the Hell Let Loose series with Team17. White advises the team on historical reference for the game.",
+    "bio_url": "https://www.pcgamesn.com/hell-let-loose-vietnam/behind-the-scenes",
+    "nationality": "British",
+    "nationality_url": "https://find-and-update.company-information.service.gov.uk/company/10473771/officers",
+    "born_year": 1974,
+    "born_url": "https://find-and-update.company-information.service.gov.uk/company/10473771/officers",
+    "current": {
+      "title": "Creative Director",
+      "company": "Expression Games",
+      "since": null,
+      "url": "https://www.pcgamesn.com/hell-let-loose-vietnam/behind-the-scenes"
+    },
+    "roles": [
+      {
+        "title": "Game Director",
+        "company": "Codemasters",
+        "start": null,
+        "end": null,
+        "game": null,
+        "url": "https://www.gamesindustry.biz/articles/2018-09-06-jobs-roundup-activision-chief-marketing-officer-leaves-for-nfl"
+      },
+      {
+        "title": "Head of Studios",
+        "company": "Kuju",
+        "start": "2018-09-06",
+        "end": null,
+        "game": null,
+        "url": "https://www.pcgamesinsider.biz/job-news/67752/codemasters-vet-matt-white-is-kujus-new-head-of-studios/"
+      },
+      {
+        "title": "Head of Kuju Studios",
+        "company": "Kuju",
+        "start": null,
+        "end": null,
+        "game": null,
+        "url": "https://mcvuk.com/business-news/building-a-british-ubisoft-ceo-dominic-wheatley-on-the-catalis-groups-ambitious-plans-for-growth/"
+      },
+      {
+        "title": "Director",
+        "company": "Runner Duck Games",
+        "start": "2019-03-13",
+        "end": "2020-05-29",
+        "game": null,
+        "url": "https://find-and-update.company-information.service.gov.uk/company/10473771/officers"
+      },
+      {
+        "title": "Game Director",
+        "company": "Sony Interactive Entertainment",
+        "start": null,
+        "end": null,
+        "game": null,
+        "url": "https://www.crunchbase.com/person/matt-white-3e9c"
+      },
+      {
+        "title": "Co-Founder and Creative Director",
+        "company": "Expression Games",
+        "start": "2022-10-01",
+        "end": null,
+        "game": null,
+        "url": "https://www.crunchbase.com/person/matt-white-3e9c"
+      },
+      {
+        "title": "Creative Director",
+        "company": "Expression Games",
+        "start": null,
+        "end": null,
+        "game": "Hell Let Loose: Vietnam",
+        "url": "https://www.pcgamesn.com/hell-let-loose-vietnam/behind-the-scenes"
+      },
+      {
+        "title": "Creative Director",
+        "company": "Expression Games",
+        "start": null,
+        "end": null,
+        "game": "Hell Let Loose: Vietnam",
+        "url": "https://www.gamesradar.com/games/fps/hell-let-loose-vietnam-wants-to-be-a-tougher-smarter-fps-where-kills-hardly-matter-we-sit-in-a-specific-space-where-were-not-cod-or-battlefield-but-also-not-military-simulation/"
+      }
+    ]
+  }
+}

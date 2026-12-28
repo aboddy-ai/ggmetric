@@ -794,5 +794,200 @@ export const RESEARCH_FILES: { path: string; file: ResearchFile }[] = [
         ]
       }
     }
+  },
+  {
+    "path": "people/matt-carroll-2026-12-28.json",
+    "file": {
+      "kind": "person",
+      "slug": "matt-carroll",
+      "researched": "2026-12-28",
+      "by": "cursor",
+      "data": {
+        "bio": "Matt Carroll is chief operating officer of Sports Interactive, the Football Manager studio. He started at the studio on 26 February 2018 after a 17-year career at Disney in senior management roles. As COO he works on studio operations alongside studio director Miles Jacobson.",
+        "bio_url": "https://www.gamesindustry.biz/articles/2018-02-26-new-look-sports-interactive-names-disney-veteran-matt-carroll-as-coo",
+        "nationality": null,
+        "nationality_url": null,
+        "born_year": null,
+        "born_url": null,
+        "current": {
+          "title": "Chief Operating Officer",
+          "company": "Sports Interactive",
+          "since": null,
+          "url": "https://www.sports-interactive.com/news/uk-gender-pay-gap-report-2024-25"
+        },
+        "roles": [
+          {
+            "title": "Country Director",
+            "company": "Disney Interactive Studios",
+            "start": "2001-01-01",
+            "end": "2018-01-01",
+            "game": null,
+            "url": "https://www.pocketgamer.biz/sports-interactive-hires-first-coo/"
+          },
+          {
+            "title": "Chief Operating Officer",
+            "company": "Sports Interactive",
+            "start": "2018-02-26",
+            "end": null,
+            "game": null,
+            "url": "https://www.gamesindustry.biz/articles/2018-02-26-new-look-sports-interactive-names-disney-veteran-matt-carroll-as-coo"
+          },
+          {
+            "title": "Board Member and Treasurer",
+            "company": "UKIE",
+            "start": null,
+            "end": null,
+            "game": null,
+            "url": "https://thebgi.uk/games-education-summit-2021/gamesed21-speakers/"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "path": "people/matt-morgan-2026-12-28.json",
+    "file": {
+      "kind": "person",
+      "slug": "matt-morgan",
+      "researched": "2026-12-28",
+      "by": "cursor",
+      "data": {
+        "bio": "Matt Morgan is credited for sound on The Wild at Heart, the Moonlight Kids game published by Humble Games. He is listed in the game credits for sound alongside composer Amos Roddy.",
+        "bio_url": "https://nyxgameawards.com/winner-info.php?id=665",
+        "nationality": null,
+        "nationality_url": null,
+        "born_year": null,
+        "born_url": null,
+        "current": {
+          "title": "Sound and Music",
+          "company": "Moonlight Kids",
+          "since": null,
+          "url": "https://www.moonlightkids.co/echo-weaver"
+        },
+        "roles": [
+          {
+            "title": "Audio Designer",
+            "company": "Moonlight Kids",
+            "start": null,
+            "end": null,
+            "game": "The Wild at Heart",
+            "url": "https://gamepilgrim.com/2019/04/15/developer-interview-moonlight-kids/"
+          },
+          {
+            "title": "Sound",
+            "company": "Moonlight Kids",
+            "start": null,
+            "end": null,
+            "game": "The Wild at Heart",
+            "url": "https://nyxgameawards.com/winner-info.php?id=665"
+          },
+          {
+            "title": "Sound and Music",
+            "company": "Moonlight Kids",
+            "start": null,
+            "end": null,
+            "game": "Echo Weaver",
+            "url": "https://www.moonlightkids.co/echo-weaver"
+          },
+          {
+            "title": "Audio and Music",
+            "company": "Moonlight Kids",
+            "start": null,
+            "end": null,
+            "game": "Echo Weaver",
+            "url": "https://indiegamesdevel.com/echo-weaver-is-a-mind-bending-outer-wilds-inspired-metroidvania-that-redefines-the-concept-of-time/"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "path": "people/matt-white-2026-12-28.json",
+    "file": {
+      "kind": "person",
+      "slug": "matt-white",
+      "researched": "2026-12-28",
+      "by": "cursor",
+      "data": {
+        "bio": "Matt White is co-founder of Expression Games and creative director of Hell Let Loose: Vietnam. Expression Games develops the Hell Let Loose series with Team17. White advises the team on historical reference for the game.",
+        "bio_url": "https://www.pcgamesn.com/hell-let-loose-vietnam/behind-the-scenes",
+        "nationality": "British",
+        "nationality_url": "https://find-and-update.company-information.service.gov.uk/company/10473771/officers",
+        "born_year": 1974,
+        "born_url": "https://find-and-update.company-information.service.gov.uk/company/10473771/officers",
+        "current": {
+          "title": "Creative Director",
+          "company": "Expression Games",
+          "since": null,
+          "url": "https://www.pcgamesn.com/hell-let-loose-vietnam/behind-the-scenes"
+        },
+        "roles": [
+          {
+            "title": "Game Director",
+            "company": "Codemasters",
+            "start": null,
+            "end": null,
+            "game": null,
+            "url": "https://www.gamesindustry.biz/articles/2018-09-06-jobs-roundup-activision-chief-marketing-officer-leaves-for-nfl"
+          },
+          {
+            "title": "Head of Studios",
+            "company": "Kuju",
+            "start": "2018-09-06",
+            "end": null,
+            "game": null,
+            "url": "https://www.pcgamesinsider.biz/job-news/67752/codemasters-vet-matt-white-is-kujus-new-head-of-studios/"
+          },
+          {
+            "title": "Head of Kuju Studios",
+            "company": "Kuju",
+            "start": null,
+            "end": null,
+            "game": null,
+            "url": "https://mcvuk.com/business-news/building-a-british-ubisoft-ceo-dominic-wheatley-on-the-catalis-groups-ambitious-plans-for-growth/"
+          },
+          {
+            "title": "Director",
+            "company": "Runner Duck Games",
+            "start": "2019-03-13",
+            "end": "2020-05-29",
+            "game": null,
+            "url": "https://find-and-update.company-information.service.gov.uk/company/10473771/officers"
+          },
+          {
+            "title": "Game Director",
+            "company": "Sony Interactive Entertainment",
+            "start": null,
+            "end": null,
+            "game": null,
+            "url": "https://www.crunchbase.com/person/matt-white-3e9c"
+          },
+          {
+            "title": "Co-Founder and Creative Director",
+            "company": "Expression Games",
+            "start": "2022-10-01",
+            "end": null,
+            "game": null,
+            "url": "https://www.crunchbase.com/person/matt-white-3e9c"
+          },
+          {
+            "title": "Creative Director",
+            "company": "Expression Games",
+            "start": null,
+            "end": null,
+            "game": "Hell Let Loose: Vietnam",
+            "url": "https://www.pcgamesn.com/hell-let-loose-vietnam/behind-the-scenes"
+          },
+          {
+            "title": "Creative Director",
+            "company": "Expression Games",
+            "start": null,
+            "end": null,
+            "game": "Hell Let Loose: Vietnam",
+            "url": "https://www.gamesradar.com/games/fps/hell-let-loose-vietnam-wants-to-be-a-tougher-smarter-fps-where-kills-hardly-matter-we-sit-in-a-specific-space-where-were-not-cod-or-battlefield-but-also-not-military-simulation/"
+          }
+        ]
+      }
+    }
   }
 ];

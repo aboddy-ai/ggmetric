@@ -1,0 +1,54 @@
+{
+  "kind": "person",
+  "slug": "matt-morgan",
+  "researched": "2026-12-28",
+  "by": "cursor",
+  "data": {
+    "bio": "Matt Morgan is credited for sound on The Wild at Heart, the Moonlight Kids game published by Humble Games. He is listed in the game credits for sound alongside composer Amos Roddy.",
+    "bio_url": "https://nyxgameawards.com/winner-info.php?id=665",
+    "nationality": null,
+    "nationality_url": null,
+    "born_year": null,
+    "born_url": null,
+    "current": {
+      "title": "Sound and Music",
+      "company": "Moonlight Kids",
+      "since": null,
+      "url": "https://www.moonlightkids.co/echo-weaver"
+    },
+    "roles": [
+      {
+        "title": "Audio Designer",
+        "company": "Moonlight Kids",
+        "start": null,
+        "end": null,
+        "game": "The Wild at Heart",
+        "url": "https://gamepilgrim.com/2019/04/15/developer-interview-moonlight-kids/"
+      },
+      {
+        "title": "Sound",
+        "company": "Moonlight Kids",
+        "start": null,
+        "end": null,
+        "game": "The Wild at Heart",
+        "url": "https://nyxgameawards.com/winner-info.php?id=665"
+      },
+      {
+        "title": "Sound and Music",
+        "company": "Moonlight Kids",
+        "start": null,
+        "end": null,
+        "game": "Echo Weaver",
+        "url": "https://www.moonlightkids.co/echo-weaver"
+      },
+      {
+        "title": "Audio and Music",
+        "company": "Moonlight Kids",
+        "start": null,
+        "end": null,
+        "game": "Echo Weaver",
+        "url": "https://indiegamesdevel.com/echo-weaver-is-a-mind-bending-outer-wilds-inspired-metroidvania-that-redefines-the-concept-of-time/"
+      }
+    ]
+  }
+}

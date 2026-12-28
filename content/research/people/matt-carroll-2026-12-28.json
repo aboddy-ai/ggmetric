@@ -1,0 +1,46 @@
+{
+  "kind": "person",
+  "slug": "matt-carroll",
+  "researched": "2026-12-28",
+  "by": "cursor",
+  "data": {
+    "bio": "Matt Carroll is chief operating officer of Sports Interactive, the Football Manager studio. He started at the studio on 26 February 2018 after a 17-year career at Disney in senior management roles. As COO he works on studio operations alongside studio director Miles Jacobson.",
+    "bio_url": "https://www.gamesindustry.biz/articles/2018-02-26-new-look-sports-interactive-names-disney-veteran-matt-carroll-as-coo",
+    "nationality": null,
+    "nationality_url": null,
+    "born_year": null,
+    "born_url": null,
+    "current": {
+      "title": "Chief Operating Officer",
+      "company": "Sports Interactive",
+      "since": null,
+      "url": "https://www.sports-interactive.com/news/uk-gender-pay-gap-report-2024-25"
+    },
+    "roles": [
+      {
+        "title": "Country Director",
+        "company": "Disney Interactive Studios",
+        "start": "2001-01-01",
+        "end": "2018-01-01",
+        "game": null,
+        "url": "https://www.pocketgamer.biz/sports-interactive-hires-first-coo/"
+      },
+      {
+        "title": "Chief Operating Officer",
+        "company": "Sports Interactive",
+        "start": "2018-02-26",
+        "end": null,
+        "game": null,
+        "url": "https://www.gamesindustry.biz/articles/2018-02-26-new-look-sports-interactive-names-disney-veteran-matt-carroll-as-coo"
+      },
+      {
+        "title": "Board Member and Treasurer",
+        "company": "UKIE",
+        "start": null,
+        "end": null,
+        "game": null,
+        "url": "https://thebgi.uk/games-education-summit-2021/gamesed21-speakers/"
+      }
+    ]
+  }
+}
