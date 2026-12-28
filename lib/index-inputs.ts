@@ -48,6 +48,7 @@ FROM g`;
 
 const PERSON_INDEX_SQL = `
 SELECT pe.slug,
+  length(coalesce(pe.bio, ''))::int AS bio_length,
   (SELECT count(*) FROM roles r WHERE r.person_id = pe.id)::int AS roles,
   (SELECT count(*) FROM roles r WHERE r.person_id = pe.id AND r.game_id IS NOT NULL)::int AS role_games,
   (SELECT count(*) FROM events e WHERE pe.id = ANY (e.person_ids) AND e.status = 'confirmed')::int AS events
@@ -68,6 +69,7 @@ type GameRow = {
 };
 type PersonRow = {
   slug: string;
+  bio_length: number;
   roles: number;
   role_games: number;
   events: number;
@@ -90,6 +92,7 @@ const personOk = (row: PersonRow) =>
     roles: row.roles,
     roleGames: row.role_games,
     events: row.events,
+    bioLength: row.bio_length,
   });
 const publisherOk = (row: PublisherRow) =>
   publisherIndexable({ studios: row.studios });
