@@ -309,8 +309,10 @@ export function publisherSnippet(input: {
 }
 
 /**
- * Thin pages hurt the whole site: Google had 92 bare people pages as "crawled, not indexed." A person page is
- * indexed once it says something a search would want (a confirmed event, two roles, or a role tied to a game);
+ * Thin pages hurt the whole site: Google had 92 bare people pages as "crawled, not indexed," and in Dec 2026 people
+ * pages were 405 of 949 sitemap URLs while Google dropped real pages (Capcom, Mass Effect) from the index. A person
+ * page is indexed only with a real bio (150+ characters) AND a reason to search for them: a role tied to a game,
+ * two confirmed events, or three roles. That keeps the people who earn clicks and drops about 70 bare pages;
  * a publisher page once it owns a tracked studio. Pages flip back on by themselves as data arrives. The sitemap
  * query and page robots both go through lib/index-inputs.ts.
  */
@@ -318,8 +320,11 @@ export function personIndexable(input: {
   roles: number;
   roleGames: number;
   events: number;
+  /** Characters of stored bio. Missing counts as no bio. */
+  bioLength?: number;
 }): boolean {
-  return input.events > 0 || input.roles >= 2 || input.roleGames > 0;
+  const hasBio = (input.bioLength ?? 0) >= 150;
+  return hasBio && (input.roleGames > 0 || input.events >= 2 || input.roles >= 3);
 }
 
 export function publisherIndexable(input: { studios: number }): boolean {
