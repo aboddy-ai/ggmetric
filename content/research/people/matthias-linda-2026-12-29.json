@@ -1,0 +1,68 @@
+{
+  "kind": "person",
+  "slug": "matthias-linda",
+  "researched": "2026-12-29",
+  "by": "cursor",
+  "data": {
+    "bio": "Matthias Linda is a German developer who created the role-playing game Chained Echoes, released on December 8, 2022. He later released the Ashes of Elrant expansion on August 7, 2025.",
+    "bio_url": "https://en.wikipedia.org/wiki/Chained_Echoes",
+    "nationality": "German",
+    "nationality_url": "https://en.wikipedia.org/wiki/Chained_Echoes",
+    "current": {
+      "title": "Founder",
+      "company": "Umami Tiger",
+      "since": null,
+      "url": "https://www.rpgsite.net/news/20656-chained-echoes-switch-new-physical-deluxe-complete-edition-preorder-super-rare-games"
+    },
+    "roles": [
+      {
+        "title": "Director, Artist",
+        "company": "Ark Heiral",
+        "start": null,
+        "end": null,
+        "game": "Chained Echoes",
+        "url": "https://chainedechoes.com/presskit/"
+      },
+      {
+        "title": "Developer",
+        "company": "Umami Tiger",
+        "start": "2015-01-01",
+        "end": null,
+        "game": "Chained Echoes",
+        "url": "https://www.umamitiger.com/"
+      },
+      {
+        "title": "Developer",
+        "company": "Umami Tiger",
+        "start": null,
+        "end": null,
+        "game": "Chained Echoes",
+        "url": "https://store.steampowered.com/app/1229240/Chained_Echoes/"
+      },
+      {
+        "title": "Founder",
+        "company": "Umami Tiger",
+        "start": null,
+        "end": null,
+        "game": null,
+        "url": "https://www.gamespress.com/Chained-Echoes-Ashes-of-Elrant"
+      },
+      {
+        "title": "Developer",
+        "company": "Umami Tiger",
+        "start": null,
+        "end": null,
+        "game": "Chained Echoes: Ashes of Elrant",
+        "url": "https://store.steampowered.com/app/3350260/Chained_Echoes_Ashes_of_Elrant/"
+      },
+      {
+        "title": "Founder",
+        "company": "Umami Tiger",
+        "start": null,
+        "end": null,
+        "game": null,
+        "url": "https://www.rpgsite.net/news/20656-chained-echoes-switch-new-physical-deluxe-complete-edition-preorder-super-rare-games"
+      }
+    ]
+  }
+}

@@ -989,5 +989,258 @@ export const RESEARCH_FILES: { path: string; file: ResearchFile }[] = [
         ]
       }
     }
+  },
+  {
+    "path": "people/matthew-karch-2026-12-29.json",
+    "file": {
+      "kind": "person",
+      "slug": "matthew-karch",
+      "researched": "2026-12-29",
+      "by": "cursor",
+      "data": {
+        "bio": "Matthew Karch is co-founder and CEO of Saber Interactive, founded in 2001 with Andrey Iones and Anton Krupkin. Embracer Group acquired Saber in 2020, and in March 2024 sold it to Beacon Interactive, returning control of the company to Karch.",
+        "bio_url": "https://en.wikipedia.org/wiki/Saber_Interactive",
+        "nationality": "American",
+        "nationality_url": "https://find-and-update.company-information.service.gov.uk/company/05207798/officers",
+        "born_year": 1971,
+        "born_url": "https://find-and-update.company-information.service.gov.uk/company/05207798/officers",
+        "current": {
+          "title": "CEO",
+          "company": "Saber Interactive",
+          "since": null,
+          "url": "https://www.gamefile.news/p/sabers-ceo-on-kotor-remake-jurassic-park-survival-turok"
+        },
+        "roles": [
+          {
+            "title": "Co-Founder and CEO",
+            "company": "Saber Interactive",
+            "start": "2001-01-01",
+            "end": "2023-06-13",
+            "game": null,
+            "url": "https://embracer.com/releases/embracer-group-appoints-interim-chief-operating-officer-and-interim-chief-strategy-officer/"
+          },
+          {
+            "title": "CEO",
+            "company": "Saber Interactive",
+            "start": null,
+            "end": null,
+            "game": "World War Z",
+            "url": "https://web.archive.org/web/20261206075607/https://www.mobygames.com/game/125210/world-war-z/credits/windows/"
+          },
+          {
+            "title": "CEO",
+            "company": "Saber Interactive",
+            "start": null,
+            "end": null,
+            "game": "World War Z: Aftermath",
+            "url": "https://web.archive.org/web/20250716125118/https://www.mobygames.com/game/172509/world-war-z-aftermath/credits/stadia/"
+          },
+          {
+            "title": "Board Member",
+            "company": "Embracer Group",
+            "start": "2020-05-20",
+            "end": "2023-09-21",
+            "game": null,
+            "url": "https://embracer.com/releases/matthew-karch-joins-embracer-groups-board-of-directors/"
+          },
+          {
+            "title": "Interim Chief Operating Officer",
+            "company": "Embracer Group",
+            "start": "2023-06-13",
+            "end": null,
+            "game": null,
+            "url": "https://embracer.com/releases/embracer-group-appoints-interim-chief-operating-officer-and-interim-chief-strategy-officer/"
+          },
+          {
+            "title": "Director",
+            "company": "Beacon Interactive",
+            "start": "2024-03-14",
+            "end": null,
+            "game": null,
+            "url": "https://embracer.com/releases/embracer-group-ceases-all-operations-in-russia-through-the-divestment-of-selected-assets-from-the-operative-group-saber-interactive/"
+          },
+          {
+            "title": "CEO",
+            "company": "Saber Interactive",
+            "start": null,
+            "end": null,
+            "game": null,
+            "url": "https://www.pcgamer.com/gaming-industry/newly-minted-saber-interactive-boss-says-embracer-ceo-gets-a-bad-rap-for-massive-layoffs-studio-closures-and-game-cancellations/"
+          },
+          {
+            "title": "Chief Executive Officer",
+            "company": "Saber Interactive",
+            "start": null,
+            "end": null,
+            "game": "Warhammer 40,000: Space Marine II",
+            "url": "https://web.archive.org/web/20250916233148/https://www.mobygames.com/game/230234/warhammer-40000-space-marine-ii/credits/xbox-series/"
+          },
+          {
+            "title": "CEO",
+            "company": "Saber Interactive",
+            "start": null,
+            "end": null,
+            "game": null,
+            "url": "https://www.pcgamer.com/gaming-industry/epic-games-store-boss-quits-after-8-years-to-take-up-new-role-at-saber-interactive/"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "path": "people/matthew-versluys-2026-12-29.json",
+    "file": {
+      "kind": "person",
+      "slug": "matthew-versluys",
+      "researched": "2026-12-29",
+      "by": "cursor",
+      "data": {
+        "bio": "Matthew Versluys is a co-founder of Bonfire Studios and a former director of Battle.net at Blizzard Entertainment. He joined former Blizzard colleagues Rob Pardo, Nick Carpenter and Josh Mosqueira when the studio was announced in September 2016.",
+        "bio_url": "https://www.pcgamer.com/world-of-warcraft-lead-designer-announces-bonfire-studios/",
+        "current": {
+          "title": "Engineer",
+          "company": "Bonfire Studios",
+          "since": null,
+          "url": "https://arkheron.com/en_US/credits/"
+        },
+        "roles": [
+          {
+            "title": "Programming",
+            "company": "Auran",
+            "start": null,
+            "end": null,
+            "game": "Dark Reign: The Future of War",
+            "url": "https://www.abandonware-france.org/ltf_abandon/ltf_jeu.php?fic=credits&id=949"
+          },
+          {
+            "title": "Battle.net Lead",
+            "company": "Blizzard Entertainment",
+            "start": null,
+            "end": null,
+            "game": "World of Warcraft: The Burning Crusade",
+            "url": "https://web.archive.org/web/20250503130141/https://www.mobygames.com/game/26026/world-of-warcraft-the-burning-crusade/credits/windows/"
+          },
+          {
+            "title": "Technical Director",
+            "company": "Blizzard Entertainment",
+            "start": null,
+            "end": null,
+            "game": "StarCraft II: Wings of Liberty",
+            "url": "https://web.archive.org/web/20260206152734/https://www.mobygames.com/game/47486/starcraft-ii-wings-of-liberty/credits/windows/"
+          },
+          {
+            "title": "Director, Engineering",
+            "company": "Blizzard Entertainment",
+            "start": null,
+            "end": null,
+            "game": "Overwatch",
+            "url": "https://web.archive.org/web/20240805185754/https://www.mobygames.com/person/15754/matthew-versluys/"
+          },
+          {
+            "title": "Director of Battle.net",
+            "company": "Blizzard Entertainment",
+            "start": null,
+            "end": null,
+            "game": null,
+            "url": "https://www.pcgamer.com/world-of-warcraft-lead-designer-announces-bonfire-studios/"
+          },
+          {
+            "title": "Co-Founder",
+            "company": "Bonfire Studios",
+            "start": "2016-09-12",
+            "end": null,
+            "game": null,
+            "url": "https://www.pcgamer.com/world-of-warcraft-lead-designer-announces-bonfire-studios/"
+          },
+          {
+            "title": "Engineer",
+            "company": "Bonfire Studios",
+            "start": null,
+            "end": null,
+            "game": null,
+            "url": "https://web.archive.org/web/20210303174006/https://blog.bonfirestudios.com/matthew-versluys-a9c3ecbf8110"
+          },
+          {
+            "title": "Engineering",
+            "company": "Bonfire Studios",
+            "start": null,
+            "end": null,
+            "game": "Arkheron",
+            "url": "https://arkheron.com/en_US/credits/"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "path": "people/matthias-linda-2026-12-29.json",
+    "file": {
+      "kind": "person",
+      "slug": "matthias-linda",
+      "researched": "2026-12-29",
+      "by": "cursor",
+      "data": {
+        "bio": "Matthias Linda is a German developer who created the role-playing game Chained Echoes, released on December 8, 2022. He later released the Ashes of Elrant expansion on August 7, 2025.",
+        "bio_url": "https://en.wikipedia.org/wiki/Chained_Echoes",
+        "nationality": "German",
+        "nationality_url": "https://en.wikipedia.org/wiki/Chained_Echoes",
+        "current": {
+          "title": "Founder",
+          "company": "Umami Tiger",
+          "since": null,
+          "url": "https://www.rpgsite.net/news/20656-chained-echoes-switch-new-physical-deluxe-complete-edition-preorder-super-rare-games"
+        },
+        "roles": [
+          {
+            "title": "Director, Artist",
+            "company": "Ark Heiral",
+            "start": null,
+            "end": null,
+            "game": "Chained Echoes",
+            "url": "https://chainedechoes.com/presskit/"
+          },
+          {
+            "title": "Developer",
+            "company": "Umami Tiger",
+            "start": "2015-01-01",
+            "end": null,
+            "game": "Chained Echoes",
+            "url": "https://www.umamitiger.com/"
+          },
+          {
+            "title": "Developer",
+            "company": "Umami Tiger",
+            "start": null,
+            "end": null,
+            "game": "Chained Echoes",
+            "url": "https://store.steampowered.com/app/1229240/Chained_Echoes/"
+          },
+          {
+            "title": "Founder",
+            "company": "Umami Tiger",
+            "start": null,
+            "end": null,
+            "game": null,
+            "url": "https://www.gamespress.com/Chained-Echoes-Ashes-of-Elrant"
+          },
+          {
+            "title": "Developer",
+            "company": "Umami Tiger",
+            "start": null,
+            "end": null,
+            "game": "Chained Echoes: Ashes of Elrant",
+            "url": "https://store.steampowered.com/app/3350260/Chained_Echoes_Ashes_of_Elrant/"
+          },
+          {
+            "title": "Founder",
+            "company": "Umami Tiger",
+            "start": null,
+            "end": null,
+            "game": null,
+            "url": "https://www.rpgsite.net/news/20656-chained-echoes-switch-new-physical-deluxe-complete-edition-preorder-super-rare-games"
+          }
+        ]
+      }
+    }
   }
 ];

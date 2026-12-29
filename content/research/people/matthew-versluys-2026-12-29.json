@@ -1,0 +1,82 @@
+{
+  "kind": "person",
+  "slug": "matthew-versluys",
+  "researched": "2026-12-29",
+  "by": "cursor",
+  "data": {
+    "bio": "Matthew Versluys is a co-founder of Bonfire Studios and a former director of Battle.net at Blizzard Entertainment. He joined former Blizzard colleagues Rob Pardo, Nick Carpenter and Josh Mosqueira when the studio was announced in September 2016.",
+    "bio_url": "https://www.pcgamer.com/world-of-warcraft-lead-designer-announces-bonfire-studios/",
+    "current": {
+      "title": "Engineer",
+      "company": "Bonfire Studios",
+      "since": null,
+      "url": "https://arkheron.com/en_US/credits/"
+    },
+    "roles": [
+      {
+        "title": "Programming",
+        "company": "Auran",
+        "start": null,
+        "end": null,
+        "game": "Dark Reign: The Future of War",
+        "url": "https://www.abandonware-france.org/ltf_abandon/ltf_jeu.php?fic=credits&id=949"
+      },
+      {
+        "title": "Battle.net Lead",
+        "company": "Blizzard Entertainment",
+        "start": null,
+        "end": null,
+        "game": "World of Warcraft: The Burning Crusade",
+        "url": "https://web.archive.org/web/20250503130141/https://www.mobygames.com/game/26026/world-of-warcraft-the-burning-crusade/credits/windows/"
+      },
+      {
+        "title": "Technical Director",
+        "company": "Blizzard Entertainment",
+        "start": null,
+        "end": null,
+        "game": "StarCraft II: Wings of Liberty",
+        "url": "https://web.archive.org/web/20260206152734/https://www.mobygames.com/game/47486/starcraft-ii-wings-of-liberty/credits/windows/"
+      },
+      {
+        "title": "Director, Engineering",
+        "company": "Blizzard Entertainment",
+        "start": null,
+        "end": null,
+        "game": "Overwatch",
+        "url": "https://web.archive.org/web/20240805185754/https://www.mobygames.com/person/15754/matthew-versluys/"
+      },
+      {
+        "title": "Director of Battle.net",
+        "company": "Blizzard Entertainment",
+        "start": null,
+        "end": null,
+        "game": null,
+        "url": "https://www.pcgamer.com/world-of-warcraft-lead-designer-announces-bonfire-studios/"
+      },
+      {
+        "title": "Co-Founder",
+        "company": "Bonfire Studios",
+        "start": "2016-09-12",
+        "end": null,
+        "game": null,
+        "url": "https://www.pcgamer.com/world-of-warcraft-lead-designer-announces-bonfire-studios/"
+      },
+      {
+        "title": "Engineer",
+        "company": "Bonfire Studios",
+        "start": null,
+        "end": null,
+        "game": null,
+        "url": "https://web.archive.org/web/20210303174006/https://blog.bonfirestudios.com/matthew-versluys-a9c3ecbf8110"
+      },
+      {
+        "title": "Engineering",
+        "company": "Bonfire Studios",
+        "start": null,
+        "end": null,
+        "game": "Arkheron",
+        "url": "https://arkheron.com/en_US/credits/"
+      }
+    ]
+  }
+}

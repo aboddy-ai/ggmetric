@@ -1,0 +1,94 @@
+{
+  "kind": "person",
+  "slug": "matthew-karch",
+  "researched": "2026-12-29",
+  "by": "cursor",
+  "data": {
+    "bio": "Matthew Karch is co-founder and CEO of Saber Interactive, founded in 2001 with Andrey Iones and Anton Krupkin. Embracer Group acquired Saber in 2020, and in March 2024 sold it to Beacon Interactive, returning control of the company to Karch.",
+    "bio_url": "https://en.wikipedia.org/wiki/Saber_Interactive",
+    "nationality": "American",
+    "nationality_url": "https://find-and-update.company-information.service.gov.uk/company/05207798/officers",
+    "born_year": 1971,
+    "born_url": "https://find-and-update.company-information.service.gov.uk/company/05207798/officers",
+    "current": {
+      "title": "CEO",
+      "company": "Saber Interactive",
+      "since": null,
+      "url": "https://www.gamefile.news/p/sabers-ceo-on-kotor-remake-jurassic-park-survival-turok"
+    },
+    "roles": [
+      {
+        "title": "Co-Founder and CEO",
+        "company": "Saber Interactive",
+        "start": "2001-01-01",
+        "end": "2023-06-13",
+        "game": null,
+        "url": "https://embracer.com/releases/embracer-group-appoints-interim-chief-operating-officer-and-interim-chief-strategy-officer/"
+      },
+      {
+        "title": "CEO",
+        "company": "Saber Interactive",
+        "start": null,
+        "end": null,
+        "game": "World War Z",
+        "url": "https://web.archive.org/web/20261206075607/https://www.mobygames.com/game/125210/world-war-z/credits/windows/"
+      },
+      {
+        "title": "CEO",
+        "company": "Saber Interactive",
+        "start": null,
+        "end": null,
+        "game": "World War Z: Aftermath",
+        "url": "https://web.archive.org/web/20250716125118/https://www.mobygames.com/game/172509/world-war-z-aftermath/credits/stadia/"
+      },
+      {
+        "title": "Board Member",
+        "company": "Embracer Group",
+        "start": "2020-05-20",
+        "end": "2023-09-21",
+        "game": null,
+        "url": "https://embracer.com/releases/matthew-karch-joins-embracer-groups-board-of-directors/"
+      },
+      {
+        "title": "Interim Chief Operating Officer",
+        "company": "Embracer Group",
+        "start": "2023-06-13",
+        "end": null,
+        "game": null,
+        "url": "https://embracer.com/releases/embracer-group-appoints-interim-chief-operating-officer-and-interim-chief-strategy-officer/"
+      },
+      {
+        "title": "Director",
+        "company": "Beacon Interactive",
+        "start": "2024-03-14",
+        "end": null,
+        "game": null,
+        "url": "https://embracer.com/releases/embracer-group-ceases-all-operations-in-russia-through-the-divestment-of-selected-assets-from-the-operative-group-saber-interactive/"
+      },
+      {
+        "title": "CEO",
+        "company": "Saber Interactive",
+        "start": null,
+        "end": null,
+        "game": null,
+        "url": "https://www.pcgamer.com/gaming-industry/newly-minted-saber-interactive-boss-says-embracer-ceo-gets-a-bad-rap-for-massive-layoffs-studio-closures-and-game-cancellations/"
+      },
+      {
+        "title": "Chief Executive Officer",
+        "company": "Saber Interactive",
+        "start": null,
+        "end": null,
+        "game": "Warhammer 40,000: Space Marine II",
+        "url": "https://web.archive.org/web/20250916233148/https://www.mobygames.com/game/230234/warhammer-40000-space-marine-ii/credits/xbox-series/"
+      },
+      {
+        "title": "CEO",
+        "company": "Saber Interactive",
+        "start": null,
+        "end": null,
+        "game": null,
+        "url": "https://www.pcgamer.com/gaming-industry/epic-games-store-boss-quits-after-8-years-to-take-up-new-role-at-saber-interactive/"
+      }
+    ]
+  }
+}
