@@ -53,6 +53,15 @@ export const GAME_ART: Record<string, GameArtSet> = {
       "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4115450/53cc6faf8d70d29593495b2eaffc4c08761989ce/ss_53cc6faf8d70d29593495b2eaffc4c08761989ce.1920x1080.jpg",
     ],
   },
+  "all-passengers-buckle-up-demo": {
+    cover: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5734740/848c1074e0ca2b12cb2ed5f61909fb94080ccebd/library_capsule_2x.jpg",
+    hero: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5734740/df48f263bedcb97fde035f253172b20ab3c96dc4/library_hero.jpg",
+    shots: [
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5734740/35d5683f4c4a2cb3d32e7e7ecc294fc0ae004d9b/ss_35d5683f4c4a2cb3d32e7e7ecc294fc0ae004d9b.1920x1080.jpg",
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5734740/a1e0285fc8890170dc26399689562e16f7f1b856/ss_a1e0285fc8890170dc26399689562e16f7f1b856.1920x1080.jpg",
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5734740/53825e5d3e864e50d0ed0050e2d5b02007b499f8/ss_53825e5d3e864e50d0ed0050e2d5b02007b499f8.1920x1080.jpg",
+    ],
+  },
   "drunken-goddess-reflux": {
     cover: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4150720/2115f81764d926edd8bf36ad837495c2adce1f10/library_capsule_2x.jpg",
     hero: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4150720/0b2e119f292fa34eb765f05684715f3a8cb5812e/library_hero.jpg",
