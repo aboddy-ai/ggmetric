@@ -837,12 +837,17 @@ export async function getStudioPage(slug: string) {
   };
 }
 
+/** Unfiltered /highlights used to dump every confirmed event into one HTML document (~13 MB). */
+export const HIGHLIGHTS_FEED_LIMIT = 80;
+export const HIGHLIGHTS_FILTERED_LIMIT = 250;
+
 export async function listHighlights(filters: {
   type?: string;
   game?: string;
   studio?: string;
   impact?: string;
   sort?: string;
+  limit?: number;
 }) {
   const type = filters.type && filters.type !== "all" ? filters.type : null;
   const game = filters.game && filters.game !== "all" ? filters.game : null;
@@ -853,6 +858,11 @@ export async function listHighlights(filters: {
       ? filters.impact
       : null;
   const sort = filters.sort === "impact" ? "impact" : "date";
+  const filtered = Boolean(type || game || studio || impact);
+  const limit = Math.min(
+    Math.max(1, filters.limit ?? (filtered ? HIGHLIGHTS_FILTERED_LIMIT : HIGHLIGHTS_FEED_LIMIT)),
+    HIGHLIGHTS_FILTERED_LIMIT,
+  );
   const order =
     sort === "impact"
       ? `e.impact DESC NULLS LAST, ${eventDateKey} DESC NULLS LAST, e.headline`
@@ -894,8 +904,9 @@ export async function listHighlights(filters: {
          OR gs.slug = $3
        )
        AND ($4::text IS NULL OR ($4 = 'scored' AND e.impact IS NOT NULL) OR ($4 = 'unscored' AND e.impact IS NULL))
-     ORDER BY ${order}`,
-    [type, game, studio, impact],
+     ORDER BY ${order}
+     LIMIT $5`,
+    [type, game, studio, impact, limit],
   );
 
   const sources = events.length
