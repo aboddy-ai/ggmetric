@@ -53,7 +53,8 @@ export const GAME_ART: Record<string, GameArtSet> = {
       "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4115450/53cc6faf8d70d29593495b2eaffc4c08761989ce/ss_53cc6faf8d70d29593495b2eaffc4c08761989ce.1920x1080.jpg",
     ],
   },
-  "all-passengers-buckle-up-demo": {
+  // The free demo's Steam art; the game page is the full game (renamed from the demo Dec 28, 2026).
+  "all-passengers-buckle-up": {
     cover: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5734740/848c1074e0ca2b12cb2ed5f61909fb94080ccebd/library_capsule_2x.jpg",
     hero: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5734740/df48f263bedcb97fde035f253172b20ab3c96dc4/library_hero.jpg",
     shots: [
