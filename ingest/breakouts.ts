@@ -55,6 +55,9 @@ export const ENSURE_BREAKOUTS = [
    )`,
 ];
 
+/** Steam names a demo or playtest app after the game: "ALL PASSENGERS BUCKLE UP Demo". */
+export const DEMO_SUFFIX = /\s*[-:(]?\s*\b(demo|playtest|prologue demo)\)?\s*$/i;
+
 export async function ensureBreakouts(db: Db): Promise<void> {
   for (const sql of ENSURE_BREAKOUTS) await db.query(sql);
 }
@@ -165,6 +168,13 @@ export async function runBreakouts(db: Db, today: string): Promise<BreakoutSumma
   );
   const summary: BreakoutSummary = { checked: candidates.rows.length, added: [] };
   for (const row of candidates.rows) {
+    // A free demo or playtest topping the chart is news about the game, not its launch: track the full game, still
+    // unreleased, so it gets a Flop Risk call before launch instead of a grade (ALL PASSENGERS BUCKLE UP, Dec 2026).
+    const demo = DEMO_SUFFIX.test(row.name);
+    if (demo) {
+      row.name = row.name.replace(DEMO_SUFFIX, "").trim();
+      row.release_date = null;
+    }
     const maker = row.developer || row.publisher;
     if (!maker) continue;
     const studio = await db.query<{ id: string; slug: string }>(
@@ -174,7 +184,8 @@ export async function runBreakouts(db: Db, today: string): Promise<BreakoutSumma
     const known = studio.rows[0];
     // The hand-picked big studios: a hit from them is expected. Everyone else can break out.
     const majorStudio = Boolean(known && !isIndieStudio(known.slug) && (TRACKED_STUDIOS as readonly string[]).includes(known.slug));
-    if (!isBreakout({ releaseDate: row.release_date, today, strongDays: row.strong_days, majorStudio })) continue;
+    if (!demo && !isBreakout({ releaseDate: row.release_date, today, strongDays: row.strong_days, majorStudio })) continue;
+    if (demo && majorStudio) continue;
 
     let studioId = known?.id;
     if (!studioId) {
@@ -190,8 +201,8 @@ export async function runBreakouts(db: Db, today: string): Promise<BreakoutSumma
 
     let game = (
       await db.query<{ id: string; slug: string }>(
-        "SELECT id, slug FROM games WHERE steam_app_id = $1 OR (lower(title) = lower($2) AND studio_id = $3) LIMIT 1",
-        [row.app_id, row.name, studioId],
+        "SELECT id, slug FROM games WHERE (steam_app_id = $1 AND NOT $4) OR (lower(title) = lower($2) AND studio_id = $3) LIMIT 1",
+        [row.app_id, row.name, studioId, demo],
       )
     ).rows[0];
     if (!game) {
@@ -200,13 +211,14 @@ export async function runBreakouts(db: Db, today: string): Promise<BreakoutSumma
       const slug = taken.rows.length ? `${base}-${row.release_date?.slice(0, 4) ?? row.app_id}` : base;
       const made = await db.query<{ id: string; slug: string }>(
         `INSERT INTO games (slug, title, studio_id, platforms, release_date, phase, steam_app_id, cover_url)
-         VALUES ($1, $2, $3, $4, $5, 'post_launch', $6, $7) ON CONFLICT (slug) DO NOTHING RETURNING id, slug`,
-        [slug, row.name, studioId, ["PC"], row.release_date, row.app_id, row.header_url],
+         VALUES ($1, $2, $3, $4, $5, $8, $6, $7) ON CONFLICT (slug) DO NOTHING RETURNING id, slug`,
+        // The demo's Steam app isn't the game's, so a demo leaves steam_app_id for the full game to fill in.
+        [slug, row.name, studioId, ["PC"], row.release_date, demo ? null : row.app_id, row.header_url, demo ? "announced" : "post_launch"],
       );
       game = made.rows[0];
       if (!game) continue;
     } else {
-      await db.query("UPDATE games SET steam_app_id = COALESCE(steam_app_id, $2) WHERE id = $1", [game.id, row.app_id]);
+      if (!demo) await db.query("UPDATE games SET steam_app_id = COALESCE(steam_app_id, $2) WHERE id = $1", [game.id, row.app_id]);
     }
 
     const peak = row.best_peak.toLocaleString("en-US");
@@ -217,8 +229,10 @@ export async function runBreakouts(db: Db, today: string): Promise<BreakoutSumma
         game.id,
         studioId,
         today,
-        `${row.name} breaks out: ${peak} players at once on Steam`,
-        `Hit #${row.best_rank} on Steam's most-played chart within ${Math.max(0, Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${row.release_date}T00:00:00Z`)) / 86_400_000))} days of launch.`,
+        demo ? `${row.name} demo breaks out: ${peak} players at once on Steam` : `${row.name} breaks out: ${peak} players at once on Steam`,
+        demo
+          ? `The free demo hit #${row.best_rank} on Steam's most-played chart before the full game's launch.`
+          : `Hit #${row.best_rank} on Steam's most-played chart within ${Math.max(0, Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${row.release_date}T00:00:00Z`)) / 86_400_000))} days of launch.`,
       ],
     );
     await db.query(
