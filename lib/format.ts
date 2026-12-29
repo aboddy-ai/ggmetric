@@ -211,9 +211,10 @@ export function gameAnswer(input: {
   if (input.outcome && CLOSED_OUTCOMES.has(input.outcome)) {
     return `${input.title} was graded ${input.outcome}. GGMetric called it ${input.band} on ${input.asOf}, with a Flop Risk of ${input.flopRisk}/100.`;
   }
-  const base = `As of ${input.asOf}, GGMetric rates ${input.title} a ${input.band}, with a Flop Risk of ${input.flopRisk} out of 100, where lower is safer.`;
+  const studio = input.context?.studio ? ` from ${input.context.studio}` : "";
+  const base = `${input.title}${studio} is a ${input.band} on GGMetric, Flop Risk ${input.flopRisk}/100 as of ${input.asOf}. Lower is safer.`;
   if (input.outcome && input.outcome !== "Pending") {
-    return `${base} The case file's locked outcome is ${input.outcome}.`;
+    return `${base} The locked outcome is ${input.outcome}.`;
   }
   if (input.lockLabel) return `${base} The outcome locks ${input.lockLabel}.`;
   return base;
