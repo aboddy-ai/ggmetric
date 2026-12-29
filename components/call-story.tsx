@@ -77,9 +77,6 @@ const STATE_TEXT: Record<Measure["state"], string> = {
   missing: "Not in yet",
 };
 
-/** Long lists fold: past FOLD_AFTER rows, the first SHOWN stay open and the rest sit behind "See all". */
-const SHOWN = 3;
-const FOLD_AFTER = 4;
 
 function MeasureRow({ m }: { m: Measure }) {
   return (
@@ -147,38 +144,36 @@ function Scorecard({
           style={{ width: `${pct}%` }}
         />
       </span>
-      <ul className="mt-3 flex flex-col gap-2.5">
-        {read.measures
-          .slice(0, read.measures.length > FOLD_AFTER ? SHOWN : undefined)
-          .map((m) => (
+      <p className="mt-2 text-xs text-white/70">
+        <span className="font-semibold text-white">
+          Final grade {lockLabel ?? "60 days after launch"}.
+        </span>{" "}
+        This can still move.
+      </p>
+      {/* The measures sit behind one toggle so this column stays the size of the others (Aaron, Dec 28 2026). */}
+      <details className="group mt-2">
+        <summary className="flex cursor-pointer list-none items-center gap-1.5 py-1 text-xs font-semibold text-[#5ee08a] hover:text-white [&::-webkit-details-marker]:hidden">
+          <ChevronDown
+            className="size-4 transition-transform group-open:rotate-180"
+            aria-hidden
+          />
+          <span className="group-open:hidden">
+            See the {read.measures.length} measures
+          </span>
+          <span className="hidden group-open:inline">Hide the measures</span>
+        </summary>
+        <ul className="mt-2 flex flex-col gap-2.5">
+          {read.measures.map((m) => (
             <MeasureRow key={m.key} m={m} />
           ))}
-      </ul>
-      {read.measures.length > FOLD_AFTER ? (
-        <details className="group mt-2.5">
-          <summary className="flex cursor-pointer list-none items-center gap-1.5 py-1 text-xs font-semibold text-[#5ee08a] hover:text-white [&::-webkit-details-marker]:hidden">
-            <ChevronDown
-              className="size-4 transition-transform group-open:rotate-180"
-              aria-hidden
-            />
-            <span className="group-open:hidden">
-              See all {read.measures.length} measures
-            </span>
-            <span className="hidden group-open:inline">Show less</span>
-          </summary>
-          <ul className="mt-2 flex flex-col gap-2.5">
-            {read.measures.slice(SHOWN).map((m) => (
-              <MeasureRow key={m.key} m={m} />
-            ))}
-          </ul>
-        </details>
-      ) : null}
-      <p className="mt-3 rounded-md bg-white/[0.05] px-3 py-2 text-xs text-white/80">
-        <span className="font-semibold text-white">
-          Final grade: {lockLabel ?? "60 days after launch"}.
-        </span>{" "}
-        Every measure we can find counts then, so this can still move.
-      </p>
+        </ul>
+        <p className="mt-3 text-xs leading-5 text-white/50">
+          {read.band
+            ? `Early read from ${read.basis}. `
+            : "No early read yet: reviews alone don't make a call. "}
+          Every measure we can find counts at the final grade.
+        </p>
+      </details>
     </div>
   );
 }
@@ -254,7 +249,13 @@ export function CallStory(props: CallStoryProps) {
                 : "Our Call"
               : "Our Call"}
           </Label>
-          <BandWord band={call?.band ?? current?.band ?? null} />
+          {!call && !current && stage !== "upcoming" ? (
+            <span className="mt-2 inline-flex rounded-sm border border-white/25 px-2 py-0.5 font-mono text-[11px] font-bold tracking-[0.14em] text-white/80 uppercase">
+              Not Graded Yet
+            </span>
+          ) : (
+            <BandWord band={call?.band ?? current?.band ?? null} />
+          )}
           <p className="mt-1 text-sm text-white/70">
             {BAND_MEANING[(call?.band ?? current?.band) as Band] ??
               (stage === "upcoming"
@@ -293,6 +294,11 @@ export function CallStory(props: CallStoryProps) {
               Flop Risk {current.flopRisk ?? "—"}/100, where lower is safer. It
               moves with confirmed news until launch day, then it locks.
             </p>
+          ) : stage === "landing" ? (
+            <p className="mt-3 text-xs leading-5 text-white/55">
+              It was already out when we started tracking it. Our grade comes{" "}
+              {props.lockLabel ? `on ${props.lockLabel}` : "60 days after launch"}.
+            </p>
           ) : null}
         </div>
 
@@ -329,7 +335,7 @@ export function CallStory(props: CallStoryProps) {
                     ? `${tracking}, so far.`
                     : ""
                   : read?.missing.length
-                    ? `Too early to call. We need ${read.missing.join(" and ")} first.`
+                    ? `Too early to call. ${Math.round(read.coverage * 100)}% of the grade is in; we need ${MIN_COVERAGE * 100}%.`
                     : "Reviews aren't in yet."}
               </p>
             </>
@@ -382,14 +388,11 @@ export function CallStory(props: CallStoryProps) {
               {split}
             </p>
           ) : null}
-          {stage === "landing" ? (
+          {stage === "landing" && !read ? (
             <p className="mt-3 text-xs leading-5 text-white/50">
-              {read?.band
-                ? `Early read from ${read.basis}.`
-                : "No early read yet: reviews alone don't make a call."}
-              {read
-                ? ""
-                : ` The final grade on ${props.lockLabel ?? "lock day"} counts reviews, players, sales and what happens to the studio.`}
+              No early read yet. The final grade on{" "}
+              {props.lockLabel ?? "lock day"} counts reviews, players, sales
+              and what happens to the studio.
             </p>
           ) : null}
         </div>
