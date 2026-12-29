@@ -20,6 +20,8 @@ export function snapshotDateKeys(createdAts: string[]): string[] {
 /** Old game slugs that an apostrophe turned into a hyphen. */
 export const LEGACY_GAME_SLUGS: Record<string, string> = {
   "marvel-s-blade": "marvels-blade",
+  // The breakout tracker filed the free demo as the game (fixed Dec 28, 2026).
+  "all-passengers-buckle-up-demo": "all-passengers-buckle-up",
   // Game Pass store labels that leaked into titles (fixed Dec 4, 2026).
   "schedule-i-game-preview": "schedule-i",
   "arkheron-game-preview": "arkheron",
