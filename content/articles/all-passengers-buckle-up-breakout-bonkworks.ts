@@ -33,13 +33,13 @@ const article: Article = {
     text: "The crowd is real. Bonkworks has no shipped game, Mixed reviews, and unanswered copycat and AI claims. Play the free demo. Wait for January 12 and a price before you spend.",
   },
   tags: ["Breakout", "Co-op", "Indie", "Demo"],
-  gameSlugs: ["all-passengers-buckle-up-demo"],
+  gameSlugs: ["all-passengers-buckle-up"],
   studioSlugs: ["bonkworks"],
   highlightIds: [
     "ae4b9562-686d-446d-8c07-027673019d90",
     "6ef0b002-c3a3-4097-b008-73467fd0ead0",
   ],
-  heroGame: "all-passengers-buckle-up-demo",
+  heroGame: "all-passengers-buckle-up",
   blocks: [
     {
       type: "p",
@@ -54,7 +54,7 @@ const article: Article = {
         { value: "85,000+", label: "Wishlists for the full game, per Bonkworks", url: NEWS_500K },
       ],
     },
-    { type: "game", slug: "all-passengers-buckle-up-demo" },
+    { type: "game", slug: "all-passengers-buckle-up" },
     {
       type: "image",
       src: `${SHOT}/35d5683f4c4a2cb3d32e7e7ecc294fc0ae004d9b/ss_35d5683f4c4a2cb3d32e7e7ecc294fc0ae004d9b.1920x1080.jpg`,
@@ -193,7 +193,7 @@ const article: Article = {
     {
       id: "demo-reveal",
       type: "reveal",
-      game: "all-passengers-buckle-up-demo",
+      game: "all-passengers-buckle-up",
       date: "2026-12-11",
       headline: "ALL PASSENGERS BUCKLE UP Free Demo Goes Up on Steam",
       summary: "Bonkworks released a free Windows demo of its 1-6 player co-op budget airline game.",
@@ -202,7 +202,7 @@ const article: Article = {
     {
       id: "copycat-ai-controversy",
       type: "controversy",
-      game: "all-passengers-buckle-up-demo",
+      game: "all-passengers-buckle-up",
       date: "2026-12-26",
       headline: "Reviewers Accuse ALL PASSENGERS BUCKLE UP Demo of Copying Dear Passengers and Using AI",
       summary: "Steam reviews accused the demo of copying FLEXUS's unreleased Dear Passengers or of being made with AI tools. Those claims remain unproven.",
@@ -211,7 +211,7 @@ const article: Article = {
     {
       id: "full-game-date",
       type: "reveal",
-      game: "all-passengers-buckle-up-demo",
+      game: "all-passengers-buckle-up",
       date: "2026-12-19",
       headline: "ALL PASSENGERS BUCKLE UP Sets January 12, 2027 Steam Release",
       summary: "Bonkworks announced the full game for January 12, 2027 at 17:00 UTC. No price was listed.",
