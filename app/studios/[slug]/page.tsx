@@ -11,7 +11,7 @@ import {
   HighlightBoard,
   type HighlightRow,
 } from "@/components/highlight-board";
-import { MissingSlug } from "@/components/missing";
+import { notFound } from "next/navigation";
 import { PageTabs } from "@/components/page-tabs";
 import { SourceGroups } from "@/components/source-groups";
 import { StudioGames } from "@/components/studio-games";
@@ -34,11 +34,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const data = await getStudioPage(slug);
-  if (!data)
-    return {
-      title: "Studio not found · GGMetric",
-      robots: { index: false, follow: true },
-    };
+  if (!data) notFound();
   const snippet = studioSnippet({
     ...data,
     name: data.studio.name,
@@ -62,7 +58,7 @@ export default async function StudioPage({
   await loadDbCovers();
   const { slug } = await params;
   const data = await getStudioPage(slug);
-  if (!data) return <MissingSlug kind="studio" slug={slug} />;
+  if (!data) notFound();
 
   const { studio, score, latestVersion } = data;
   const asOf = score ? formatLongUtc(score.created_at) : "the latest entry";

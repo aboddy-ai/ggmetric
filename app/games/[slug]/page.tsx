@@ -5,7 +5,7 @@ import { articlesForGame } from "@/lib/article-links";
 import { loadDbCovers } from "@/lib/db-covers";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Lock } from "lucide-react";
 import { CallStory, HeroSummary } from "@/components/call-story";
 import { CiteControl } from "@/components/cite-control";
@@ -16,7 +16,6 @@ import {
   type HighlightRow,
 } from "@/components/highlight-board";
 import { RedFlagList } from "@/components/red-flags";
-import { MissingSlug } from "@/components/missing";
 import { PageTabs } from "@/components/page-tabs";
 import { ScoreRing } from "@/components/score-ring";
 import { ScoreTimeline } from "@/components/score-timeline";
@@ -96,11 +95,7 @@ export async function generateMetadata({
   await loadDbCovers();
   const { slug } = await params;
   const data = await getGamePage(LEGACY_GAME_SLUGS[slug] ?? slug);
-  if (!data)
-    return {
-      title: "Game not found · GGMetric",
-      robots: { index: false, follow: true },
-    };
+  if (!data) notFound();
   if (data.game.is_dlc)
     return {
       title: `${data.game.title} · GGMetric`,
@@ -163,7 +158,7 @@ export default async function GamePage({
   const nextSlug = LEGACY_GAME_SLUGS[slug];
   if (nextSlug) redirect(`/games/${nextSlug}`);
   const data = await getGamePage(slug);
-  if (!data) return <MissingSlug kind="game" slug={slug} />;
+  if (!data) notFound();
 
   const { game, prediction, lock, shown } = data;
   const closed = lock?.band != null && CLOSED_BANDS.has(lock.band);

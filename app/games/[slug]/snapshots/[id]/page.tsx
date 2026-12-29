@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { CiteControl } from "@/components/cite-control";
 import { ScoreRing } from "@/components/score-ring";
 import { JsonLd } from "@/components/json-ld";
-import { MissingSlug } from "@/components/missing";
 import { citationLine } from "@/lib/citation";
 import { formatLongUtc, isLaunchDayCall, snapshotKindLabel } from "@/lib/format";
 import { crumbGraph, pageMeta, siteOrigin } from "@/lib/search";
@@ -19,7 +18,7 @@ export async function generateMetadata({
   const { slug, id } = await params;
   const canonicalSlug = LEGACY_GAME_SLUGS[slug] ?? slug;
   const snapshot = await getSnapshotPermalink(canonicalSlug, id);
-  if (!snapshot) return { title: "Snapshot not found · GGMetric", robots: { index: false, follow: true } };
+  if (!snapshot) notFound();
   const when = formatLongUtc(snapshot.created_at);
   const score = snapshot.flop_risk == null ? "No Flop Risk stored" : `Flop Risk ${snapshot.flop_risk}`;
   const band = snapshot.band ? ` (${snapshot.band})` : "";
@@ -40,7 +39,7 @@ export default async function SnapshotPermalinkPage({
   const nextSlug = LEGACY_GAME_SLUGS[slug];
   if (nextSlug) redirect(`/games/${nextSlug}/snapshots/${id}`);
   const snapshot = await getSnapshotPermalink(slug, id);
-  if (!snapshot) return <MissingSlug kind="snapshot" slug={id} />;
+  if (!snapshot) notFound();
   if (id !== snapshot.key) redirect(`/games/${snapshot.slug}/snapshots/${snapshot.key}`);
 
   const path = `/games/${snapshot.slug}/snapshots/${snapshot.key}`;
