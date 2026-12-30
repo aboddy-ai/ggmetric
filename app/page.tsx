@@ -30,7 +30,7 @@ import { countdownLabel, livePredictionCalls } from "@/lib/predictions";
 import { listGames, listStudios, loadHeroFacts } from "@/lib/queries";
 import { listLiveCalls } from "@/lib/seo-queries";
 import { bandMatchRate, splitRankings } from "@/lib/rankings";
-import { crumbGraph, pageMeta, siteOrigin } from "@/lib/search";
+import { crumbGraph, pageMeta, siteOrigin, organizationNode } from "@/lib/search";
 import { JsonLd } from "@/components/json-ld";
 import { ARTICLES } from "@/content/articles";
 import {
@@ -339,6 +339,7 @@ export default async function HomePage() {
           name: "GGMetric",
           description: HOME_DESCRIPTION,
           url: siteOrigin(),
+          publisher: organizationNode(siteOrigin()),
         })}
       />
       <div className="flex flex-col gap-6 md:gap-10">
