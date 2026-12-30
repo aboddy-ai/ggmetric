@@ -135,13 +135,7 @@ export function HypeCard({
           transition={{ duration: 0.35, ease: "easeOut" }}
           className="rounded-lg bg-card p-5 ring-1 ring-white/10 sm:p-6"
         >
-          {state == null ? (
-            <div className="grid gap-2 sm:grid-cols-2" aria-busy>
-              {answers.map((a) => (
-                <div key={a.key} className="h-16 rounded-md bg-white/5" />
-              ))}
-            </div>
-          ) : !answered ? (
+          {!answered ? (
             <>
               <p className="font-mono text-[10px] tracking-[0.18em] text-white/55 uppercase">Tap your answer</p>
               <div className="mt-3 grid gap-2 sm:grid-cols-2">
