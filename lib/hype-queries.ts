@@ -25,12 +25,13 @@ const ENSURE = [
   )`,
 ];
 
-let ensured = false;
-export async function ensureHype() {
-  if (ensured) return;
-  for (const sql of ENSURE) await query(sql);
-  ensured = true;
-}
+/**
+ * The tables above exist in production (created Dec 30, 2026). Running three DDL statements on every cold Worker made
+ * each answer wait on extra round trips (and DDL can queue behind a long job's lock on games), so requests no longer
+ * run them. Run HYPE_SCHEMA by hand if the schema ever needs recreating.
+ */
+export const HYPE_SCHEMA = ENSURE;
+export async function ensureHype() {}
 
 export type HypeGame = {
   id: string;
