@@ -2,6 +2,16 @@ import { ARTICLES } from "@/content/articles";
 import { articleHref, PURPOSE_LABEL } from "./articles";
 import { GAME_ART } from "./artwork";
 import { query } from "./db";
+import { HYPE_KINDS, hypePath, hypeQuestion, hypeStage, openKinds } from "./hype-check";
+import { hypeGames } from "./hype-queries";
+
+/** Other ways people ask each Hype Check question, so "is fable worth it" finds the price question. */
+const HYPE_WORDS: Record<string, string> = {
+  good: "is will be any good worth it buy hit flop",
+  price: "is worth it full price buy sale cost money",
+  delay: "will get delayed delay slip pushed back release date",
+  broken: "will launch broken bugs buggy performance patch",
+};
 import type { SearchDoc } from "./site-search";
 
 let cached: { at: number; docs: SearchDoc[] } | null = null;
@@ -10,7 +20,8 @@ const TTL = 10 * 60 * 1000;
 /** Everything searchable, rebuilt at most every 10 minutes per server instance. */
 export async function searchDocs(): Promise<SearchDoc[]> {
   if (cached && Date.now() - cached.at < TTL) return cached.docs;
-  const [games, studios] = await Promise.all([
+  const today0 = new Date().toISOString().slice(0, 10);
+  const [games, studios, hyped] = await Promise.all([
     query<{
       slug: string;
       title: string;
@@ -30,6 +41,7 @@ export async function searchDocs(): Promise<SearchDoc[]> {
     query<{ slug: string; name: string; games: number }>(
       `SELECT s.slug, s.name, (SELECT count(*)::int FROM (SELECT * FROM games WHERE NOT is_dlc) g WHERE g.studio_id = s.id) AS games FROM studios s`,
     ),
+    hypeGames(today0).catch(() => []),
   ]);
   const today = new Date().toISOString().slice(0, 10);
   const docs: SearchDoc[] = [
@@ -79,6 +91,31 @@ export async function searchDocs(): Promise<SearchDoc[]> {
         ? (GAME_ART[article.heroGame]?.cover ?? null)
         : (article.heroImage ?? null),
     })),
+    // Hype Check: the hub, then every open question for the 25 hyped games (the same set as its sitemap).
+    {
+      kind: "hype",
+      slug: "hype-check",
+      title: "Hype Check: Will These Games Be Good?",
+      extra: "hype check survey poll vote predictions upcoming games worth it delayed broken",
+      popularity: 0.6,
+      href: "/hype-check",
+      meta: "Hype Check · Vote on the most hyped games",
+    },
+    ...hyped.flatMap((game, rank) => {
+      const stage = hypeStage({ releaseDate: game.release_date, graded: game.outcome != null }, today0);
+      return HYPE_KINDS.filter((kind) => stage === "upcoming" || openKinds(stage).includes(kind)).map(
+        (kind): SearchDoc => ({
+          kind: "hype",
+          slug: `${kind}-${game.slug}`,
+          title: hypeQuestion(kind, game.title, stage),
+          extra: `${game.title} ${game.slug.replace(/-/g, " ")} ${HYPE_WORDS[kind]} hype check vote`,
+          popularity: Math.max(0.1, 0.8 - rank * 0.02) - (kind === "good" ? 0 : 0.15),
+          href: hypePath(kind, game.slug),
+          meta: "Hype Check · One-tap vote",
+          image: GAME_ART[game.slug]?.cover ?? null,
+        }),
+      );
+    }),
   ];
   cached = { at: Date.now(), docs };
   return docs;
