@@ -34,20 +34,20 @@ export default async function HypeCheckHub() {
           const kinds = HYPE_KINDS.filter((k) => stage === "upcoming" || openKinds(stage).includes(k));
           const art = gameArt(g.slug);
           return (
-            <li key={g.slug} className="flex gap-3 rounded-lg bg-card p-3 ring-1 ring-white/10">
+            <li key={g.slug} className="relative flex gap-3 rounded-lg bg-card p-3 ring-1 ring-white/10 transition hover:ring-white/30">
               {art?.cover ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={art.cover} alt={`${g.title} cover`} className="w-16 shrink-0 rounded-sm object-cover" style={{ aspectRatio: "3 / 4" }} />
               ) : null}
               <div className="min-w-0">
-                <Link href={hypePath("good", g.slug)} className="block text-sm font-extrabold text-white hover:text-[#5ee08a]">
+                <Link href={hypePath("good", g.slug)} className="block text-sm font-extrabold text-white after:absolute after:inset-0 after:rounded-lg hover:text-[#5ee08a]">
                   {hypeQuestion("good", g.title, stage)}
                 </Link>
                 <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1">
                   {kinds
                     .filter((k) => k !== "good")
                     .map((k) => (
-                      <Link key={k} href={hypePath(k, g.slug)} className="text-xs font-semibold text-white/60 hover:text-white">
+                      <Link key={k} href={hypePath(k, g.slug)} className="relative z-10 text-xs font-semibold text-white/60 hover:text-white">
                         {QUESTION_LABEL[k]}
                       </Link>
                     ))}
