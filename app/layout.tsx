@@ -6,7 +6,7 @@ import { ConsentBanner } from "@/components/consent-banner";
 import { HashScroll } from "@/components/hash-scroll";
 import { SiteHeader } from "@/components/site-header";
 import { loadDbCovers, loadedLogos } from "@/lib/db-covers";
-import { siteOrigin } from "@/lib/search";
+import { siteOrigin, FEED_ALTERNATE, ROBOTS_PREVIEW } from "@/lib/search";
 import "./globals.css";
 
 const outfit = Outfit({
@@ -26,6 +26,8 @@ export const metadata: Metadata = {
   description: "Studio health scores from announcement to lock. Lower Flop Risk is safer.",
   openGraph: { siteName: "GGMetric", type: "website" },
   twitter: { card: "summary" },
+  robots: { index: true, follow: true, ...ROBOTS_PREVIEW },
+  alternates: { types: FEED_ALTERNATE },
 };
 
 export const dynamic = "force-dynamic";
