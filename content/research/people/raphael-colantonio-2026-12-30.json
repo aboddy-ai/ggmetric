@@ -1,0 +1,102 @@
+{
+  "kind": "person",
+  "slug": "raphael-colantonio",
+  "researched": "2026-12-30",
+  "by": "cursor",
+  "data": {
+    "bio": "Raphaël Colantonio is a French video game designer who founded Arkane Studios in Lyon in 1999 and led the studio until 2017. He co-directed Dishonored, directed Prey, and later co-founded WolfEye Studios, which released Weird West in 2022.",
+    "bio_url": "https://en.wikipedia.org/wiki/Rapha%C3%ABl_Colantonio",
+    "nationality": "French",
+    "nationality_url": "https://en.wikipedia.org/wiki/Rapha%C3%ABl_Colantonio",
+    "born_year": 1971,
+    "born_url": "https://en.wikipedia.org/wiki/Rapha%C3%ABl_Colantonio",
+    "current": {
+      "title": "Creative Director",
+      "company": "WolfEye Studios",
+      "since": null,
+      "url": "https://www.pressboxpr.co.uk/news/raphael-colantonio-interview-dishonoured-grand-theft-auto-vi-arkane-studios"
+    },
+    "roles": [
+      {
+        "title": "Founder, President and Creative Director",
+        "company": "Arkane Studios",
+        "start": "1999-10-01",
+        "end": "2017-06-01",
+        "game": null,
+        "url": "https://en.wikipedia.org/wiki/Arkane_Studios"
+      },
+      {
+        "title": "Director",
+        "company": "Arkane Studios",
+        "start": null,
+        "end": null,
+        "game": "Arx Fatalis",
+        "url": "https://en.wikipedia.org/wiki/Arx_Fatalis"
+      },
+      {
+        "title": "Director",
+        "company": "Arkane Studios",
+        "start": null,
+        "end": null,
+        "game": "Dark Messiah of Might and Magic",
+        "url": "https://en.wikipedia.org/wiki/Dark_Messiah_of_Might_and_Magic"
+      },
+      {
+        "title": "Creative Director",
+        "company": "Arkane Studios",
+        "start": null,
+        "end": null,
+        "game": "Dishonored",
+        "url": "https://en.wikipedia.org/wiki/Dishonored"
+      },
+      {
+        "title": "Director",
+        "company": "Arkane Studios",
+        "start": null,
+        "end": null,
+        "game": "Prey",
+        "url": "https://en.wikipedia.org/wiki/Prey_(2017_video_game)"
+      },
+      {
+        "title": "President and Creative Director",
+        "company": "Arkane Studios",
+        "start": null,
+        "end": "2017-06-27",
+        "game": null,
+        "url": "https://www.rockpapershotgun.com/preys-creative-director-and-founder-of-arkane-studios-raphael-colantonio-steps-down"
+      },
+      {
+        "title": "President and Creative Director",
+        "company": "WolfEye Studios",
+        "start": "2019-11-20",
+        "end": null,
+        "game": null,
+        "url": "https://sea.ign.com/news/155551/arkane-studios-co-founder-launches-new-studio-wolfeye"
+      },
+      {
+        "title": "Creative Director",
+        "company": "WolfEye Studios",
+        "start": null,
+        "end": null,
+        "game": "Weird West",
+        "url": "https://blog.playstation.com/2021/07/15/weird-west-comes-to-ps4-this-fall/"
+      },
+      {
+        "title": "Director",
+        "company": "WolfEye Studios",
+        "start": null,
+        "end": null,
+        "game": "Weird West",
+        "url": "https://en.wikipedia.org/wiki/Weird_West_(video_game)"
+      },
+      {
+        "title": "President and Creative Director",
+        "company": "WolfEye Studios",
+        "start": null,
+        "end": null,
+        "game": null,
+        "url": "https://wolfeye-studios.com/"
+      }
+    ]
+  }
+}

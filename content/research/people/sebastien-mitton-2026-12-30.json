@@ -1,0 +1,106 @@
+{
+  "kind": "person",
+  "slug": "sebastien-mitton",
+  "researched": "2026-12-30",
+  "by": "cursor",
+  "data": {
+    "bio": "Sébastien Mitton is co-creative director and art director at Arkane Studios in Lyon. He was art director on Dishonored and Dishonored 2, co-directed Deathloop, and is co-creative and art director on Marvel's Blade.",
+    "bio_url": "https://en.wikipedia.org/wiki/Arkane_Studios",
+    "current": {
+      "title": "Co-Creative Director and Art Director",
+      "company": "Arkane Studios",
+      "since": null,
+      "url": "https://en.wikipedia.org/wiki/Arkane_Studios"
+    },
+    "roles": [
+      {
+        "title": "Interface and Animation Artist",
+        "company": "Eden Games",
+        "start": null,
+        "end": null,
+        "game": "V-Rally 2",
+        "url": "https://afjv.com/news/6915_rencontre-avec-sebastien-mitton-d-a-sur-dishonored-2.htm"
+      },
+      {
+        "title": "Environment Artist",
+        "company": "Arkane Studios",
+        "start": null,
+        "end": null,
+        "game": null,
+        "url": "https://afjv.com/news/6915_rencontre-avec-sebastien-mitton-d-a-sur-dishonored-2.htm"
+      },
+      {
+        "title": "Art Director",
+        "company": "Arkane Studios",
+        "start": null,
+        "end": null,
+        "game": "Dishonored",
+        "url": "https://en.wikipedia.org/wiki/Dishonored"
+      },
+      {
+        "title": "Art Director",
+        "company": "Arkane Studios",
+        "start": null,
+        "end": null,
+        "game": "Dishonored 2",
+        "url": "https://en.wikipedia.org/wiki/Dishonored_2"
+      },
+      {
+        "title": "Art Director",
+        "company": "Arkane Studios",
+        "start": null,
+        "end": null,
+        "game": "Deathloop",
+        "url": "https://www.polygon.com/22700733/deathloop-movies-inspiration/"
+      },
+      {
+        "title": "Director",
+        "company": "Arkane Studios",
+        "start": null,
+        "end": null,
+        "game": "Deathloop",
+        "url": "https://en.wikipedia.org/wiki/Deathloop"
+      },
+      {
+        "title": "Art Director and Co-Creative Director",
+        "company": "Arkane Studios",
+        "start": "2021-10-06",
+        "end": null,
+        "game": null,
+        "url": "https://www.videogameschronicle.com/news/the-head-of-arkane-lyon-has-left-after-almost-17-years-at-the-deathloop-studio/"
+      },
+      {
+        "title": "Co-Creative and Art Director",
+        "company": "Arkane Studios",
+        "start": null,
+        "end": null,
+        "game": "Marvel's Blade",
+        "url": "https://bethesda.net/en-US/news/marvels-blade-announced"
+      },
+      {
+        "title": "Art/Co-creative Director",
+        "company": "Arkane Studios",
+        "start": null,
+        "end": null,
+        "game": null,
+        "url": "https://bethesda.net/en-US/news/arkane-studios-25th-anniversary"
+      },
+      {
+        "title": "Co-Creative and Art Director",
+        "company": "Arkane Studios",
+        "start": null,
+        "end": null,
+        "game": "Marvel's Blade",
+        "url": "https://gamingbolt.com/marvels-blade-concept-artist-says-it-hasnt-been-cancelled"
+      },
+      {
+        "title": "Co-Creative Director and Art Director",
+        "company": "Arkane Studios",
+        "start": null,
+        "end": null,
+        "game": null,
+        "url": "https://en.wikipedia.org/wiki/Arkane_Studios"
+      }
+    ]
+  }
+}

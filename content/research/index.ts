@@ -1242,5 +1242,336 @@ export const RESEARCH_FILES: { path: string; file: ResearchFile }[] = [
         ]
       }
     }
+  },
+  {
+    "path": "people/michael-chang-2026-12-30.json",
+    "file": {
+      "kind": "person",
+      "slug": "michael-chang",
+      "researched": "2026-12-30",
+      "by": "cursor",
+      "data": {
+        "bio": "Michael Chang is vice president of S-Game and art director of Phantom Blade Zero, which launched in October 2026. He founded Cruel Man Studio and previously contributed art to Dark Souls and Dark Souls II.",
+        "bio_url": "https://www.gamersky.com/news/202611/2239321.shtml",
+        "current": {
+          "title": "Vice President",
+          "company": "S-Game",
+          "since": null,
+          "url": "https://www.gamersky.com/news/202611/2239321.shtml"
+        },
+        "roles": [
+          {
+            "title": "Artist",
+            "company": "FromSoftware",
+            "start": null,
+            "end": null,
+            "game": "Ninja Blade",
+            "url": "https://www.gamersky.com/news/202611/2239321.shtml"
+          },
+          {
+            "title": "Concept Artist",
+            "company": "FromSoftware",
+            "start": null,
+            "end": null,
+            "game": "Dark Souls",
+            "url": "https://www.everyeye.it/notizie/non-sapete-e-po-dark-souls-phantom-blade-zero-906805.html"
+          },
+          {
+            "title": "Artist",
+            "company": "FromSoftware",
+            "start": null,
+            "end": null,
+            "game": "Dark Souls II",
+            "url": "https://www.gamersky.com/news/202611/2239321.shtml"
+          },
+          {
+            "title": "Artist",
+            "company": "FromSoftware",
+            "start": null,
+            "end": null,
+            "game": "Demon's Souls",
+            "url": "https://www.gamersky.com/news/202611/2239321.shtml"
+          },
+          {
+            "title": "Vice Producer and Art Director",
+            "company": "Madhead",
+            "start": null,
+            "end": null,
+            "game": null,
+            "url": "https://www.gamersky.com/news/202611/2239321.shtml"
+          },
+          {
+            "title": "Founder",
+            "company": "Cruel Man Studio",
+            "start": null,
+            "end": null,
+            "game": null,
+            "url": "https://www.cruelmanstudio.com/home"
+          },
+          {
+            "title": "Art Director",
+            "company": "S-Game",
+            "start": null,
+            "end": null,
+            "game": "Phantom Blade 3",
+            "url": "https://www.gamersky.com/news/202611/2239321.shtml"
+          },
+          {
+            "title": "Vice President and Art Director",
+            "company": "S-Game",
+            "start": null,
+            "end": null,
+            "game": "Phantom Blade Zero",
+            "url": "https://www.4gamer.net/games/709/G070971/20241010065/"
+          },
+          {
+            "title": "Art Director",
+            "company": "S-Game",
+            "start": null,
+            "end": null,
+            "game": "Phantom Blade Zero",
+            "url": "https://www.pcgamesn.com/phantom-blade-zero/steam-best-seller-player-count"
+          },
+          {
+            "title": "Art Director",
+            "company": "S-Game",
+            "start": null,
+            "end": null,
+            "game": "Phantom Blade Zero",
+            "url": "https://me.ign.com/en/phantom-blade-zero/249319/phantom-blade-zero-gets-off-to-a-flyer-on-steam-behind-only-counter-strike-2-as-the-most-played-game"
+          },
+          {
+            "title": "Vice President",
+            "company": "S-Game",
+            "start": null,
+            "end": null,
+            "game": null,
+            "url": "https://automaton-media.com/en/news/chinas-aaa-console-game-boom-may-seem-like-it-was-suddenly-triggered-by-black-myth-wukong/"
+          },
+          {
+            "title": "Vice President",
+            "company": "S-Game",
+            "start": null,
+            "end": null,
+            "game": null,
+            "url": "https://www.gamersky.com/news/202611/2239321.shtml"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "path": "people/raphael-colantonio-2026-12-30.json",
+    "file": {
+      "kind": "person",
+      "slug": "raphael-colantonio",
+      "researched": "2026-12-30",
+      "by": "cursor",
+      "data": {
+        "bio": "Raphaël Colantonio is a French video game designer who founded Arkane Studios in Lyon in 1999 and led the studio until 2017. He co-directed Dishonored, directed Prey, and later co-founded WolfEye Studios, which released Weird West in 2022.",
+        "bio_url": "https://en.wikipedia.org/wiki/Rapha%C3%ABl_Colantonio",
+        "nationality": "French",
+        "nationality_url": "https://en.wikipedia.org/wiki/Rapha%C3%ABl_Colantonio",
+        "born_year": 1971,
+        "born_url": "https://en.wikipedia.org/wiki/Rapha%C3%ABl_Colantonio",
+        "current": {
+          "title": "Creative Director",
+          "company": "WolfEye Studios",
+          "since": null,
+          "url": "https://www.pressboxpr.co.uk/news/raphael-colantonio-interview-dishonoured-grand-theft-auto-vi-arkane-studios"
+        },
+        "roles": [
+          {
+            "title": "Founder, President and Creative Director",
+            "company": "Arkane Studios",
+            "start": "1999-10-01",
+            "end": "2017-06-01",
+            "game": null,
+            "url": "https://en.wikipedia.org/wiki/Arkane_Studios"
+          },
+          {
+            "title": "Director",
+            "company": "Arkane Studios",
+            "start": null,
+            "end": null,
+            "game": "Arx Fatalis",
+            "url": "https://en.wikipedia.org/wiki/Arx_Fatalis"
+          },
+          {
+            "title": "Director",
+            "company": "Arkane Studios",
+            "start": null,
+            "end": null,
+            "game": "Dark Messiah of Might and Magic",
+            "url": "https://en.wikipedia.org/wiki/Dark_Messiah_of_Might_and_Magic"
+          },
+          {
+            "title": "Creative Director",
+            "company": "Arkane Studios",
+            "start": null,
+            "end": null,
+            "game": "Dishonored",
+            "url": "https://en.wikipedia.org/wiki/Dishonored"
+          },
+          {
+            "title": "Director",
+            "company": "Arkane Studios",
+            "start": null,
+            "end": null,
+            "game": "Prey",
+            "url": "https://en.wikipedia.org/wiki/Prey_(2017_video_game)"
+          },
+          {
+            "title": "President and Creative Director",
+            "company": "Arkane Studios",
+            "start": null,
+            "end": "2017-06-27",
+            "game": null,
+            "url": "https://www.rockpapershotgun.com/preys-creative-director-and-founder-of-arkane-studios-raphael-colantonio-steps-down"
+          },
+          {
+            "title": "President and Creative Director",
+            "company": "WolfEye Studios",
+            "start": "2019-11-20",
+            "end": null,
+            "game": null,
+            "url": "https://sea.ign.com/news/155551/arkane-studios-co-founder-launches-new-studio-wolfeye"
+          },
+          {
+            "title": "Creative Director",
+            "company": "WolfEye Studios",
+            "start": null,
+            "end": null,
+            "game": "Weird West",
+            "url": "https://blog.playstation.com/2021/07/15/weird-west-comes-to-ps4-this-fall/"
+          },
+          {
+            "title": "Director",
+            "company": "WolfEye Studios",
+            "start": null,
+            "end": null,
+            "game": "Weird West",
+            "url": "https://en.wikipedia.org/wiki/Weird_West_(video_game)"
+          },
+          {
+            "title": "President and Creative Director",
+            "company": "WolfEye Studios",
+            "start": null,
+            "end": null,
+            "game": null,
+            "url": "https://wolfeye-studios.com/"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "path": "people/sebastien-mitton-2026-12-30.json",
+    "file": {
+      "kind": "person",
+      "slug": "sebastien-mitton",
+      "researched": "2026-12-30",
+      "by": "cursor",
+      "data": {
+        "bio": "Sébastien Mitton is co-creative director and art director at Arkane Studios in Lyon. He was art director on Dishonored and Dishonored 2, co-directed Deathloop, and is co-creative and art director on Marvel's Blade.",
+        "bio_url": "https://en.wikipedia.org/wiki/Arkane_Studios",
+        "current": {
+          "title": "Co-Creative Director and Art Director",
+          "company": "Arkane Studios",
+          "since": null,
+          "url": "https://en.wikipedia.org/wiki/Arkane_Studios"
+        },
+        "roles": [
+          {
+            "title": "Interface and Animation Artist",
+            "company": "Eden Games",
+            "start": null,
+            "end": null,
+            "game": "V-Rally 2",
+            "url": "https://afjv.com/news/6915_rencontre-avec-sebastien-mitton-d-a-sur-dishonored-2.htm"
+          },
+          {
+            "title": "Environment Artist",
+            "company": "Arkane Studios",
+            "start": null,
+            "end": null,
+            "game": null,
+            "url": "https://afjv.com/news/6915_rencontre-avec-sebastien-mitton-d-a-sur-dishonored-2.htm"
+          },
+          {
+            "title": "Art Director",
+            "company": "Arkane Studios",
+            "start": null,
+            "end": null,
+            "game": "Dishonored",
+            "url": "https://en.wikipedia.org/wiki/Dishonored"
+          },
+          {
+            "title": "Art Director",
+            "company": "Arkane Studios",
+            "start": null,
+            "end": null,
+            "game": "Dishonored 2",
+            "url": "https://en.wikipedia.org/wiki/Dishonored_2"
+          },
+          {
+            "title": "Art Director",
+            "company": "Arkane Studios",
+            "start": null,
+            "end": null,
+            "game": "Deathloop",
+            "url": "https://www.polygon.com/22700733/deathloop-movies-inspiration/"
+          },
+          {
+            "title": "Director",
+            "company": "Arkane Studios",
+            "start": null,
+            "end": null,
+            "game": "Deathloop",
+            "url": "https://en.wikipedia.org/wiki/Deathloop"
+          },
+          {
+            "title": "Art Director and Co-Creative Director",
+            "company": "Arkane Studios",
+            "start": "2021-10-06",
+            "end": null,
+            "game": null,
+            "url": "https://www.videogameschronicle.com/news/the-head-of-arkane-lyon-has-left-after-almost-17-years-at-the-deathloop-studio/"
+          },
+          {
+            "title": "Co-Creative and Art Director",
+            "company": "Arkane Studios",
+            "start": null,
+            "end": null,
+            "game": "Marvel's Blade",
+            "url": "https://bethesda.net/en-US/news/marvels-blade-announced"
+          },
+          {
+            "title": "Art/Co-creative Director",
+            "company": "Arkane Studios",
+            "start": null,
+            "end": null,
+            "game": null,
+            "url": "https://bethesda.net/en-US/news/arkane-studios-25th-anniversary"
+          },
+          {
+            "title": "Co-Creative and Art Director",
+            "company": "Arkane Studios",
+            "start": null,
+            "end": null,
+            "game": "Marvel's Blade",
+            "url": "https://gamingbolt.com/marvels-blade-concept-artist-says-it-hasnt-been-cancelled"
+          },
+          {
+            "title": "Co-Creative Director and Art Director",
+            "company": "Arkane Studios",
+            "start": null,
+            "end": null,
+            "game": null,
+            "url": "https://en.wikipedia.org/wiki/Arkane_Studios"
+          }
+        ]
+      }
+    }
   }
 ];

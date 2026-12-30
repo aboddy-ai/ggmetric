@@ -1,0 +1,114 @@
+{
+  "kind": "person",
+  "slug": "michael-chang",
+  "researched": "2026-12-30",
+  "by": "cursor",
+  "data": {
+    "bio": "Michael Chang is vice president of S-Game and art director of Phantom Blade Zero, which launched in October 2026. He founded Cruel Man Studio and previously contributed art to Dark Souls and Dark Souls II.",
+    "bio_url": "https://www.gamersky.com/news/202611/2239321.shtml",
+    "current": {
+      "title": "Vice President",
+      "company": "S-Game",
+      "since": null,
+      "url": "https://www.gamersky.com/news/202611/2239321.shtml"
+    },
+    "roles": [
+      {
+        "title": "Artist",
+        "company": "FromSoftware",
+        "start": null,
+        "end": null,
+        "game": "Ninja Blade",
+        "url": "https://www.gamersky.com/news/202611/2239321.shtml"
+      },
+      {
+        "title": "Concept Artist",
+        "company": "FromSoftware",
+        "start": null,
+        "end": null,
+        "game": "Dark Souls",
+        "url": "https://www.everyeye.it/notizie/non-sapete-e-po-dark-souls-phantom-blade-zero-906805.html"
+      },
+      {
+        "title": "Artist",
+        "company": "FromSoftware",
+        "start": null,
+        "end": null,
+        "game": "Dark Souls II",
+        "url": "https://www.gamersky.com/news/202611/2239321.shtml"
+      },
+      {
+        "title": "Artist",
+        "company": "FromSoftware",
+        "start": null,
+        "end": null,
+        "game": "Demon's Souls",
+        "url": "https://www.gamersky.com/news/202611/2239321.shtml"
+      },
+      {
+        "title": "Vice Producer and Art Director",
+        "company": "Madhead",
+        "start": null,
+        "end": null,
+        "game": null,
+        "url": "https://www.gamersky.com/news/202611/2239321.shtml"
+      },
+      {
+        "title": "Founder",
+        "company": "Cruel Man Studio",
+        "start": null,
+        "end": null,
+        "game": null,
+        "url": "https://www.cruelmanstudio.com/home"
+      },
+      {
+        "title": "Art Director",
+        "company": "S-Game",
+        "start": null,
+        "end": null,
+        "game": "Phantom Blade 3",
+        "url": "https://www.gamersky.com/news/202611/2239321.shtml"
+      },
+      {
+        "title": "Vice President and Art Director",
+        "company": "S-Game",
+        "start": null,
+        "end": null,
+        "game": "Phantom Blade Zero",
+        "url": "https://www.4gamer.net/games/709/G070971/20241010065/"
+      },
+      {
+        "title": "Art Director",
+        "company": "S-Game",
+        "start": null,
+        "end": null,
+        "game": "Phantom Blade Zero",
+        "url": "https://www.pcgamesn.com/phantom-blade-zero/steam-best-seller-player-count"
+      },
+      {
+        "title": "Art Director",
+        "company": "S-Game",
+        "start": null,
+        "end": null,
+        "game": "Phantom Blade Zero",
+        "url": "https://me.ign.com/en/phantom-blade-zero/249319/phantom-blade-zero-gets-off-to-a-flyer-on-steam-behind-only-counter-strike-2-as-the-most-played-game"
+      },
+      {
+        "title": "Vice President",
+        "company": "S-Game",
+        "start": null,
+        "end": null,
+        "game": null,
+        "url": "https://automaton-media.com/en/news/chinas-aaa-console-game-boom-may-seem-like-it-was-suddenly-triggered-by-black-myth-wukong/"
+      },
+      {
+        "title": "Vice President",
+        "company": "S-Game",
+        "start": null,
+        "end": null,
+        "game": null,
+        "url": "https://www.gamersky.com/news/202611/2239321.shtml"
+      }
+    ]
+  }
+}
