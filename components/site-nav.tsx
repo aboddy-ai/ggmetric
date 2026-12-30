@@ -4,6 +4,7 @@ import Link from "next/link";
 import { SearchButton } from "@/components/site-search";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { giftGuideOpen } from "@/lib/gift-guide";
 import {
   BookOpen,
   CalendarDays,
@@ -51,7 +52,6 @@ const MENU: Item[] = [
       { href: "/articles", label: "Articles" },
       { href: "/hype-check", label: "Hype Check" },
       { href: "/highlights?type=delay", label: "Delays" },
-      { href: "/feed.xml", label: "RSS Feed" },
     ],
   },
   {
@@ -71,7 +71,7 @@ const MENU: Item[] = [
     label: "Free Games",
     blurb: "This week's free Epic games, graded",
     mark: { logo: EPIC_LOGO },
-    subs: [{ href: "/gift-guide", label: "Holiday Gift Guide" }],
+    // Holiday Gift Guide is added here in season (Thanksgiving to Christmas), see menuItems().
   },
   {
     href: "/awards",
@@ -102,6 +102,12 @@ const MENU: Item[] = [
   },
 ];
 
+/** The menu for today: the gift guide joins Free Games only in season. */
+function menuItems(today: string): Item[] {
+  if (!giftGuideOpen(today)) return MENU;
+  return MENU.map((item) => (item.href === "/free-games" ? { ...item, subs: [{ href: "/gift-guide", label: "Holiday Gift Guide" }] } : item));
+}
+
 /** Pinned to the bar as icons. They're in the menu too. */
 const PINNED = ["/calendar", "/highlights", "/awards", "/game-pass", "/ps-plus"];
 
@@ -121,6 +127,7 @@ function MarkIcon({ mark, className }: { mark: Mark; className?: string }) {
 
 export function SiteNav() {
   const pathname = usePathname() ?? "/";
+  const menu = menuItems(new Date().toLocaleDateString("en-CA", { timeZone: "America/Chicago" }));
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
 
@@ -139,7 +146,7 @@ export function SiteNav() {
     };
   }, [open]);
 
-  const pinned = PINNED.map((href) => MENU.find((item) => item.href === href)!);
+  const pinned = PINNED.map((href) => menu.find((item) => item.href === href)!);
 
   return (
     <div ref={root} className="relative flex items-center gap-0.5 sm:gap-1">
@@ -188,7 +195,7 @@ export function SiteNav() {
           className="absolute top-full right-0 z-40 mt-3 max-h-[calc(100dvh-5rem)] w-[min(92vw,44rem)] overflow-y-auto overscroll-contain rounded-lg bg-[#141414] p-2 shadow-2xl ring-1 ring-white/10"
         >
           <ul className="grid grid-cols-2 gap-1 sm:grid-cols-3">
-            {MENU.map((item) => {
+            {menu.map((item) => {
               const active = isActive(pathname, item.href);
               return (
                 <li key={item.href} className={`rounded-md p-1 ${active ? "bg-white/[0.06]" : ""}`}>
