@@ -130,3 +130,6 @@ export function ShareBar({ path, title, compact = false }: { path: string; title
     </div>
   );
 }
+
+/** For other share rows (Hype Check): the same glyphs and intent links. */
+export { Glyph as ShareGlyph, shareUrl as shareLink, type Network as ShareNetwork };
