@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SearchBox } from "@/components/site-search";
-import { rankSearch, wantsNews, type SearchHit, type SearchKind } from "@/lib/site-search";
+import { rankSearch, searchOrder, type SearchHit, type SearchKind } from "@/lib/site-search";
 import { searchDocs } from "@/lib/site-search-index";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: true },
 };
 
-const KIND_LABEL: Record<SearchKind, string> = { game: "Games", studio: "Studios", article: "Articles" };
+const KIND_LABEL: Record<SearchKind, string> = { game: "Games", studio: "Studios", article: "Articles", hype: "Hype Check" };
 
 function Result({ hit }: { hit: SearchHit }) {
   return (
@@ -39,11 +39,11 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   const { q = "", type } = await searchParams;
   const query = q.slice(0, 80);
   const all = query.trim().length >= 2 ? rankSearch(query, await searchDocs(), 200) : [];
-  const kind = type === "game" || type === "studio" || type === "article" ? (type as SearchKind) : null;
+  const kind = type === "game" || type === "studio" || type === "article" || type === "hype" ? (type as SearchKind) : null;
   const hits = kind ? all.filter((hit) => hit.kind === kind) : all;
-  const counts = { game: 0, studio: 0, article: 0 } as Record<SearchKind, number>;
+  const counts = { game: 0, studio: 0, article: 0, hype: 0 } as Record<SearchKind, number>;
   for (const hit of all) counts[hit.kind] += 1;
-  const order: SearchKind[] = wantsNews(query) ? ["article", "game", "studio"] : ["game", "studio", "article"];
+  const order: SearchKind[] = searchOrder(query);
   const top = !kind && hits[0] && hits[0].score >= 90 ? hits[0] : null;
 
   const tab = (value: SearchKind | null, label: string, n: number) => (
@@ -62,7 +62,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
     <article className="mx-auto flex max-w-3xl flex-col gap-5">
       <SearchBox initial={query} autoFocus={!query} />
       {query.trim().length < 2 ? (
-        <p className="text-white/60">Search games, studios and articles.</p>
+        <p className="text-white/60">Search games, studios, articles and Hype Check questions.</p>
       ) : (
         <>
           <nav className="flex gap-5 border-b border-white/10" aria-label="Result types">
