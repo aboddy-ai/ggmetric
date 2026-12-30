@@ -18,7 +18,7 @@ import {
   priceAnswers,
   QUESTION_LABEL,
 } from "@/lib/hype-check";
-import { hypeGame, hypeGames, type HypeGame } from "@/lib/hype-queries";
+import { hypeCandidates, hypeGame, hypeGames, type HypeGame } from "@/lib/hype-queries";
 import { siteOrigin } from "@/lib/search";
 import { LEGACY_GAME_SLUGS } from "@/lib/snapshot-link";
 
@@ -98,59 +98,49 @@ export default async function HypeCheckPage({ params }: { params: Promise<{ ques
   const otherKinds = HYPE_KINDS.filter((k) => k !== kind && (openKinds(stage).includes(k) || stage === "upcoming"));
   const released = stage !== "upcoming";
 
+  const candidates = await hypeCandidates(today());
+
   return (
-    <main className="relative">
-      {art?.hero ? (
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[28rem] overflow-hidden">
+    <main className="relative isolate">
+      {art?.cover ? (
+        <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={art.hero} alt="" className="size-full object-cover opacity-25 blur-sm" />
-          <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-[var(--background)]/80 to-[var(--background)]" />
+          <img src={art.cover} alt="" className="size-full scale-125 object-cover opacity-40 blur-3xl" />
+          <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-[var(--background)]/70 to-[var(--background)]/95" />
         </div>
       ) : null}
       <div className="relative mx-auto w-full max-w-3xl px-4 pt-6 pb-16 sm:px-6">
         <nav className="text-xs text-white/60">
-          <Link href="/hype-check" className="font-semibold text-[#5ee08a] hover:underline">
+          <Link href="/hype-check" prefetch={false} className="font-semibold text-[#5ee08a] hover:underline">
             Hype Check
           </Link>{" "}
           / {game.title}
         </nav>
-        <div className="mt-4 flex items-center gap-4 sm:gap-6">
-          {art?.cover ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={art.cover}
-              alt={`${game.title} cover`}
-              className="w-28 shrink-0 rounded-md object-cover shadow-[0_16px_40px_rgba(0,0,0,0.5)] ring-1 ring-white/10 sm:w-44"
-              style={{ aspectRatio: "3 / 4" }}
-            />
-          ) : null}
-          <div className="min-w-0">
-            <h1 className="text-2xl font-extrabold tracking-tight text-white sm:text-4xl">{q}</h1>
-            <p className="mt-2 text-sm text-white/70">
-              {game.studio} · {releaseLine(game)}
-            </p>
-          </div>
-        </div>
 
-        <div className="mt-6">
+        <div className="mt-5">
           <HypeCard
             q={question}
+            kind={kind}
+            gameSlug={game.slug}
             question={q}
+            title={game.title}
+            subline={`${game.studio} · ${releaseLine(game)}`}
+            cover={art?.cover ?? null}
             answers={answers}
+            candidates={candidates}
             breakdownHref={`/games/${game.slug}`}
-            breakdownLabel="See the Full Breakdown"
           />
         </div>
 
         <section className="mt-8 grid gap-4 sm:grid-cols-2">
-          <div className="rounded-lg bg-card p-5 ring-1 ring-white/10">
+          <div className="rounded-lg bg-card/85 p-5 ring-1 ring-white/10 backdrop-blur">
             <h2 className="font-mono text-[10px] tracking-[0.18em] text-white/55 uppercase">Our Take</h2>
             <p className="mt-2 text-base font-semibold text-white">{take ?? "We haven't scored this one yet."}</p>
             <Link href={`/games/${game.slug}`} className="mt-3 inline-block text-sm font-semibold text-[#5ee08a] hover:underline">
               How we got there →
             </Link>
           </div>
-          <div className="rounded-lg bg-card p-5 ring-1 ring-white/10">
+          <div className="rounded-lg bg-card/85 p-5 ring-1 ring-white/10 backdrop-blur">
             <h2 className="font-mono text-[10px] tracking-[0.18em] text-white/55 uppercase">What Gamers Are Saying</h2>
             <ul className="mt-2 flex flex-col gap-1.5 text-sm text-white/85">
               {game.trailer_views ? <li>Biggest trailer: {compact(game.trailer_views)} views on YouTube</li> : null}
@@ -183,6 +173,7 @@ export default async function HypeCheckPage({ params }: { params: Promise<{ ques
               {otherKinds.map((k) => (
                 <Link
                   key={k}
+                  prefetch={false}
                   href={hypePath(k, game.slug)}
                   className="rounded-full px-4 py-2 text-sm font-semibold text-white ring-1 ring-white/20 hover:bg-white/10"
                 >
@@ -200,6 +191,7 @@ export default async function HypeCheckPage({ params }: { params: Promise<{ ques
               {others.map((g) => (
                 <li key={g.slug}>
                   <Link
+                    prefetch={false}
                     href={hypePath("good", g.slug)}
                     className="block rounded-md bg-card px-4 py-3 text-sm font-semibold text-white ring-1 ring-white/10 hover:ring-white/30"
                   >
