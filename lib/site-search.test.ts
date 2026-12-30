@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { groupForDropdown, matchScore, rankSearch, wantsNews, type SearchDoc } from "./site-search";
+import { groupForDropdown, matchScore, rankSearch, searchAliases, wantsNews, type SearchDoc } from "./site-search";
 
 const doc = (kind: SearchDoc["kind"], title: string, extra = "", popularity = 0): SearchDoc => ({
   kind,
@@ -46,5 +46,26 @@ describe("site search", () => {
 
   it("finds a studio by name", () => {
     assert.equal(rankSearch("bonfire", DOCS).find((hit) => hit.kind === "studio")?.title, "Bonfire Studios");
+  });
+});
+
+describe("search aliases and Hype Check", () => {
+  it("gives series acronyms and digit numerals", () => {
+    assert.equal(searchAliases("Grand Theft Auto VI"), "grand theft auto 6 gta");
+    assert.ok(searchAliases("Call of Duty: Black Ops 7").split(" ").includes("cod"));
+    assert.ok(searchAliases("The Elder Scrolls VI: Sentinel").split(" ").includes("tes"));
+    assert.ok(!searchAliases("The Witcher IV").split(" ").includes("tw"));
+  });
+
+  it("finds GTA VI for gta 6 ahead of other sixes", () => {
+    const doc = (title: string): SearchDoc => ({ kind: "game", slug: title, title, extra: searchAliases(title), popularity: 0.5, href: "/", meta: "" });
+    const docs = ["Battlefield 6", "Forza Horizon 6", "Grand Theft Auto VI"].map(doc);
+    assert.equal(rankSearch("gta 6", docs)[0].title, "Grand Theft Auto VI");
+  });
+
+  it("does not match every Hype Check question on filler words", () => {
+    const hype = (title: string, game: string): SearchDoc => ({ kind: "hype", slug: title, title, extra: `${game} hype check vote`, popularity: 0.5, href: "/", meta: "" });
+    const docs = [hype("Will Fable Be Good?", "Fable"), hype("Will The Witcher IV Be Good?", "The Witcher IV")];
+    assert.deepEqual(rankSearch("will fable be good", docs).map((hit) => hit.title), ["Will Fable Be Good?"]);
   });
 });
