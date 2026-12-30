@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { chicagoDate } from "@/lib/awards";
+import { giftGuideOpen } from "@/lib/gift-guide";
 import { GameArt } from "@/components/game-art";
 import { JsonLd } from "@/components/json-ld";
 import { StoreFinePrint, StoreLinks } from "@/components/store-buttons";
@@ -29,6 +32,8 @@ const BAND_COLOR: Record<string, string> = {
 };
 
 export default async function GiftGuidePage() {
+  // Seasonal: open Thanksgiving through Christmas. Out of season it sends people to Free Games (temporary, so the URL keeps its history).
+  if (!giftGuideOpen(chicagoDate(new Date()))) redirect("/free-games");
   const today = new Date().toISOString().slice(0, 10);
   const [facts] = await Promise.all([loadHeroFacts(), loadDbCovers()]);
   const picks = giftPicks(facts.games, today, 12);
