@@ -203,6 +203,7 @@ export function HypeCard({
                     <p className="mt-1 text-lg leading-tight font-extrabold text-white">{question}</p>
                   </div>
                 </div>
+                <div className="flex flex-1 flex-col justify-center">
                 {myAnswer ? (
                   <p className="mt-5 text-center text-base text-white/85">
                     You said{" "}
@@ -252,6 +253,7 @@ export function HypeCard({
                     </p>
                   </div>
                 )}
+                </div>
                 {state.open ? (
                   <button
                     type="button"
