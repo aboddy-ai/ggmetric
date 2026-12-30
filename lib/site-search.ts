@@ -77,6 +77,27 @@ export function wantsNews(query: string): boolean {
 }
 
 /** How well the text matches the query, 0-100. */
+const ROMAN: Record<string, string> = { ii: "2", iii: "3", iv: "4", v: "5", vi: "6", vii: "7", viii: "8", ix: "9", x: "10" };
+
+/**
+ * Other names a title answers to: roman numerals as digits ("Grand Theft Auto VI" → "6") and the series acronym
+ * gamers type ("gta", "cod", "tes"), taken from the words before the first number or colon.
+ */
+export function searchAliases(title: string): string {
+  const words = tokens(title.split(":")[0]);
+  const digits = tokens(title).map((word) => ROMAN[word] ?? word);
+  const head: string[] = [];
+  for (const word of words) {
+    if (/^\d+$/.test(word) || ROMAN[word]) break;
+    head.push(word);
+  }
+  const out = [digits.join(" ")];
+  // Three-letter-plus acronyms only: two letters ("tw", "es") would match half the site.
+  const acronyms = [head, head[0] === "the" ? head.slice(1) : []].map((part) => part.map((word) => word[0]).join(""));
+  for (const acronym of new Set(acronyms)) if (acronym.length >= 3) out.push(acronym);
+  return out.join(" ");
+}
+
 /** Question filler ("will", "is", "be", "it") that would make every Hype Check question match every search. */
 const FILLER = new Set(["will", "is", "was", "be", "it", "the", "a", "an", "any", "get", "gonna", "going", "to", "does", "do"]);
 
