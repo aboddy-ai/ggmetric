@@ -72,6 +72,7 @@ import { LEGACY_GAME_SLUGS, snapshotKeyById } from "@/lib/snapshot-link";
 import { gameIndexable } from "@/lib/index-inputs";
 import { DESC_MAX, sentences } from "@/lib/snippets";
 import { buildScoreTimeline } from "@/lib/score-timeline";
+import { hypePath, hypeQuestion } from "@/lib/hype-check";
 import {
   gameFaq,
   gameStructuredData,
@@ -832,6 +833,21 @@ export default async function GamePage({
         steamPeak={steamPeak}
         reveal={gradeReveal}
       />
+
+      {stage === "upcoming" ? (
+        <Link
+          href={hypePath("good", game.slug)}
+          className="flex items-center justify-between gap-3 rounded-md bg-card px-4 py-3 text-sm ring-1 ring-white/10 transition hover:ring-[#5ee08a]/60"
+        >
+          <span>
+            <span className="font-mono text-[10px] tracking-[0.18em] text-[#5ee08a] uppercase">Hype Check</span>{" "}
+            <span className="font-semibold text-white">
+              {hypeQuestion("good", game.title)} Worth full price? Will it slip? Four quick questions.
+            </span>
+          </span>
+          <span aria-hidden className="text-[#5ee08a]">&rarr;</span>
+        </Link>
+      ) : null}
 
       <TrailerStrip title={game.title} videos={videos} />
 
