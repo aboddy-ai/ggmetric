@@ -112,7 +112,7 @@ export function HypeCard({
       if (!response.ok) {
         setState(prev ? { ...prev } : { open: true, counts: {}, total: 0, mine: null });
         setError(body.error ?? "That didn't save. Try again.");
-      } else setState(body as State);
+      } else setState({ ...(body as State), mine: (body as State).mine ?? key });
     } catch {
       setState(prev ? { ...prev } : { open: true, counts: {}, total: 0, mine: null });
       setError("That didn't save. Try again.");
@@ -177,7 +177,7 @@ export function HypeCard({
           className="grid [transform-style:preserve-3d]"
         >
           {/* Front: the question. */}
-          <div className={face} aria-hidden={answered}>
+          <div className={`${face} [transform:translateZ(1px)]`} aria-hidden={answered}>
             <div className="flex flex-col items-center text-center">
               <p className="font-mono text-[10px] tracking-[0.22em] text-[#5ee08a] uppercase">GGMetric · Hype Check</p>
               <div className="mt-4">{coverImg("w-36 sm:w-44")}</div>
@@ -203,7 +203,7 @@ export function HypeCard({
           </div>
 
           {/* Back: what everyone said. */}
-          <div className={`${face} [transform:rotateY(180deg)]`} aria-hidden={!answered}>
+          <div className={`${face} [transform:rotateY(180deg)_translateZ(1px)]`} aria-hidden={!answered}>
             {state ? (
               <div className="flex h-full flex-col">
                 <div className="flex items-center gap-4">
