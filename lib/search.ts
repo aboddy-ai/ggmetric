@@ -12,6 +12,24 @@ export function siteOrigin(): string {
   );
 }
 
+/** Lets Google show big images and full snippets (Discover only uses large images when this is set). */
+export const ROBOTS_PREVIEW = { "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 } as const;
+
+/** The site feed, linked from every page's head so readers and news apps can find it. */
+export const FEED_ALTERNATE = { "application/rss+xml": [{ url: "/feed.xml", title: "GGMetric: Articles and Score Moves" }] };
+
+/** GGMetric as an organization, for the home page graph: name, logo and its X account. */
+export function organizationNode(origin: string) {
+  return {
+    "@type": "Organization",
+    "@id": `${origin}/#organization`,
+    name: SITE_NAME,
+    url: origin,
+    logo: { "@type": "ImageObject", url: `${origin}/brand/gg-mark-256.png`, width: 256, height: 256 },
+    sameAs: ["https://x.com/GGMetric"],
+  };
+}
+
 export function pageMeta(input: {
   title: string;
   description: string;
@@ -26,8 +44,8 @@ export function pageMeta(input: {
   return {
     title: input.title,
     description: input.description,
-    alternates: { canonical: input.path },
-    robots: { index, follow: true },
+    alternates: { canonical: input.path, types: FEED_ALTERNATE },
+    robots: { index, follow: true, ...(index ? ROBOTS_PREVIEW : {}) },
     openGraph: {
       title: input.title,
       description: input.description,
