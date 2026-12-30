@@ -105,8 +105,8 @@ export default async function HypeCheckPage({ params }: { params: Promise<{ ques
       {art?.cover ? (
         <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={art.cover} alt="" className="size-full scale-125 object-cover opacity-40 blur-3xl" />
-          <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-[var(--background)]/70 to-[var(--background)]/95" />
+          <img src={art.cover} alt="" className="size-full scale-125 object-cover opacity-75 blur-2xl" />
+          <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-[var(--background)]/45 to-[var(--background)]/90" />
         </div>
       ) : null}
       <div className="relative mx-auto w-full max-w-3xl px-4 pt-6 pb-16 sm:px-6">
