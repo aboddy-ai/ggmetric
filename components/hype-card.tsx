@@ -1,15 +1,25 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { m } from "motion/react";
-import { useEffect, useState } from "react";
+import { Check, Link2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { MotionScope } from "@/components/motion/scope";
-import { type HypeAnswer, MIN_ANSWERS, shareText } from "@/lib/hype-check";
+import { ShareGlyph, shareLink, type ShareNetwork } from "@/components/share-bar";
+import {
+  type HypeAnswer,
+  type HypeCandidate,
+  type HypeKind,
+  MIN_ANSWERS,
+  nextHype,
+  shareText,
+} from "@/lib/hype-check";
 
 type State = { open: boolean; counts: Record<string, number>; total: number; mine: string | null };
 
 const SEEN_KEY = "gg_hype_seen";
+const NETWORKS: ShareNetwork[] = ["x", "facebook", "reddit", "bluesky"];
 
 function readSeen(): string[] {
   try {
@@ -30,28 +40,41 @@ function markSeen(slug: string) {
 }
 
 /**
- * One Hype Check card: tap an answer, the card flips to the crowd's split, then Next Question loads another card's
- * own page. Answers save to the same voter cookie as Your Call.
+ * One Hype Check card: the game's box, the question, four answers. Tap one and the card flips over to the crowd's
+ * split; Next Question throws the card off to the side and deals the next one (its own page). The next card is
+ * picked in the browser from the list the page hands over, so it never waits on a request.
  */
 export function HypeCard({
   q,
+  kind,
+  gameSlug,
   question,
+  title,
+  subline,
+  cover,
   answers,
+  candidates,
   breakdownHref,
-  breakdownLabel,
 }: {
   q: string;
+  kind: HypeKind;
+  gameSlug: string;
   question: string;
+  title: string;
+  subline: string;
+  cover: string | null;
   answers: HypeAnswer[];
+  candidates: HypeCandidate[];
   breakdownHref: string;
-  breakdownLabel: string;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
   const [state, setState] = useState<State | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [loadingNext, setLoadingNext] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [leaving, setLeaving] = useState(false);
   const [copied, setCopied] = useState(false);
+  const startPath = useRef(pathname);
 
   useEffect(() => {
     let live = true;
@@ -65,7 +88,7 @@ export function HypeCard({
   }, [q]);
 
   async function answer(key: string) {
-    setBusy(true);
+    setBusy(key);
     setError(null);
     try {
       const response = await fetch("/api/hype", {
@@ -82,161 +105,209 @@ export function HypeCard({
     } catch {
       setError("That didn't save. Try again.");
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   }
 
-  async function next() {
-    setLoadingNext(true);
+  function next() {
+    if (leaving) return;
     markSeen(q);
-    try {
-      const seen = readSeen().join(",");
-      const body = (await (await fetch(`/api/hype?next=${encodeURIComponent(q)}&seen=${encodeURIComponent(seen)}`)).json()) as {
-        slug: string | null;
-      };
-      router.push(body.slug ? `/hype-check/${body.slug}` : "/hype-check");
-    } catch {
-      router.push("/hype-check");
-    }
+    const slug = nextHype({ kind, gameSlug }, candidates, new Set(readSeen()), Math.random());
+    const href = slug ? `/hype-check/${slug}` : "/hype-check";
+    setLeaving(true);
+    // Let the card fly off, then deal the next one. If the app router stalls, fall back to a plain page load.
+    window.setTimeout(() => router.push(href), 220);
+    window.setTimeout(() => {
+      if (window.location.pathname === startPath.current) window.location.assign(href);
+    }, 2500);
   }
 
-  async function share() {
-    const mine = answers.find((a) => a.key === state?.mine);
-    if (!mine || !state) return;
-    const text = shareText(question, mine, state);
-    const url = `${window.location.origin}/hype-check/${q}`;
-    if (navigator.share) {
-      try {
-        await navigator.share({ text, url });
-        return;
-      } catch {
-        // Closed the share sheet: fall through to copy.
-      }
-    }
+  const shareUrl = () => `${window.location.origin}/hype-check/${q}`;
+  const myAnswer = answers.find((a) => a.key === state?.mine) ?? null;
+  const message = () => (myAnswer && state ? shareText(question, myAnswer, state) : question);
+
+  async function copy() {
     try {
-      await navigator.clipboard.writeText(`${text} ${url}`);
+      await navigator.clipboard.writeText(`${message()} ${shareUrl()}`);
       setCopied(true);
-      setTimeout(() => setCopied(false), 2500);
+      window.setTimeout(() => setCopied(false), 2200);
     } catch {
-      window.open(`https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`, "_blank", "noopener");
+      window.prompt("Copy this link", shareUrl());
     }
   }
 
   const answered = state != null && (state.mine != null || !state.open);
   const enough = (state?.total ?? 0) >= MIN_ANSWERS;
 
+  const face = "col-start-1 row-start-1 rounded-2xl bg-[#14161b]/95 p-5 ring-1 ring-white/15 shadow-[0_24px_60px_rgba(0,0,0,0.55)] [backface-visibility:hidden] [-webkit-backface-visibility:hidden] sm:p-7";
+  const coverImg = (size: string) =>
+    cover ? (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={cover}
+        alt={`${title} cover`}
+        className={`${size} rounded-lg object-cover shadow-[0_18px_40px_rgba(0,0,0,0.6)] ring-1 ring-white/15`}
+        style={{ aspectRatio: "3 / 4" }}
+      />
+    ) : null;
+
   return (
     <MotionScope>
-      <div className="[perspective:1200px]">
+      <m.div
+        initial={{ opacity: 0, x: 60, rotate: 3 }}
+        animate={leaving ? { opacity: 0, x: -160, rotate: -10 } : { opacity: 1, x: 0, rotate: 0 }}
+        transition={{ type: "spring", stiffness: 260, damping: 26 }}
+        className="mx-auto w-full max-w-xl [perspective:1400px]"
+      >
         <m.div
-          key={answered ? "results" : "question"}
-          initial={{ rotateY: answered ? -90 : 0, opacity: answered ? 0 : 1 }}
-          animate={{ rotateY: 0, opacity: 1 }}
-          transition={{ duration: 0.35, ease: "easeOut" }}
-          className="rounded-lg bg-card p-5 ring-1 ring-white/10 sm:p-6"
+          animate={{ rotateY: answered ? 180 : 0 }}
+          transition={{ duration: 0.55, ease: [0.3, 0.9, 0.3, 1] }}
+          className="grid [transform-style:preserve-3d]"
         >
-          {!answered ? (
-            <>
-              <p className="font-mono text-[10px] tracking-[0.18em] text-white/55 uppercase">Tap your answer</p>
-              <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                {answers.map((a) => (
-                  <button
-                    key={a.key}
-                    type="button"
-                    disabled={busy}
-                    onClick={() => answer(a.key)}
-                    className="min-h-16 rounded-md px-4 py-3 text-left text-lg font-extrabold ring-1 ring-white/15 transition hover:bg-white/10 disabled:opacity-60"
-                    style={{ color: a.color }}
-                  >
-                    {a.label}
-                  </button>
-                ))}
-              </div>
-            </>
-          ) : (
-            <>
-              <p className="font-mono text-[10px] tracking-[0.18em] text-white/55 uppercase">
-                {state.open ? "What gamers said" : "Final answers"}
-              </p>
-              {state.mine ? (
-                <p className="mt-2 text-sm text-white/80">
-                  You said{" "}
-                  <span className="font-extrabold" style={{ color: answers.find((a) => a.key === state.mine)?.color }}>
-                    {answers.find((a) => a.key === state.mine)?.label}
-                  </span>
-                  .{state.open ? " You can change it anytime before it closes." : ""}
-                </p>
-              ) : null}
-              {enough ? (
-                <ul className="mt-3 flex flex-col gap-2">
-                  {answers.map((a) => {
-                    const pct = Math.round(((state.counts[a.key] ?? 0) / state.total) * 100);
-                    return (
-                      <li key={a.key}>
-                        <div className="flex items-baseline justify-between text-sm">
-                          <span className="font-bold" style={{ color: a.color }}>
-                            {a.label}
-                            {state.mine === a.key ? <span className="ml-1.5 text-xs text-white/60">(you)</span> : null}
-                          </span>
-                          <span className="tabular-nums text-white">{pct}%</span>
-                        </div>
-                        <span className="mt-1 block h-2 overflow-hidden rounded-full bg-white/10">
-                          <span className="block h-full rounded-full" style={{ width: `${Math.max(2, pct)}%`, background: a.color }} />
-                        </span>
-                      </li>
-                    );
-                  })}
-                  <li className="text-xs text-white/50">
-                    {state.total} {state.total === 1 ? "answer" : "answers"}, all from real visitors.
-                  </li>
-                </ul>
-              ) : (
-                <p className="mt-3 rounded-md bg-white/[0.05] px-3 py-2 text-sm text-white/80">
-                  You&apos;re one of the first {MIN_ANSWERS}. The crowd&apos;s split shows once {MIN_ANSWERS} people answer
-                  ({state.total} so far). Share it and get it there.
-                </p>
-              )}
-              {state.open ? (
-                <button
+          {/* Front: the question. */}
+          <div className={face} aria-hidden={answered}>
+            <div className="flex flex-col items-center text-center">
+              <p className="font-mono text-[10px] tracking-[0.22em] text-[#5ee08a] uppercase">GGMetric · Hype Check</p>
+              <div className="mt-4">{coverImg("w-36 sm:w-44")}</div>
+              <h1 className="mt-5 text-2xl leading-tight font-extrabold tracking-tight text-white text-balance sm:text-3xl">{question}</h1>
+              <p className="mt-1.5 text-sm text-white/65">{subline}</p>
+            </div>
+            <div className="mt-5 grid grid-cols-2 gap-2.5">
+              {answers.map((a) => (
+                <m.button
+                  key={a.key}
                   type="button"
-                  onClick={() => setState({ ...state, mine: null })}
-                  className="mt-2 text-xs font-semibold text-white/55 hover:text-white"
+                  disabled={busy != null || answered}
+                  onClick={() => answer(a.key)}
+                  whileTap={{ scale: 0.95 }}
+                  className="min-h-16 rounded-xl px-3 py-3 text-center text-base leading-tight font-extrabold transition hover:-translate-y-0.5 disabled:opacity-60 sm:text-lg"
+                  style={{ color: a.color, background: `${a.color}14`, boxShadow: `inset 0 0 0 1.5px ${a.color}66` }}
                 >
-                  Change my answer
-                </button>
-              ) : null}
-            </>
-          )}
-          {error ? <p className="mt-2 text-xs text-[var(--flop)]">{error}</p> : null}
+                  {busy === a.key ? "Saving…" : a.label}
+                </m.button>
+              ))}
+            </div>
+            {error ? <p className="mt-3 text-center text-sm text-[var(--flop)]">{error}</p> : null}
+          </div>
+
+          {/* Back: what everyone said. */}
+          <div className={`${face} [transform:rotateY(180deg)]`} aria-hidden={!answered}>
+            {state ? (
+              <div className="flex h-full flex-col">
+                <div className="flex items-center gap-4">
+                  {coverImg("w-16 shrink-0 sm:w-20")}
+                  <div className="min-w-0">
+                    <p className="font-mono text-[10px] tracking-[0.22em] text-[#5ee08a] uppercase">
+                      {state.open ? "What gamers said" : "Final answers"}
+                    </p>
+                    <p className="mt-1 text-lg leading-tight font-extrabold text-white">{question}</p>
+                  </div>
+                </div>
+                {myAnswer ? (
+                  <p className="mt-5 text-center text-base text-white/85">
+                    You said{" "}
+                    <span className="font-extrabold" style={{ color: myAnswer.color }}>
+                      {myAnswer.label}
+                    </span>
+                  </p>
+                ) : null}
+                {enough ? (
+                  <ul className="mt-4 flex flex-col gap-3">
+                    {answers.map((a) => {
+                      const pct = Math.round(((state.counts[a.key] ?? 0) / state.total) * 100);
+                      return (
+                        <li key={a.key}>
+                          <div className="flex items-baseline justify-between text-sm">
+                            <span className="font-bold" style={{ color: a.color }}>
+                              {a.label}
+                              {state.mine === a.key ? <span className="ml-1.5 text-xs text-white/60">(you)</span> : null}
+                            </span>
+                            <span className="font-extrabold tabular-nums text-white">{pct}%</span>
+                          </div>
+                          <span className="mt-1 block h-2.5 overflow-hidden rounded-full bg-white/10">
+                            <m.span
+                              className="block h-full origin-left rounded-full"
+                              style={{ width: `${Math.max(2, pct)}%`, background: a.color }}
+                              initial={{ scaleX: 0 }}
+                              animate={{ scaleX: answered ? 1 : 0 }}
+                              transition={{ delay: 0.45, duration: 0.6, ease: "easeOut" }}
+                            />
+                          </span>
+                        </li>
+                      );
+                    })}
+                    <li className="text-center text-xs text-white/50">
+                      {state.total} {state.total === 1 ? "answer" : "answers"}, all from real visitors.
+                    </li>
+                  </ul>
+                ) : (
+                  <div className="mt-4 rounded-xl bg-white/[0.06] px-4 py-4 text-center">
+                    <p className="text-3xl font-extrabold text-white tabular-nums">
+                      {state.total}
+                      <span className="text-white/40">/{MIN_ANSWERS}</span>
+                    </p>
+                    <p className="mt-1 text-sm text-white/75">
+                      You&apos;re one of the first {MIN_ANSWERS}. The crowd&apos;s split shows once {MIN_ANSWERS} people answer. Send it
+                      to someone and get it there.
+                    </p>
+                  </div>
+                )}
+                {state.open ? (
+                  <button
+                    type="button"
+                    onClick={() => setState({ ...state, mine: null })}
+                    className="mt-auto self-center pt-4 text-xs font-semibold text-white/55 hover:text-white"
+                  >
+                    Change my answer
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
         </m.div>
-      </div>
-      {answered ? (
-        <div className="mt-4 grid gap-2 sm:grid-cols-3">
-          <button
-            type="button"
-            onClick={next}
-            disabled={loadingNext}
-            className="rounded-md bg-[#5ee08a] px-4 py-3 text-base font-extrabold text-black transition hover:bg-[#7ff0a6] disabled:opacity-70 sm:col-span-1"
+
+        {answered ? (
+          <m.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.35, duration: 0.3 }}
+            className="mt-4 flex flex-col gap-2.5"
           >
-            {loadingNext ? "Loading…" : "Next Question →"}
-          </button>
-          {state?.mine ? (
             <button
               type="button"
-              onClick={share}
-              className="rounded-md px-4 py-3 text-base font-bold text-white ring-1 ring-white/25 transition hover:bg-white/10"
+              onClick={next}
+              className="min-h-14 rounded-xl bg-[#5ee08a] px-4 py-3 text-lg font-extrabold text-black transition hover:bg-[#7ff0a6]"
             >
-              {copied ? "Copied, Go Paste It" : "Share My Answer"}
+              {leaving ? "Dealing the next one…" : "Next Question →"}
             </button>
-          ) : null}
-          <Link
-            href={breakdownHref}
-            className="rounded-md px-4 py-3 text-center text-base font-bold text-white ring-1 ring-white/25 transition hover:bg-white/10"
-          >
-            {breakdownLabel}
-          </Link>
-        </div>
-      ) : null}
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={copy}
+                className="flex min-h-14 flex-1 items-center justify-center gap-2 rounded-xl bg-white/[0.06] px-4 py-3 text-base font-extrabold text-white ring-1 ring-white/20 transition hover:bg-white/10"
+              >
+                {copied ? <Check className="size-5 text-[#5ee08a]" aria-hidden /> : <Link2 className="size-5" aria-hidden />}
+                {copied ? "Copied, Go Paste It" : "Copy My Answer"}
+              </button>
+              {NETWORKS.map((network) => (
+                <a
+                  key={network}
+                  href={shareLink(network, shareUrl(), message())}
+                  target="_blank"
+                  rel="noopener"
+                  aria-label={`Share on ${network === "x" ? "X" : network[0].toUpperCase() + network.slice(1)}`}
+                  className={`${network === "bluesky" ? "hidden sm:grid" : "grid"} min-h-14 w-12 shrink-0 place-items-center rounded-xl bg-white/[0.06] text-white/80 ring-1 ring-white/20 transition hover:bg-[#5ee08a]/15 hover:text-[#5ee08a] sm:w-14 [&_svg]:size-5`}
+                >
+                  <ShareGlyph network={network} />
+                </a>
+              ))}
+            </div>
+            <Link href={breakdownHref} className="mt-1 text-center text-sm font-semibold text-white/60 hover:text-white">
+              See the full breakdown →
+            </Link>
+          </m.div>
+        ) : null}
+      </m.div>
     </MotionScope>
   );
 }
