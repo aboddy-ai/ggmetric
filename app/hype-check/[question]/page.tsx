@@ -114,18 +114,18 @@ export default async function HypeCheckPage({ params }: { params: Promise<{ ques
           </Link>{" "}
           / {game.title}
         </nav>
-        <div className="mt-4 flex items-start gap-4">
+        <div className="mt-4 flex items-center gap-4 sm:gap-6">
           {art?.cover ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={art.cover}
               alt={`${game.title} cover`}
-              className="hidden w-24 shrink-0 rounded-md object-cover shadow-[0_16px_40px_rgba(0,0,0,0.5)] sm:block"
+              className="w-28 shrink-0 rounded-md object-cover shadow-[0_16px_40px_rgba(0,0,0,0.5)] ring-1 ring-white/10 sm:w-44"
               style={{ aspectRatio: "3 / 4" }}
             />
           ) : null}
           <div className="min-w-0">
-            <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">{q}</h1>
+            <h1 className="text-2xl font-extrabold tracking-tight text-white sm:text-4xl">{q}</h1>
             <p className="mt-2 text-sm text-white/70">
               {game.studio} · {releaseLine(game)}
             </p>
