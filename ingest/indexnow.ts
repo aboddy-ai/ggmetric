@@ -1,4 +1,5 @@
 import type { QueryResult, QueryResultRow } from "pg";
+import { HYPE_KINDS, hypePath } from "../lib/hype-check";
 import { siteOrigin } from "../lib/search";
 
 type Db = {
@@ -17,7 +18,32 @@ export async function changedPaths(db: Db): Promise<string[]> {
     )
   ).rows;
   if (!rows.length) return [];
-  return ["/", "/rankings", "/receipts", ...rows.map((row) => `/games/${row.slug}`)];
+  return ["/", "/rankings", "/receipts", ...rows.map((row) => `/games/${row.slug}`), ...(await hypePaths(db, rows.map((row) => row.slug)))];
+}
+
+/**
+ * Hype Check pages for games whose score just moved, when the game is one of the 25 on Hype Check (same ranking as
+ * lib/hype-queries hypeGames: most trailer views). Our Take on those pages shows the score, so they changed too.
+ */
+async function hypePaths(db: Db, changed: string[]): Promise<string[]> {
+  const today = new Date().toISOString().slice(0, 10);
+  const hyped = (
+    await db.query<{ slug: string; upcoming: boolean }>(
+      `SELECT g.slug, (g.release_date IS NULL OR g.release_date > $1::date) AS upcoming
+       FROM games g
+       JOIN LATERAL (SELECT max(value) AS views FROM metrics m WHERE m.game_id = g.id AND m.metric = 'yt_views') v ON v.views IS NOT NULL
+       WHERE g.phase NOT IN ('cancelled', 'locked') AND NOT coalesce(g.is_dlc, false)
+         AND (g.release_date IS NULL OR g.release_date >= $1::date - 60)
+         AND (g.cover_url IS NOT NULL OR EXISTS (SELECT 1 FROM score_snapshots ss WHERE ss.game_id = g.id))
+       ORDER BY v.views DESC LIMIT 25`,
+      [today],
+    )
+  ).rows;
+  const set = new Set(changed);
+  const paths = hyped
+    .filter((g) => set.has(g.slug))
+    .flatMap((g) => (g.upcoming ? HYPE_KINDS : (["good"] as const)).map((kind) => hypePath(kind, g.slug)));
+  return paths.length ? ["/hype-check", ...paths] : [];
 }
 
 /**
