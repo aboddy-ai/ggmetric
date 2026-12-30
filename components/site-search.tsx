@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 type Hit = {
-  kind: "game" | "studio" | "article";
+  kind: "game" | "studio" | "article" | "hype";
   title: string;
   href: string;
   meta: string;
@@ -18,6 +18,7 @@ const KIND_LABEL: Record<Hit["kind"], string> = {
   game: "Game",
   studio: "Studio",
   article: "Article",
+  hype: "Hype Check",
 };
 
 /** A search field with a typeahead dropdown; Enter opens the full results page. */
