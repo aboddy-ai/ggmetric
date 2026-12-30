@@ -5,13 +5,15 @@ import { query } from "./db";
 import { HYPE_KINDS, hypePath, hypeQuestion, hypeStage, openKinds } from "./hype-check";
 import { hypeGames } from "./hype-queries";
 
-/** Other ways people ask each Hype Check question, so "is fable worth it" finds the price question. */
-const HYPE_WORDS: Record<string, string> = {
-  good: "is will be any good worth it buy hit flop",
-  price: "is worth it full price buy sale cost money",
-  delay: "will get delayed delay slip pushed back release date",
-  broken: "will launch broken bugs buggy performance patch",
-};
+const ROMAN: Record<string, string> = { ii: "2", iii: "3", iv: "4", v: "5", vi: "6", vii: "7", viii: "8", ix: "9", x: "10" };
+/** "The Witcher IV" also answers to "witcher 4". */
+const arabic = (title: string) =>
+  title
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .map((word) => ROMAN[word] ?? word)
+    .join(" ");
+
 import type { SearchDoc } from "./site-search";
 
 let cached: { at: number; docs: SearchDoc[] } | null = null;
@@ -108,7 +110,7 @@ export async function searchDocs(): Promise<SearchDoc[]> {
           kind: "hype",
           slug: `${kind}-${game.slug}`,
           title: hypeQuestion(kind, game.title, stage),
-          extra: `${game.title} ${game.slug.replace(/-/g, " ")} ${HYPE_WORDS[kind]} hype check vote`,
+          extra: `${game.title} ${game.slug.replace(/-/g, " ")} ${arabic(game.title)} hype check vote`,
           popularity: Math.max(0.1, 0.8 - rank * 0.02) - (kind === "good" ? 0 : 0.15),
           href: hypePath(kind, game.slug),
           meta: "Hype Check · One-tap vote",
