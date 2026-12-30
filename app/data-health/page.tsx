@@ -201,6 +201,25 @@ export default async function DataHealthPage() {
           </p>
         </div>
       </section>
+
+      <section className="rounded-lg border border-white/10 px-5 py-4">
+        <h2 className="text-lg font-extrabold tracking-tight">Feeds and Sitemaps</h2>
+        <p className="mt-1 text-sm text-white/60">Follow every new article and score move, or point a crawler at the site.</p>
+        <ul className="mt-3 flex flex-col gap-1.5 text-sm">
+          <li>
+            <a href="/feed.xml" className="font-semibold text-[#5ee08a] hover:underline">RSS Feed</a>
+            <span className="text-white/50"> · articles and score moves</span>
+          </li>
+          <li>
+            <a href="/sitemap.xml" className="font-semibold text-[#5ee08a] hover:underline">Sitemap</a>
+            <span className="text-white/50"> · every game, studio and article</span>
+          </li>
+          <li>
+            <a href="/hype-check/sitemap.xml" className="font-semibold text-[#5ee08a] hover:underline">Hype Check Sitemap</a>
+            <span className="text-white/50"> · every open question</span>
+          </li>
+        </ul>
+      </section>
     </article>
   );
 }
