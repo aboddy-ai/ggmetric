@@ -77,8 +77,18 @@ export function wantsNews(query: string): boolean {
 }
 
 /** How well the text matches the query, 0-100. */
+/** Question filler ("will", "is", "be", "it") that would make every Hype Check question match every search. */
+const FILLER = new Set(["will", "is", "was", "be", "it", "the", "a", "an", "any", "get", "gonna", "going", "to", "does", "do"]);
+
+/** The query without question filler, unless that would leave nothing. */
+export function coreQuery(query: string): string {
+  const words = tokens(query);
+  const core = words.filter((word) => !FILLER.has(word));
+  return (core.length ? core : words).join(" ");
+}
+
 export function matchScore(query: string, title: string, extra = ""): number {
-  const q = normalize(query);
+  const q = coreQuery(query);
   if (!q) return 0;
   const t = normalize(title);
   const qWords = q.split(" ");
@@ -119,6 +129,8 @@ export function rankSearch(query: string, docs: SearchDoc[], limit = 50): Search
     .map((doc) => {
       const match = matchScore(query, doc.title, doc.extra);
       if (match === 0) return null;
+      // A Hype Check question has to match the game, not just "good" or "worth".
+      if (doc.kind === "hype" && match < 40) return null;
       return { ...doc, score: match + boost[doc.kind] + doc.popularity * 10 };
     })
     .filter((hit): hit is SearchHit => hit !== null)
