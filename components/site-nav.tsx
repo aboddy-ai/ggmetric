@@ -49,6 +49,7 @@ const MENU: Item[] = [
     mark: { icon: Newspaper },
     subs: [
       { href: "/articles", label: "Articles" },
+      { href: "/hype-check", label: "Hype Check" },
       { href: "/highlights?type=delay", label: "Delays" },
       { href: "/feed.xml", label: "RSS Feed" },
     ],
