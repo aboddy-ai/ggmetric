@@ -9,8 +9,8 @@ import { ScoreRing } from "@/components/score-ring";
 import { StudioMark } from "@/components/studio-mark";
 import type { HeroLineupItem, HeroSalePanel, HeroSlide } from "@/lib/hero-slides";
 
-const EPIC_LOGO_DARK = "https://cdn.simpleicons.org/epicgames/000000";
-const EPIC_LOGO_LIGHT = "https://cdn.simpleicons.org/epicgames/ffffff";
+const EPIC_LOGO_DARK = "/stores/epic-dark.svg";
+const EPIC_LOGO_LIGHT = "/stores/epic.svg";
 
 /** Subscription slides wear the service's colors: its logo scattered behind the art, a tinted wash, its own button. */
 const SERVICE_BRAND = {
@@ -29,7 +29,7 @@ const SERVICE_BRAND = {
   },
   psplus: {
     name: "PlayStation Plus",
-    logo: "https://cdn.simpleicons.org/playstation/ffffff",
+    logo: "/stores/playstation.svg",
     label: "PlayStation Plus",
     pillLogo: "h-4 md:h-5",
     marks: ["h-64 w-auto md:h-[30rem]", "h-28 w-auto", "h-44 w-auto"],
@@ -42,7 +42,7 @@ const SERVICE_BRAND = {
   // Store sale slides: each store's own colors. Xbox and Nintendo use their wordmark logos, so no text label.
   steam: {
     name: "Steam",
-    logo: "https://cdn.simpleicons.org/steam/ffffff",
+    logo: "/stores/steam.svg",
     label: "Steam Sale",
     pillLogo: "h-4 md:h-5",
     marks: ["h-64 w-auto md:h-[30rem]", "h-28 w-auto", "h-44 w-auto"],
@@ -54,7 +54,7 @@ const SERVICE_BRAND = {
   },
   playstation: {
     name: "PlayStation Store",
-    logo: "https://cdn.simpleicons.org/playstation/ffffff",
+    logo: "/stores/playstation.svg",
     label: "PlayStation Store",
     pillLogo: "h-4 md:h-5",
     marks: ["h-64 w-auto md:h-[30rem]", "h-28 w-auto", "h-44 w-auto"],

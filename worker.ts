@@ -57,6 +57,20 @@ function forBrowser(response: Response, status: string): Response {
   return out;
 }
 
+/** Next streams a 200 before notFound() when a loading boundary exists. Keep a 404 even if that regresses. */
+async function withNotFoundStatus(response: Response): Promise<Response> {
+  if (response.status !== 200) return response;
+  const type = response.headers.get("content-type") ?? "";
+  if (!type.includes("text/html")) return response;
+  const html = await response.text();
+  const title = html.match(/<title>([^<]*)<\/title>/i)?.[1] ?? "";
+  const missing =
+    title === "404: This page could not be found." ||
+    /not found/i.test(title) ||
+    (title === "GGMetric" && html.includes("This page is not on GGMetric"));
+  return new Response(html, { status: missing ? 404 : 200, headers: response.headers });
+}
+
 /**
  * One address per page: www and plain http send a permanent redirect to https://ggmetric.com, so Google stops
  * indexing the same page under three addresses.
@@ -74,7 +88,7 @@ export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const redirect = canonicalRedirect(request);
     if (redirect) return redirect;
-    if (!cacheable(request)) return handler.fetch(request, env, ctx);
+    if (!cacheable(request)) return withNotFoundStatus(await handler.fetch(request, env, ctx));
     const cache = caches.default;
     const key = cacheKey(request, env.CF_VERSION_METADATA?.id ?? "dev");
     const hit = await cache.match(key);
@@ -83,15 +97,15 @@ export default {
       if (age > FRESH_SECONDS) {
         // Stale: serve it now, rebuild in the background.
         ctx.waitUntil(
-          Promise.resolve(handler.fetch(new Request(request.url, request), env, ctx)).then((fresh: Response) =>
-            store(cache, key, fresh),
-          ),
+          Promise.resolve(handler.fetch(new Request(request.url, request), env, ctx))
+            .then((fresh: Response) => withNotFoundStatus(fresh))
+            .then((fresh: Response) => store(cache, key, fresh)),
         );
         return forBrowser(hit, "STALE");
       }
       return forBrowser(hit, "HIT");
     }
-    const response: Response = await handler.fetch(request, env, ctx);
+    const response: Response = await withNotFoundStatus(await handler.fetch(request, env, ctx));
     if (response.status === 200 && !response.headers.has("set-cookie")) {
       ctx.waitUntil(store(cache, key, response.clone()));
     }

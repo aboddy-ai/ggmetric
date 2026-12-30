@@ -7,7 +7,7 @@ import {
   articleFeedTypes,
   mergeFeed,
 } from "@/lib/article-feed";
-import { listHighlights } from "@/lib/queries";
+import { HIGHLIGHTS_FEED_LIMIT, listHighlights } from "@/lib/queries";
 import { crumbGraph, pageMeta, siteOrigin } from "@/lib/search";
 
 export const metadata: Metadata = pageMeta({
@@ -35,15 +35,16 @@ export default async function HighlightsPage({
     listHighlights({
       ...params,
       type: isArticleType ? "__none__" : params.type,
-      studio: undefined,
+      studio: studio === "all" ? undefined : studio,
     }),
     articleFeedRows(params),
   ]);
+  const unfiltered = !params.type && !params.game && !params.studio && !params.impact;
   const rows = mergeFeed(
     isArticleType ? [] : await addReadMore(data.events),
     articles,
     data.filters.sort,
-  );
+  ).slice(0, unfiltered ? HIGHLIGHTS_FEED_LIMIT : undefined);
   return (
     <div className="flex flex-col gap-4">
       <JsonLd
@@ -62,7 +63,7 @@ export default async function HighlightsPage({
         <p className="mt-2 max-w-3xl text-sm text-white/60">
           {params.type === "delay"
             ? "Every confirmed delay we have on file, newest first. A delay adds 1 to the game's Dev Turmoil. We don't predict whether a date will slip."
-            : "Every confirmed event we track: leads leaving, layoffs, delays, restarts, reveals, acquisitions, launches, and more, plus our articles. Filter by type, game, or studio."}
+            : "The latest confirmed events we track: leads leaving, layoffs, delays, restarts, reveals, acquisitions, launches, and more, plus our articles. Filter by type, game, or studio to see more."}
         </p>
       </header>
       <HighlightBoard

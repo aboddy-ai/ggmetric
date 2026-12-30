@@ -158,9 +158,10 @@ export async function scanResearchQueue(db: Db, today: string, articleStudios: s
       status: string | null;
       mode: string | null;
       last_researched_at: string | null;
+      last_error: string | null;
       news_since: number;
     }>(
-      `SELECT s.id, s.slug, s.founded::text,
+      `SELECT s.id, s.slug, s.founded::text, r.last_error,
          EXISTS (SELECT 1 FROM games g WHERE g.studio_id = s.id AND g.phase IN ('final_year','launch_window','post_launch')) AS active,
          (SELECT count(*)::int FROM events e WHERE e.studio_id = s.id AND e.date >= $1::date - 30 AND e.type <> 'baseline') AS events30,
          EXISTS (SELECT 1 FROM events e WHERE e.studio_id = s.id AND e.date >= $1::date - 90 AND e.type = ANY($2::text[])) AS high90,
@@ -205,12 +206,13 @@ export async function scanResearchQueue(db: Db, today: string, articleStudios: s
       continue;
     }
     // Never researched and no longer over the bar (the rules changed): take it back out.
-    if (row.status === "queued" && row.mode === "full" && !row.last_researched_at && score < GATE.threshold) {
+    // A failed first try stays queued: Arrowhead fell under the bar after a people_slug_key error and never retried.
+    if (row.status === "queued" && row.mode === "full" && !row.last_researched_at && score < GATE.threshold && !row.last_error) {
       await db.query("UPDATE studio_research SET status = 'idle', mode = NULL, queued_at = NULL, priority = $2, reasons = $3 WHERE studio_id = $1", [row.id, score, reasons]);
       continue;
     }
     if (row.status !== "queued" && row.status !== "running") {
-      if (!row.last_researched_at && score >= GATE.threshold) mode = "full";
+      if (!row.last_researched_at && (score >= GATE.threshold || row.last_error)) mode = "full";
       else if (row.last_researched_at && row.no_leaders && daysSince(row.last_researched_at, today) >= GATE.noLeadersRetryDays)
         mode = "full";
       else if (

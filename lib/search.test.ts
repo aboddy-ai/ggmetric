@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { gameAnswer } from "./format";
 import {
   datasetStructuredData,
   gameFaq,
@@ -27,6 +28,31 @@ describe("search markup", () => {
       graph,
       /"license":"http:\/\/127\.0\.0\.1:47281\/terms#content"/,
     );
+  });
+
+  it("writes game descriptions in plain words, not database speak", () => {
+    const open = gameAnswer({
+      asOf: "December 4, 2026",
+      title: "Fable",
+      band: "Mixed",
+      flopRisk: 46,
+      outcome: null,
+      lockLabel: null,
+      context: {
+        studio: "Playground Games",
+        year: "2027",
+        genre: "Action RPG",
+        platforms: ["Xbox Series X|S", "PC"],
+        criticAvg: null,
+        steamPositive: null,
+      },
+    });
+    assert.equal(
+      open,
+      "Fable from Playground Games is a Mixed on GGMetric, Flop Risk 46/100 as of December 4, 2026. Lower is safer.",
+    );
+    assert.equal(open.includes("GGMetric rates"), false);
+    assert.ok(open.length <= 155, open);
   });
 
   it("uses the answer-first game and studio titles", () => {

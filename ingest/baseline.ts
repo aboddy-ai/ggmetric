@@ -417,3 +417,62 @@ export async function runBaselineRecheck(
   }
   return summary;
 }
+
+const MAX_HINDSIGHT_PER_RUN = 3;
+
+/**
+ * Games that shipped with no score on file never entered the starting-score pass, which only looks at unreleased
+ * titles. Score them after launch as a Hindsight Score, the same kind of snapshot as a hand call.
+ */
+export async function runHindsightPass(
+  db: Db,
+  input: { studios?: string[]; limit?: number } = {},
+): Promise<BaselineSummary> {
+  const cap = input.limit ?? MAX_HINDSIGHT_PER_RUN;
+  const summary: BaselineSummary = {
+    ok: true,
+    scored: [],
+    failed: [],
+    skipped: 0,
+  };
+  if (!process.env.ANTHROPIC_API_KEY)
+    return { ...summary, ok: false, error: "ANTHROPIC_API_KEY unset" };
+
+  const games = (
+    await db.query<GameRow>(
+      `SELECT g.id, g.slug, g.title, g.release_date::text, g.release_window, g.platforms, g.genre,
+              s.id AS studio_id, s.name AS studio_name
+       FROM (SELECT * FROM games WHERE NOT is_dlc) g
+       JOIN studios s ON s.id = g.studio_id
+       WHERE g.phase IN ('post_launch', 'locked')
+         AND g.release_date IS NOT NULL
+         AND g.release_date <= CURRENT_DATE
+         AND g.slug NOT LIKE '%-demo'
+         AND ($1::text[] IS NULL OR s.slug = ANY($1::text[]))
+         AND NOT EXISTS (SELECT 1 FROM score_snapshots snap WHERE snap.game_id = g.id)
+       ORDER BY g.release_date DESC, g.title`,
+      [input.studios ?? null],
+    )
+  ).rows;
+  summary.skipped = Math.max(0, games.length - cap);
+
+  for (const game of games.slice(0, cap)) {
+    try {
+      const draft = await draftGameScore(db, game, null);
+      await insertScoreSnapshot(
+        db,
+        game.id,
+        draft,
+        `Hindsight Score, set by GGMetric after launch with the ${CURRENT_WEIGHT_VERSION} methodology from ${draft.basis} and the news on file. ` +
+          `The game had no score on file before release, so this is not a pre-launch call. ${draft.summary.slice(0, 300)}`,
+        true,
+      );
+      summary.scored.push(`${game.slug}: ${draft.risk} ${draft.band}`);
+    } catch (error) {
+      summary.failed.push(
+        `${game.slug}: ${error instanceof Error ? error.message : "failed"}`,
+      );
+    }
+  }
+  return summary;
+}

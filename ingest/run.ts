@@ -7,7 +7,7 @@ import { runIgdbPass, type IgdbSummary } from "./igdb";
 import { runOpenCriticPass, type OpenCriticSummary } from "./opencritic";
 import { keepHeadlines, loadRelay } from "./relay";
 import { ensureCurrentWeightVersion } from "./versions";
-import { runBaselinePass, runBaselineRecheck, type BaselineSummary } from "./baseline";
+import { runBaselinePass, runBaselineRecheck, runHindsightPass, type BaselineSummary } from "./baseline";
 import {
   cancelGamesOfClosedStudios,
   cancelGamesWithCancellationEvents,
@@ -383,6 +383,11 @@ export async function runIngest(options: IngestOptions = {}): Promise<IngestResu
       // Starting scores for open games without one (usually games IGDB just added).
       try {
         result.baselines = await runBaselinePass(client, { studios, limit: caps.baselines });
+        const hindsight = await runHindsightPass(client, { studios, limit: 3 });
+        result.baselines.scored.push(...hindsight.scored.map((row) => `hindsight ${row}`));
+        result.baselines.failed.push(...hindsight.failed);
+        if (!hindsight.ok) result.baselines.ok = false;
+        if (hindsight.error) result.baselines.error = hindsight.error;
       } catch (error) {
         result.baselines = {
           ok: false,
