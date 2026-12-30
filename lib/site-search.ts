@@ -4,7 +4,7 @@
  * Pure functions, so the ranking can be tested without a database.
  */
 
-export type SearchKind = "game" | "studio" | "article";
+export type SearchKind = "game" | "studio" | "article" | "hype";
 
 export type SearchDoc = {
   kind: SearchKind;
@@ -97,12 +97,24 @@ export function matchScore(query: string, title: string, extra = ""): number {
   return share >= 0.5 ? Math.round(30 * share) : 0;
 }
 
+/** Reads like a Google-style question about a game ("will gta 6 be good", "is fable worth it"). */
+export function wantsHype(query: string): boolean {
+  return /\b(will|is|was|worth|good|delay(ed)?|slip|broken|hype|flop)\b/i.test(query);
+}
+
+/** Which kind of result to list first. */
+export function searchOrder(query: string): SearchKind[] {
+  if (wantsNews(query)) return ["article", "game", "studio", "hype"];
+  if (wantsHype(query)) return ["hype", "game", "studio", "article"];
+  return ["game", "studio", "article", "hype"];
+}
+
 /** Rank documents for a query. Kind order (games and studios first) is a tiebreak boost, not a hard sort. */
 export function rankSearch(query: string, docs: SearchDoc[], limit = 50): SearchHit[] {
   const news = wantsNews(query);
   const boost: Record<SearchKind, number> = news
-    ? { article: 12, game: 0, studio: 0 }
-    : { game: 8, studio: 6, article: 0 };
+    ? { article: 12, game: 0, studio: 0, hype: 0 }
+    : { game: 8, studio: 6, article: 0, hype: wantsHype(query) ? 14 : 2 };
   return docs
     .map((doc) => {
       const match = matchScore(query, doc.title, doc.extra);
@@ -116,6 +128,5 @@ export function rankSearch(query: string, docs: SearchDoc[], limit = 50): Search
 
 /** For the dropdown: games and studios first (articles first when it reads like news), a few of each. */
 export function groupForDropdown(hits: SearchHit[], query: string, perKind = 4): SearchHit[] {
-  const order: SearchKind[] = wantsNews(query) ? ["article", "game", "studio"] : ["game", "studio", "article"];
-  return order.flatMap((kind) => hits.filter((hit) => hit.kind === kind).slice(0, perKind));
+  return searchOrder(query).flatMap((kind) => hits.filter((hit) => hit.kind === kind).slice(0, perKind));
 }
