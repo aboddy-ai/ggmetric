@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { castVote, ensureCrowd, myPick, tally, VOTER_COOKIE } from "@/lib/crowd";
 import {
+  cleanInitials,
   HYPE_ANSWERS,
   type HypeKind,
   hypeStage,
@@ -9,7 +10,7 @@ import {
   parseHypeSlug,
   type HypeTally,
 } from "@/lib/hype-check";
-import { castHype, hypeCandidates, hypeGame, myHypeAnswer, tallyHype } from "@/lib/hype-queries";
+import { castHype, hypeBoard, hypeCandidates, hypeGame, myHypeAnswer, myHypeAnswered, setHypeInitials, tallyHype } from "@/lib/hype-queries";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -56,6 +57,7 @@ async function load(slug: string) {
 /** GET ?q=<question slug>: the tally and your answer. GET ?next=<question slug>&seen=a,b: the next card's slug. */
 export async function GET(request: Request) {
   const url = new URL(request.url);
+  if (url.searchParams.get("board")) return json(await hypeBoard(await voterId()));
   const next = url.searchParams.get("next");
   if (next) {
     const from = parseHypeSlug(next);
@@ -66,7 +68,9 @@ export async function GET(request: Request) {
   }
   const found = await load(url.searchParams.get("q") ?? "");
   if (!found) return json({ error: "unknown question" }, 404);
-  return json(await state(found.kind, found.game.id, await voterId(), found.open));
+  const voter = await voterId();
+  const [current, answered] = await Promise.all([state(found.kind, found.game.id, voter, found.open), myHypeAnswered(voter)]);
+  return json({ ...current, answered });
 }
 
 /** POST { q, answer }: answer or change your answer while the question is open. */
@@ -74,7 +78,15 @@ export async function POST(request: Request) {
   const origin = request.headers.get("origin");
   const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? new URL(request.url).host;
   if (origin && new URL(origin).host !== host) return json({ error: "cross-site answer" }, 403);
-  const body = (await request.json().catch(() => ({}))) as { q?: string; answer?: string };
+  const body = (await request.json().catch(() => ({}))) as { q?: string; answer?: string; initials?: string };
+  if (body.initials !== undefined) {
+    const initials = cleanInitials(body.initials);
+    if (!initials) return json({ error: "Three letters or numbers." }, 400);
+    const voter = await voterId();
+    if (!voter) return json({ error: "Answer a question first." }, 400);
+    await setHypeInitials(voter, initials);
+    return json(await hypeBoard(voter));
+  }
   const found = await load(body.q ?? "");
   if (!found) return json({ error: "unknown question" }, 404);
   if (!found.open) return json({ error: "This one's closed." }, 409);
