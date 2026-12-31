@@ -76,9 +76,6 @@ export function HypeCard({
   const [copied, setCopied] = useState(false);
   // "Skip, see results": flip to the crowd's answers without casting a vote.
   const [peeked, setPeeked] = useState(false);
-  // True once the flip to the results has finished. The question side then stops setting the card's height, so the card
-  // shrinks to fit the results and Next Question stays on screen on a phone.
-  const [flipped, setFlipped] = useState(false);
   const actionsRef = useRef<HTMLDivElement>(null);
   const startPath = useRef(pathname);
   // Set once you tap: a slow first tally must not land on top of your answer.
@@ -155,21 +152,18 @@ export function HypeCard({
   }
 
   const answered = peeked || (state != null && (state.mine != null || !state.open));
-  const settled = answered && flipped;
 
   useEffect(() => {
-    if (!answered) setFlipped(false);
+    if (!answered) return;
+    // The card keeps one height on both sides (no layout shift). On very short screens, bring the buttons up after the flip.
+    const timer = window.setTimeout(() => {
+      const el = actionsRef.current;
+      if (!el || el.getBoundingClientRect().bottom <= window.innerHeight) return;
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      el.scrollIntoView({ block: "end", behavior: reduce ? "auto" : "smooth" });
+    }, 650);
+    return () => window.clearTimeout(timer);
   }, [answered]);
-
-  useEffect(() => {
-    if (!settled) return;
-    // If the buttons still sit below the fold (short screens), bring them up.
-    const el = actionsRef.current;
-    if (!el) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const bottom = el.getBoundingClientRect().bottom;
-    if (bottom > window.innerHeight) el.scrollIntoView({ block: "end", behavior: reduce ? "auto" : "smooth" });
-  }, [settled]);
   const enough = (state?.total ?? 0) >= MIN_ANSWERS;
 
   const face = "col-start-1 row-start-1 rounded-2xl bg-[#14161b]/95 p-4 ring-1 ring-white/15 shadow-[0_24px_60px_rgba(0,0,0,0.55)] [backface-visibility:hidden] [-webkit-backface-visibility:hidden] sm:p-7";
@@ -195,18 +189,19 @@ export function HypeCard({
         <m.div
           animate={{ rotateY: answered ? 180 : 0 }}
           transition={{ duration: 0.55, ease: [0.3, 0.9, 0.3, 1] }}
-          onAnimationComplete={() => setFlipped(answered)}
           className="relative grid [transform-style:preserve-3d]"
         >
           {/* Front: the question. */}
-          <div className={`${face} [transform:translateZ(1px)] ${settled ? "invisible absolute inset-x-0 top-0" : ""}`} aria-hidden={answered}>
+          <div className={`${face} !pt-3 sm:!pt-4 [transform:translateZ(1px)]`} aria-hidden={answered}>
             <div className="flex flex-col items-center text-center">
-              <p className="font-mono text-[10px] tracking-[0.22em] text-[#5ee08a] uppercase">GGMetric · Hype Check</p>
-              <div className="mt-3 sm:mt-4">{coverImg("w-28 sm:w-44")}</div>
-              <h1 className="mt-4 text-xl leading-tight font-extrabold tracking-tight text-white text-balance sm:text-3xl">{question}</h1>
-              <p className="mt-1.5 text-sm text-white/65">{subline}</p>
+              {coverImg("w-40 sm:w-52")}
+              {/* The question sits over the bottom of the box art. */}
+              <div className={`relative z-10 w-full rounded-xl bg-[#14161b]/90 px-3 py-2.5 backdrop-blur-sm ${cover ? "-mt-12 sm:-mt-14" : ""}`}>
+                <h1 className="text-xl leading-tight font-extrabold tracking-tight text-white text-balance sm:text-3xl">{question}</h1>
+                <p className="mt-1 text-sm text-white/65">{subline}</p>
+              </div>
             </div>
-            <div className="mt-4 grid grid-cols-2 gap-2.5 sm:mt-5">
+            <div className="mt-3 grid grid-cols-2 gap-2.5 sm:mt-4">
               {answers.map((a) => (
                 <m.button
                   key={a.key}
