@@ -26,7 +26,7 @@ export function organizationNode(origin: string) {
     name: SITE_NAME,
     url: origin,
     logo: { "@type": "ImageObject", url: `${origin}/brand/gg-mark-256.png`, width: 256, height: 256 },
-    sameAs: ["https://x.com/GGMetric"],
+    sameAs: ["https://x.com/GGMetric", STEAM_CURATOR_URL],
   };
 }
 
@@ -443,3 +443,6 @@ function joinList(items: string[]): string {
     ? (items[0] ?? "")
     : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 }
+
+/** GGMetric's Steam Curator page: our final grades as Steam reviews. */
+export const STEAM_CURATOR_URL = "https://store.steampowered.com/curator/46927030-GGMetric/";
