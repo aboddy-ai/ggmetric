@@ -24,6 +24,27 @@ type State = { open: boolean; counts: Record<string, number>; total: number; min
 const SEEN_KEY = "gg_hype_seen";
 const ORDER_KEY = "gg_hype_order";
 const REPLAY_KEY = "gg_hype_replay";
+// Questions answered on this device. The server list can lag a fast run of answers (a save still in flight when the
+// next card loads), so this keeps an answer from being dealt again.
+const ANSWERED_KEY = "gg_hype_answered";
+
+function readAnswered(): string[] {
+  try {
+    return JSON.parse(localStorage.getItem(ANSWERED_KEY) ?? "[]") as string[];
+  } catch {
+    return [];
+  }
+}
+
+function rememberAnswered(slug: string) {
+  try {
+    const list = readAnswered().filter((s) => s !== slug);
+    list.push(slug);
+    localStorage.setItem(ANSWERED_KEY, JSON.stringify(list.slice(-500)));
+  } catch {
+    // Private mode: the server list still covers it once saves land.
+  }
+}
 
 /** One shuffle seed per visit: games come in a random order, but the same order while you keep going. */
 function visitSeed(): number {
@@ -114,6 +135,10 @@ export function HypeCard({
   const [done, setDone] = useState(false);
   // Questions you've answered (from the server, plus anything answered on this page).
   const answeredRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    for (const slug of readAnswered()) answeredRef.current.add(slug);
+  }, []);
   const startPath = useRef(pathname);
   // Set once you tap: a slow first tally must not land on top of your answer.
   const touched = useRef(false);
@@ -144,6 +169,7 @@ export function HypeCard({
     counts[key] = (counts[key] ?? 0) + 1;
     setState({ open: true, counts, total, mine: key });
     answeredRef.current.add(q);
+    rememberAnswered(q);
     setBusy(key);
     setError(null);
     markSeen(q);
@@ -186,7 +212,7 @@ export function HypeCard({
     markSeen(q);
     const order = hypeGameOrder(candidates, visitSeed());
     const from = { kind, gameSlug };
-    const answered = new Set([...answeredRef.current, q]);
+    const answered = new Set([...answeredRef.current, ...readAnswered(), q]);
     const slug =
       nextQuestion(from, candidates, order, new Set([...answered, ...readSeen()])) ??
       nextQuestion(from, candidates, order, answered);
