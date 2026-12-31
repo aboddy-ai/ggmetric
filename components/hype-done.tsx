@@ -10,7 +10,7 @@ import type { HypeBoard } from "@/lib/hype-queries";
  * The card you get once every open Hype Check question is answered: a silly achievement, the anonymous arcade
  * leaderboard (three initials, old school), and a way to replay your answers.
  */
-export function HypeDone({ onReplay }: { onReplay: () => void }) {
+export function HypeDone({ onReplay, pending }: { onReplay: () => void; pending: Promise<unknown> }) {
   const [board, setBoard] = useState<HypeBoard | null>(null);
   const [letters, setLetters] = useState(["", "", ""]);
   const [saving, setSaving] = useState(false);
@@ -18,14 +18,26 @@ export function HypeDone({ onReplay }: { onReplay: () => void }) {
   const [editing, setEditing] = useState(false);
   const inputs = useRef<(HTMLInputElement | null)[]>([]);
 
-  useEffect(() => {
-    fetch("/api/hype?board=1", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((body) => body && setBoard(body as HypeBoard))
-      .catch(() => undefined);
-  }, []);
+  const [saved, setSaved] = useState<string | null>(null);
 
-  const needsInitials = board != null && (board.me.initials == null || editing);
+  useEffect(() => {
+    let live = true;
+    const load = () =>
+      fetch("/api/hype?board=1", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((body) => live && body && setBoard(body as HypeBoard))
+        .catch(() => undefined);
+    // Wait for your last answer to save so it counts, then load. Load once more a moment later in case it lagged.
+    pending.then(load, load);
+    const again = window.setTimeout(load, 2500);
+    return () => {
+      live = false;
+      window.clearTimeout(again);
+    };
+  }, [pending]);
+
+  // The initials boxes show right away; they only hide once the board says you already have initials.
+  const needsInitials = editing || (board?.me.initials ?? null) == null;
 
   function setLetter(i: number, raw: string) {
     const ch = raw.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(-1);
@@ -36,9 +48,20 @@ export function HypeDone({ onReplay }: { onReplay: () => void }) {
   }
 
   async function save() {
+    if (saving) return;
     const initials = letters.join("");
     if (initials.length !== 3) return setError("Three letters, like the arcade.");
     setSaving(true);
+    // Show your row right away; the server's board replaces it when it lands.
+    setBoard((prev) => {
+      const answered = prev?.me.answered ?? 0;
+      const top = [...(prev?.top ?? []).filter((row) => !row.me), { initials, answered, me: true }].sort(
+        (a, b) => b.answered - a.answered,
+      );
+      return { top: top.slice(0, 10), me: { initials, answered, rank: prev?.me.rank ?? null } };
+    });
+    setEditing(false);
+    setSaved(initials);
     setError(null);
     try {
       const response = await fetch("/api/hype", {
@@ -47,13 +70,15 @@ export function HypeDone({ onReplay }: { onReplay: () => void }) {
         body: JSON.stringify({ initials }),
       });
       const body = await response.json();
-      if (!response.ok) setError(body.error ?? "That didn't save.");
-      else {
-        setBoard(body as HypeBoard);
-        setEditing(false);
-      }
+      if (!response.ok) {
+        setError(body.error ?? "That didn't save.");
+        setEditing(true);
+        setSaved(null);
+      } else setBoard(body as HypeBoard);
     } catch {
       setError("That didn't save.");
+      setEditing(true);
+      setSaved(null);
     } finally {
       setSaving(false);
     }
@@ -158,6 +183,7 @@ export function HypeDone({ onReplay }: { onReplay: () => void }) {
           ) : (
             <p className="mt-3 text-xs text-white/60">Loading the board…</p>
           )}
+          {saved && !needsInitials ? <p className="mt-2 text-[11px] text-[#5ee08a]">Saved as {saved}.</p> : null}
           {board?.me.initials && !editing ? (
             <button type="button" onClick={() => setEditing(true)} className="mt-2 text-[11px] text-white/50 hover:text-white">
               Change initials
