@@ -135,6 +135,8 @@ export function HypeCard({
   const [done, setDone] = useState(false);
   // Questions you've answered (from the server, plus anything answered on this page).
   const answeredRef = useRef<Set<string>>(new Set());
+  // The last answer's save. The trophy card waits for it so the leaderboard counts that answer.
+  const saveRef = useRef<Promise<unknown>>(Promise.resolve());
 
   useEffect(() => {
     for (const slug of readAnswered()) answeredRef.current.add(slug);
@@ -174,11 +176,13 @@ export function HypeCard({
     setError(null);
     markSeen(q);
     try {
-      const response = await fetch("/api/hype", {
+      const request = fetch("/api/hype", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ q, answer: key }),
       });
+      saveRef.current = request.catch(() => undefined);
+      const response = await request;
       const body = await response.json();
       if (!response.ok) {
         setState(prev ? { ...prev } : { open: true, counts: {}, total: 0, mine: null });
@@ -266,7 +270,7 @@ export function HypeCard({
       />
     ) : null;
 
-  if (done) return <HypeDone onReplay={replay} />;
+  if (done) return <HypeDone onReplay={replay} pending={saveRef.current} />;
 
   return (
     <MotionScope>
