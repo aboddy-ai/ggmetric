@@ -76,7 +76,6 @@ export function HypeCard({
   const [copied, setCopied] = useState(false);
   // "Skip, see results": flip to the crowd's answers without casting a vote.
   const [peeked, setPeeked] = useState(false);
-  const actionsRef = useRef<HTMLDivElement>(null);
   const startPath = useRef(pathname);
   // Set once you tap: a slow first tally must not land on top of your answer.
   const touched = useRef(false);
@@ -153,17 +152,6 @@ export function HypeCard({
 
   const answered = peeked || (state != null && (state.mine != null || !state.open));
 
-  useEffect(() => {
-    if (!answered) return;
-    // The card keeps one height on both sides (no layout shift). On very short screens, bring the buttons up after the flip.
-    const timer = window.setTimeout(() => {
-      const el = actionsRef.current;
-      if (!el || el.getBoundingClientRect().bottom <= window.innerHeight) return;
-      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      el.scrollIntoView({ block: "end", behavior: reduce ? "auto" : "smooth" });
-    }, 650);
-    return () => window.clearTimeout(timer);
-  }, [answered]);
   const enough = (state?.total ?? 0) >= MIN_ANSWERS;
 
   const face = "col-start-1 row-start-1 rounded-2xl bg-[#14161b]/95 p-4 ring-1 ring-white/15 shadow-[0_24px_60px_rgba(0,0,0,0.55)] [backface-visibility:hidden] [-webkit-backface-visibility:hidden] sm:p-7";
@@ -194,11 +182,17 @@ export function HypeCard({
           {/* Front: the question. */}
           <div className={`${face} !pt-3 sm:!pt-4 [transform:translateZ(1px)]`} aria-hidden={answered}>
             <div className="flex flex-col items-center text-center">
-              {coverImg("w-40 sm:w-52")}
-              {/* The question sits over the bottom of the box art. */}
-              <div className={`relative z-10 w-full rounded-xl bg-[#14161b]/90 px-3 py-2.5 backdrop-blur-sm ${cover ? "-mt-12 sm:-mt-14" : ""}`}>
-                <h1 className="text-xl leading-tight font-extrabold tracking-tight text-white text-balance sm:text-3xl">{question}</h1>
-                <p className="mt-1 text-sm text-white/65">{subline}</p>
+              {cover ? (
+                <div className="relative">
+                  {coverImg("w-40 sm:w-52")}
+                  {/* Darken the bottom of the art so the question can sit over it. */}
+                  <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 rounded-b-lg bg-gradient-to-t from-[#14161b] via-[#14161b]/70 to-transparent" />
+                </div>
+              ) : null}
+              {/* The question overlaps the bottom of the box art. */}
+              <div className={`relative z-10 w-full px-2 ${cover ? "-mt-12 sm:-mt-14" : ""}`}>
+                <h1 className="text-xl leading-tight font-extrabold tracking-tight text-white text-balance [text-shadow:0_2px_14px_rgba(0,0,0,0.95)] sm:text-3xl">{question}</h1>
+                <p className="mt-1 text-sm text-white/70 [text-shadow:0_1px_8px_rgba(0,0,0,0.9)]">{subline}</p>
               </div>
             </div>
             <div className="mt-3 grid grid-cols-2 gap-2.5 sm:mt-4">
@@ -209,7 +203,7 @@ export function HypeCard({
                   disabled={busy != null || answered}
                   onClick={() => answer(a.key)}
                   whileTap={{ scale: 0.95 }}
-                  className="min-h-14 rounded-xl px-3 py-2.5 sm:min-h-16 sm:py-3 text-center text-base leading-tight font-extrabold transition hover:-translate-y-0.5 disabled:opacity-60 sm:text-lg"
+                  className="min-h-12 rounded-xl px-3 py-2 sm:min-h-16 sm:py-3 text-center text-base leading-tight font-extrabold transition hover:-translate-y-0.5 disabled:opacity-60 sm:text-lg"
                   style={{ color: a.color, background: `${a.color}14`, boxShadow: `inset 0 0 0 1.5px ${a.color}66` }}
                 >
                   {busy === a.key ? "Saving…" : a.label}
@@ -232,7 +226,7 @@ export function HypeCard({
             {state ? (
               <div className="flex h-full flex-col">
                 <div className="flex items-center gap-4">
-                  {coverImg("w-12 shrink-0 sm:w-20")}
+                  {coverImg("w-10 shrink-0 sm:w-20")}
                   <div className="min-w-0">
                     <p className="font-mono text-[10px] tracking-[0.22em] text-[#5ee08a] uppercase">
                       {state.open ? "What gamers said" : "Final answers"}
@@ -242,7 +236,7 @@ export function HypeCard({
                 </div>
                 <div className="flex flex-1 flex-col justify-center">
                 {myAnswer ? (
-                  <p className="mt-5 text-center text-base text-white/85">
+                  <p className="mt-3 text-center text-base text-white/85 sm:mt-5">
                     You said{" "}
                     <span className="font-extrabold" style={{ color: myAnswer.color }}>
                       {myAnswer.label}
@@ -252,7 +246,7 @@ export function HypeCard({
                   <p className="mt-5 text-center text-sm text-white/65">You skipped this one. Here&apos;s how everyone else answered.</p>
                 )}
                 {enough ? (
-                  <ul className="mt-4 flex flex-col gap-3">
+                  <ul className="mt-3 flex flex-col gap-2 sm:mt-4 sm:gap-3">
                     {answers.map((a) => {
                       const pct = Math.round(((state.counts[a.key] ?? 0) / state.total) * 100);
                       return (
@@ -318,13 +312,12 @@ export function HypeCard({
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.35, duration: 0.3 }}
-            ref={actionsRef}
             className="mt-3 flex scroll-mb-3 flex-col gap-2.5 sm:mt-4"
           >
             <button
               type="button"
               onClick={next}
-              className="min-h-14 rounded-xl bg-[#5ee08a] px-4 py-3 text-lg font-extrabold text-black transition hover:bg-[#7ff0a6]"
+              className="min-h-12 rounded-xl bg-[#5ee08a] px-4 py-2.5 text-lg sm:min-h-14 sm:py-3 font-extrabold text-black transition hover:bg-[#7ff0a6]"
             >
               {leaving ? "Dealing the next one…" : "Next Question →"}
             </button>
@@ -332,7 +325,7 @@ export function HypeCard({
               <button
                 type="button"
                 onClick={copy}
-                className="flex min-h-14 flex-1 items-center justify-center gap-2 rounded-xl bg-white/[0.06] px-4 py-3 text-base font-extrabold text-white ring-1 ring-white/20 transition hover:bg-white/10"
+                className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-white/[0.06] px-4 py-2.5 sm:min-h-14 sm:py-3 text-base font-extrabold text-white ring-1 ring-white/20 transition hover:bg-white/10"
               >
                 {copied ? <Check className="size-5 text-[#5ee08a]" aria-hidden /> : <Link2 className="size-5" aria-hidden />}
                 {copied ? "Copied, Go Paste It" : myAnswer ? "Copy My Answer" : "Copy the Link"}
@@ -344,7 +337,7 @@ export function HypeCard({
                   target="_blank"
                   rel="noopener"
                   aria-label={`Share on ${network === "x" ? "X" : network[0].toUpperCase() + network.slice(1)}`}
-                  className={`${network === "bluesky" ? "hidden sm:grid" : "grid"} min-h-14 w-12 shrink-0 place-items-center rounded-xl bg-white/[0.06] text-white/80 ring-1 ring-white/20 transition hover:bg-[#5ee08a]/15 hover:text-[#5ee08a] sm:w-14 [&_svg]:size-5`}
+                  className={`${network === "bluesky" ? "hidden sm:grid" : "grid"} min-h-12 w-12 shrink-0 sm:min-h-14 place-items-center rounded-xl bg-white/[0.06] text-white/80 ring-1 ring-white/20 transition hover:bg-[#5ee08a]/15 hover:text-[#5ee08a] sm:w-14 [&_svg]:size-5`}
                 >
                   <ShareGlyph network={network} />
                 </a>
