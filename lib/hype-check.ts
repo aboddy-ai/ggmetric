@@ -176,3 +176,51 @@ export function nextHype(
   if (other) return hypeSlug(other.kind, other.c.slug);
   return sameNext ? hypeSlug(sameNext, same!.slug) : null;
 }
+
+/** A shuffled order of the hyped games, fixed for one visit (same seed, same order). */
+export function hypeGameOrder(candidates: HypeCandidate[], seed: number): string[] {
+  let s = (Math.abs(Math.floor(seed)) % 2147483646) + 1;
+  const random = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const slugs = candidates.filter((c) => c.kinds.length > 0).map((c) => c.slug);
+  for (let i = slugs.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [slugs[i], slugs[j]] = [slugs[j], slugs[i]];
+  }
+  return slugs;
+}
+
+/**
+ * The next question in the Hype Check loop. Finish the current game's questions in their fixed order first, then move
+ * to the next game in this visit's shuffled order and start at its first question you haven't done. Questions in
+ * `skip` (answered, or passed over this visit) are never dealt. Null when nothing is left.
+ */
+export function nextQuestion(
+  from: { kind: HypeKind; gameSlug: string } | null,
+  candidates: HypeCandidate[],
+  order: string[],
+  skip: Set<string>,
+): string | null {
+  const byGame = new Map(candidates.map((c) => [c.slug, c]));
+  const open = (kind: HypeKind, slug: string) => !skip.has(hypeSlug(kind, slug));
+  const current = from ? byGame.get(from.gameSlug) : undefined;
+  if (current && from) {
+    const rest = current.kinds.slice(current.kinds.indexOf(from.kind) + 1);
+    const kind = rest.find((k) => open(k, current.slug));
+    if (kind) return hypeSlug(kind, current.slug);
+  }
+  const start = from ? order.indexOf(from.gameSlug) : -1;
+  for (let n = 1; n <= order.length; n++) {
+    const game = byGame.get(order[(start + n + order.length) % order.length]);
+    if (!game) continue;
+    const kind = game.kinds.find((k) => open(k, game.slug) && !(from && game.slug === from.gameSlug && k === from.kind));
+    if (kind) return hypeSlug(kind, game.slug);
+  }
+  return null;
+}
+
+/** Three-letter arcade initials: letters and digits only. */
+export function cleanInitials(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const value = raw.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  return value.length === 3 ? value : null;
+}
