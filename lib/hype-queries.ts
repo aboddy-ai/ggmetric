@@ -23,6 +23,12 @@ const ENSURE = [
     sources jsonb NOT NULL DEFAULT '[]'::jsonb,
     updated_at timestamptz NOT NULL DEFAULT now()
   )`,
+  // Arcade initials for the Hype Check leaderboard. The voter id is the same random cookie id as answers.
+  `CREATE TABLE IF NOT EXISTS hype_players (
+    voter text PRIMARY KEY,
+    initials text NOT NULL CHECK (initials ~ '^[A-Z0-9]{3}$'),
+    updated_at timestamptz NOT NULL DEFAULT now()
+  )`,
 ];
 
 /**
@@ -150,3 +156,62 @@ export async function castHype(input: {
   return { ok: true };
 }
 
+
+/** Every Hype Check question this voter has answered, as question slugs ("Will it be good?" lives in crowd_votes). */
+export async function myHypeAnswered(voter: string | null): Promise<string[]> {
+  if (!voter) return [];
+  const rows = await query<{ slug: string; kind: string }>(
+    `SELECT g.slug, a.kind FROM hype_answers a JOIN games g ON g.id = a.game_id WHERE a.voter = $1
+     UNION ALL
+     SELECT g.slug, 'good' AS kind FROM crowd_votes c JOIN games g ON g.id = c.game_id WHERE c.voter = $1`,
+    [voter],
+  );
+  return rows.map((r) =>
+    r.kind === "good"
+      ? `will-${r.slug}-be-good`
+      : r.kind === "price"
+        ? `is-${r.slug}-worth-full-price`
+        : r.kind === "delay"
+          ? `will-${r.slug}-get-delayed`
+          : `will-${r.slug}-launch-broken`,
+  );
+}
+
+export type HypeBoardRow = { initials: string; answered: number; me: boolean };
+export type HypeBoard = { top: HypeBoardRow[]; me: { initials: string | null; answered: number; rank: number | null } };
+
+const COUNTS = `WITH counts AS (
+  SELECT voter, count(*)::int AS n FROM (
+    SELECT voter FROM hype_answers UNION ALL SELECT voter FROM crowd_votes
+  ) x GROUP BY voter
+), ranked AS (
+  SELECT p.voter, p.initials, c.n, p.updated_at,
+         rank() OVER (ORDER BY c.n DESC, p.updated_at ASC)::int AS rank
+  FROM hype_players p JOIN counts c USING (voter)
+)`;
+
+/** The anonymous arcade board: top 10 by questions answered, plus where you sit. */
+export async function hypeBoard(voter: string | null): Promise<HypeBoard> {
+  const top = await query<{ initials: string; n: number; voter: string }>(
+    `${COUNTS} SELECT initials, n, voter FROM ranked ORDER BY rank LIMIT 10`,
+  );
+  let me: HypeBoard["me"] = { initials: null, answered: 0, rank: null };
+  if (voter) {
+    const [mine] = await query<{ initials: string | null; n: number; rank: number | null }>(
+      `${COUNTS} SELECT (SELECT initials FROM hype_players WHERE voter = $1) AS initials,
+              coalesce((SELECT n FROM counts WHERE voter = $1), 0) AS n,
+              (SELECT rank FROM ranked WHERE voter = $1) AS rank`,
+      [voter],
+    );
+    if (mine) me = { initials: mine.initials, answered: mine.n, rank: mine.rank };
+  }
+  return { top: top.map((r) => ({ initials: r.initials, answered: r.n, me: r.voter === voter })), me };
+}
+
+export async function setHypeInitials(voter: string, initials: string): Promise<void> {
+  await query(
+    `INSERT INTO hype_players (voter, initials) VALUES ($1, $2)
+     ON CONFLICT (voter) DO UPDATE SET initials = EXCLUDED.initials, updated_at = now()`,
+    [voter, initials],
+  );
+}
