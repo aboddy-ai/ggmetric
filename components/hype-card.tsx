@@ -11,14 +11,49 @@ import {
   type HypeAnswer,
   type HypeCandidate,
   type HypeKind,
+  hypeGameOrder,
+  hypeSlug,
   MIN_ANSWERS,
-  nextHype,
+  nextQuestion,
   shareText,
 } from "@/lib/hype-check";
+import { HypeDone } from "@/components/hype-done";
 
-type State = { open: boolean; counts: Record<string, number>; total: number; mine: string | null };
+type State = { open: boolean; counts: Record<string, number>; total: number; mine: string | null; answered?: string[] };
 
 const SEEN_KEY = "gg_hype_seen";
+const ORDER_KEY = "gg_hype_order";
+const REPLAY_KEY = "gg_hype_replay";
+
+/** One shuffle seed per visit: games come in a random order, but the same order while you keep going. */
+function visitSeed(): number {
+  try {
+    const saved = Number(sessionStorage.getItem(ORDER_KEY));
+    if (saved) return saved;
+    const seed = Math.floor(Math.random() * 1e9) + 1;
+    sessionStorage.setItem(ORDER_KEY, String(seed));
+    return seed;
+  } catch {
+    return 1;
+  }
+}
+
+function replaying(): boolean {
+  try {
+    return sessionStorage.getItem(REPLAY_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function setReplaying(on: boolean) {
+  try {
+    if (on) sessionStorage.setItem(REPLAY_KEY, "1");
+    else sessionStorage.removeItem(REPLAY_KEY);
+  } catch {
+    // Private mode: replay just ends sooner.
+  }
+}
 const NETWORKS: ShareNetwork[] = ["x", "facebook", "reddit", "bluesky"];
 
 function readSeen(): string[] {
@@ -33,7 +68,7 @@ function markSeen(slug: string) {
   try {
     const seen = readSeen().filter((s) => s !== slug);
     seen.push(slug);
-    sessionStorage.setItem(SEEN_KEY, JSON.stringify(seen.slice(-60)));
+    sessionStorage.setItem(SEEN_KEY, JSON.stringify(seen.slice(-200)));
   } catch {
     // Private mode: the loop just may repeat a card.
   }
@@ -76,6 +111,9 @@ export function HypeCard({
   const [copied, setCopied] = useState(false);
   // "Skip, see results": flip to the crowd's answers without casting a vote.
   const [peeked, setPeeked] = useState(false);
+  const [done, setDone] = useState(false);
+  // Questions you've answered (from the server, plus anything answered on this page).
+  const answeredRef = useRef<Set<string>>(new Set());
   const startPath = useRef(pathname);
   // Set once you tap: a slow first tally must not land on top of your answer.
   const touched = useRef(false);
@@ -84,7 +122,11 @@ export function HypeCard({
     let live = true;
     fetch(`/api/hype?q=${encodeURIComponent(q)}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((body) => live && body && !touched.current && setState(body as State))
+      .then((body) => {
+        if (!live || !body) return;
+        for (const slug of (body as State).answered ?? []) answeredRef.current.add(slug);
+        if (!touched.current) setState(body as State);
+      })
       .catch(() => undefined);
     return () => {
       live = false;
@@ -101,6 +143,7 @@ export function HypeCard({
     else total += 1;
     counts[key] = (counts[key] ?? 0) + 1;
     setState({ open: true, counts, total, mine: key });
+    answeredRef.current.add(q);
     setBusy(key);
     setError(null);
     markSeen(q);
@@ -123,17 +166,48 @@ export function HypeCard({
     }
   }
 
-  function next() {
-    if (leaving) return;
-    markSeen(q);
-    const slug = nextHype({ kind, gameSlug }, candidates, new Set(readSeen()), Math.random());
-    const href = slug ? `/hype-check/${slug}` : "/hype-check";
+  function go(slug: string) {
+    const href = `/hype-check/${slug}`;
     setLeaving(true);
     // Let the card fly off, then deal the next one. If the app router stalls, fall back to a plain page load.
     window.setTimeout(() => router.push(href), 220);
     window.setTimeout(() => {
       if (window.location.pathname === startPath.current) window.location.assign(href);
     }, 2500);
+  }
+
+  /**
+   * Unanswered questions first: the rest of this game's questions, then the next game in this visit's order.
+   * Skipped ones wait until the unanswered ones run out. When everything is answered, the trophy card shows,
+   * and Replay walks back through your answers the same way.
+   */
+  function next() {
+    if (leaving) return;
+    markSeen(q);
+    const order = hypeGameOrder(candidates, visitSeed());
+    const from = { kind, gameSlug };
+    const answered = new Set([...answeredRef.current, q]);
+    const slug =
+      nextQuestion(from, candidates, order, new Set([...answered, ...readSeen()])) ??
+      nextQuestion(from, candidates, order, answered);
+    if (slug) return go(slug);
+    if (replaying()) {
+      const again = nextQuestion(from, candidates, order, new Set([q]));
+      if (again) return go(again);
+    }
+    setDone(true);
+  }
+
+  function replay() {
+    setReplaying(true);
+    try {
+      sessionStorage.removeItem(SEEN_KEY);
+    } catch {
+      // Ignore.
+    }
+    const order = hypeGameOrder(candidates, visitSeed());
+    const first = candidates.find((c) => c.slug === order[0]);
+    if (first && first.kinds[0]) go(hypeSlug(first.kinds[0], first.slug));
   }
 
   const shareUrl = () => `${window.location.origin}/hype-check/${q}`;
@@ -165,6 +239,8 @@ export function HypeCard({
         style={{ aspectRatio: "3 / 4" }}
       />
     ) : null;
+
+  if (done) return <HypeDone onReplay={replay} />;
 
   return (
     <MotionScope>
