@@ -1,6 +1,7 @@
 "use client";
 
 import { ExternalLink } from "lucide-react";
+import { STEAM_CURATOR_URL } from "@/lib/search";
 import type { StoreButton, StoreKey } from "@/lib/stores";
 
 const STYLE: Record<StoreKey, string> = {
@@ -123,6 +124,15 @@ export function StoreButtons({ buttons, title, released }: { buttons: StoreButto
       </h2>
       <StoreLinks buttons={buttons} title={title} released={released} />
       <StoreFinePrint className="mt-2" />
+      {buttons.some((button) => button.store === "steam") ? (
+        <p className="mt-1 text-[11px] leading-snug text-white/55">
+          On Steam?{" "}
+          <a href={STEAM_CURATOR_URL} target="_blank" rel="noopener" className="text-[#5ee08a] hover:underline">
+            Follow GGMetric&apos;s Steam Curator page
+          </a>{" "}
+          to see our grades right on store pages.
+        </p>
+      ) : null}
     </section>
   );
 }
