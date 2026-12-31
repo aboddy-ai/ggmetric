@@ -1,0 +1,50 @@
+{
+  "kind": "person",
+  "slug": "michelle-huttunen",
+  "researched": "2026-12-31",
+  "by": "cursor",
+  "data": {
+    "bio": "Michelle Huttunen is art director at Coin Crew Games. She was art director on Escape Academy and on Escape Academy 2: Back 2 School. Coin Crew lists her on its leadership team as art director.",
+    "bio_url": "https://blog.playstation.com/2026/10/13/escape-academy-2-back-2-school-comes-to-ps5-on-november-5/",
+    "current": {
+      "title": "Art Director",
+      "company": "Coin Crew Games",
+      "since": null,
+      "url": "https://blog.playstation.com/2026/10/13/escape-academy-2-back-2-school-comes-to-ps5-on-november-5/"
+    },
+    "roles": [
+      {
+        "title": "Art Director",
+        "company": "Coin Crew Games",
+        "start": null,
+        "end": null,
+        "game": null,
+        "url": "https://www.coincrew.games/team"
+      },
+      {
+        "title": "Art Director",
+        "company": "Coin Crew Games",
+        "start": null,
+        "end": null,
+        "game": "Escape Academy",
+        "url": "https://www.shacknews.com/article/132057/escape-academy-art-director-interview"
+      },
+      {
+        "title": "Art Director",
+        "company": "Coin Crew Games",
+        "start": null,
+        "end": null,
+        "game": "Escape Academy 2: Back 2 School",
+        "url": "https://blog.playstation.com/2026/10/13/escape-academy-2-back-2-school-comes-to-ps5-on-november-5/"
+      },
+      {
+        "title": "Art Director",
+        "company": "Coin Crew Games",
+        "start": null,
+        "end": null,
+        "game": "Escape Academy 2: Back 2 School",
+        "url": "https://www.gamersheroes.com/gaming-news/escape-academy-2-back-2-school-launching-november-5/"
+      }
+    ]
+  }
+}

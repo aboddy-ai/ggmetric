@@ -1,0 +1,70 @@
+{
+  "kind": "person",
+  "slug": "leonard-bendel",
+  "researched": "2026-12-31",
+  "by": "cursor",
+  "data": {
+    "bio": "Leonard Bendel is a lawyer who has held legal roles at ZeniMax. He served as president of Arkane Studios from April 2025 until he resigned on 30 June 2026. French company records list him as directeur général of ZeniMax France.",
+    "bio_url": "https://www.pappers.fr/dirigeant/leonard_bendel_1975-08",
+    "nationality": "British",
+    "nationality_url": "https://find-and-update.company-information.service.gov.uk/officers/5XoZSpW-aUHDLt55KgE02szJAS8/appointments",
+    "born_year": 1975,
+    "born_url": "https://find-and-update.company-information.service.gov.uk/officers/5XoZSpW-aUHDLt55KgE02szJAS8/appointments",
+    "current": {
+      "title": "Directeur général",
+      "company": "ZeniMax France",
+      "since": "2022-10-03",
+      "url": "https://www.pappers.fr/entreprise/zenimax-france-527654586"
+    },
+    "roles": [
+      {
+        "title": "European General Counsel",
+        "company": "ZeniMax Europe",
+        "start": null,
+        "end": null,
+        "game": null,
+        "url": "https://www.mtjg.co.uk/mtjgvi"
+      },
+      {
+        "title": "Directeur général",
+        "company": "ZeniMax France",
+        "start": "2022-10-03",
+        "end": null,
+        "game": null,
+        "url": "https://www.pappers.fr/entreprise/zenimax-france-527654586"
+      },
+      {
+        "title": "SVP – Legal and Secretary",
+        "company": "ZeniMax Media",
+        "start": null,
+        "end": null,
+        "game": null,
+        "url": "https://dwd.wisconsin.gov/sites/default/files/2026-02/2025081501.pdf"
+      },
+      {
+        "title": "President",
+        "company": "Arkane Studios",
+        "start": "2025-04-15",
+        "end": "2026-06-30",
+        "game": null,
+        "url": "https://www.pappers.fr/entreprise/arkane-studios-424606176"
+      },
+      {
+        "title": "President",
+        "company": "Arkane Studios",
+        "start": "2025-04-15",
+        "end": "2026-06-30",
+        "game": null,
+        "url": "https://annonces-legales.lesechos.fr/annonces/850b02f0-62e1-40b6-a43a-7d40b4efc1e9-form-instance/"
+      },
+      {
+        "title": "President",
+        "company": "Arkane Studios",
+        "start": null,
+        "end": "2026-06-30",
+        "game": null,
+        "url": "https://www.windowscentral.com/gaming/xbox/change-is-afoot-at-xboxs-arkane-studios-and-machinegames-with-machines-co-founder-taking-over-arkanes-operations"
+      }
+    ]
+  }
+}

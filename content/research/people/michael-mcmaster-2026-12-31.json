@@ -1,0 +1,94 @@
+{
+  "kind": "person",
+  "slug": "michael-mcmaster",
+  "researched": "2026-12-31",
+  "by": "cursor",
+  "data": {
+    "bio": "Michael McMaster is an Australian co-founder of House House, the Melbourne studio behind Push Me Pull You, Untitled Goose Game, and Big Walk. He is credited as a designer on Untitled Goose Game and Big Walk, and House House released Big Walk in August 2026.",
+    "bio_url": "https://en.wikipedia.org/wiki/House_House",
+    "nationality": "Australian",
+    "nationality_url": "https://www.itsnicethat.com/articles/house-house-untitled-goose-game-digital-251119",
+    "born_year": 1989,
+    "born_url": "https://michaeljmcmaster.com/",
+    "current": {
+      "title": "Co-founder",
+      "company": "House House",
+      "since": "2014-08-05",
+      "url": "https://en.wikipedia.org/wiki/House_House"
+    },
+    "roles": [
+      {
+        "title": "Co-founder",
+        "company": "House House",
+        "start": "2014-08-05",
+        "end": null,
+        "game": null,
+        "url": "https://en.wikipedia.org/wiki/House_House"
+      },
+      {
+        "title": "Director",
+        "company": "House House",
+        "start": null,
+        "end": null,
+        "game": "Push Me Pull You",
+        "url": "https://blog.playstation.com/2016/04/21/push-me-pull-you-crawls-onto-ps4-may-3/"
+      },
+      {
+        "title": "Co-director",
+        "company": "House House",
+        "start": null,
+        "end": null,
+        "game": null,
+        "url": "https://usesthis.com/interviews/michael.mcmaster/"
+      },
+      {
+        "title": "Director",
+        "company": "House House",
+        "start": null,
+        "end": null,
+        "game": "Untitled Goose Game",
+        "url": "https://blog.playstation.com/2019/12/10/untitled-goose-game-coming-to-ps4-december-17"
+      },
+      {
+        "title": "Designer",
+        "company": "House House",
+        "start": null,
+        "end": null,
+        "game": "Untitled Goose Game",
+        "url": "https://en.wikipedia.org/wiki/Untitled_Goose_Game"
+      },
+      {
+        "title": "Developer",
+        "company": "House House",
+        "start": null,
+        "end": null,
+        "game": "Untitled Goose Game",
+        "url": "https://goose.game/credits/"
+      },
+      {
+        "title": "Designer",
+        "company": "House House",
+        "start": null,
+        "end": null,
+        "game": "Big Walk",
+        "url": "https://en.wikipedia.org/wiki/Big_Walk"
+      },
+      {
+        "title": "Developer",
+        "company": "House House",
+        "start": null,
+        "end": null,
+        "game": "Big Walk",
+        "url": "https://bigwalk.game/credits/"
+      },
+      {
+        "title": "Developer",
+        "company": "House House",
+        "start": null,
+        "end": null,
+        "game": "Big Walk",
+        "url": "https://www.gamesradar.com/games/co-op/why-big-walk-is-called-big-walk-it-felt-perfectly-stupid/"
+      }
+    ]
+  }
+}

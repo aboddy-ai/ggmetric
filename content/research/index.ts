@@ -232,6 +232,79 @@ export const RESEARCH_FILES: { path: string; file: ResearchFile }[] = [
     }
   },
   {
+    "path": "people/leonard-bendel-2026-12-31.json",
+    "file": {
+      "kind": "person",
+      "slug": "leonard-bendel",
+      "researched": "2026-12-31",
+      "by": "cursor",
+      "data": {
+        "bio": "Leonard Bendel is a lawyer who has held legal roles at ZeniMax. He served as president of Arkane Studios from April 2025 until he resigned on 30 June 2026. French company records list him as directeur général of ZeniMax France.",
+        "bio_url": "https://www.pappers.fr/dirigeant/leonard_bendel_1975-08",
+        "nationality": "British",
+        "nationality_url": "https://find-and-update.company-information.service.gov.uk/officers/5XoZSpW-aUHDLt55KgE02szJAS8/appointments",
+        "born_year": 1975,
+        "born_url": "https://find-and-update.company-information.service.gov.uk/officers/5XoZSpW-aUHDLt55KgE02szJAS8/appointments",
+        "current": {
+          "title": "Directeur général",
+          "company": "ZeniMax France",
+          "since": "2022-10-03",
+          "url": "https://www.pappers.fr/entreprise/zenimax-france-527654586"
+        },
+        "roles": [
+          {
+            "title": "European General Counsel",
+            "company": "ZeniMax Europe",
+            "start": null,
+            "end": null,
+            "game": null,
+            "url": "https://www.mtjg.co.uk/mtjgvi"
+          },
+          {
+            "title": "Directeur général",
+            "company": "ZeniMax France",
+            "start": "2022-10-03",
+            "end": null,
+            "game": null,
+            "url": "https://www.pappers.fr/entreprise/zenimax-france-527654586"
+          },
+          {
+            "title": "SVP – Legal and Secretary",
+            "company": "ZeniMax Media",
+            "start": null,
+            "end": null,
+            "game": null,
+            "url": "https://dwd.wisconsin.gov/sites/default/files/2026-02/2025081501.pdf"
+          },
+          {
+            "title": "President",
+            "company": "Arkane Studios",
+            "start": "2025-04-15",
+            "end": "2026-06-30",
+            "game": null,
+            "url": "https://www.pappers.fr/entreprise/arkane-studios-424606176"
+          },
+          {
+            "title": "President",
+            "company": "Arkane Studios",
+            "start": "2025-04-15",
+            "end": "2026-06-30",
+            "game": null,
+            "url": "https://annonces-legales.lesechos.fr/annonces/850b02f0-62e1-40b6-a43a-7d40b4efc1e9-form-instance/"
+          },
+          {
+            "title": "President",
+            "company": "Arkane Studios",
+            "start": null,
+            "end": "2026-06-30",
+            "game": null,
+            "url": "https://www.windowscentral.com/gaming/xbox/change-is-afoot-at-xboxs-arkane-studios-and-machinegames-with-machines-co-founder-taking-over-arkanes-operations"
+          }
+        ]
+      }
+    }
+  },
+  {
     "path": "people/martin-de-ronde-2026-12-25.json",
     "file": {
       "kind": "person",
@@ -1355,6 +1428,156 @@ export const RESEARCH_FILES: { path: string; file: ResearchFile }[] = [
             "end": null,
             "game": null,
             "url": "https://www.gamersky.com/news/202611/2239321.shtml"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "path": "people/michael-mcmaster-2026-12-31.json",
+    "file": {
+      "kind": "person",
+      "slug": "michael-mcmaster",
+      "researched": "2026-12-31",
+      "by": "cursor",
+      "data": {
+        "bio": "Michael McMaster is an Australian co-founder of House House, the Melbourne studio behind Push Me Pull You, Untitled Goose Game, and Big Walk. He is credited as a designer on Untitled Goose Game and Big Walk, and House House released Big Walk in August 2026.",
+        "bio_url": "https://en.wikipedia.org/wiki/House_House",
+        "nationality": "Australian",
+        "nationality_url": "https://www.itsnicethat.com/articles/house-house-untitled-goose-game-digital-251119",
+        "born_year": 1989,
+        "born_url": "https://michaeljmcmaster.com/",
+        "current": {
+          "title": "Co-founder",
+          "company": "House House",
+          "since": "2014-08-05",
+          "url": "https://en.wikipedia.org/wiki/House_House"
+        },
+        "roles": [
+          {
+            "title": "Co-founder",
+            "company": "House House",
+            "start": "2014-08-05",
+            "end": null,
+            "game": null,
+            "url": "https://en.wikipedia.org/wiki/House_House"
+          },
+          {
+            "title": "Director",
+            "company": "House House",
+            "start": null,
+            "end": null,
+            "game": "Push Me Pull You",
+            "url": "https://blog.playstation.com/2016/04/21/push-me-pull-you-crawls-onto-ps4-may-3/"
+          },
+          {
+            "title": "Co-director",
+            "company": "House House",
+            "start": null,
+            "end": null,
+            "game": null,
+            "url": "https://usesthis.com/interviews/michael.mcmaster/"
+          },
+          {
+            "title": "Director",
+            "company": "House House",
+            "start": null,
+            "end": null,
+            "game": "Untitled Goose Game",
+            "url": "https://blog.playstation.com/2019/12/10/untitled-goose-game-coming-to-ps4-december-17"
+          },
+          {
+            "title": "Designer",
+            "company": "House House",
+            "start": null,
+            "end": null,
+            "game": "Untitled Goose Game",
+            "url": "https://en.wikipedia.org/wiki/Untitled_Goose_Game"
+          },
+          {
+            "title": "Developer",
+            "company": "House House",
+            "start": null,
+            "end": null,
+            "game": "Untitled Goose Game",
+            "url": "https://goose.game/credits/"
+          },
+          {
+            "title": "Designer",
+            "company": "House House",
+            "start": null,
+            "end": null,
+            "game": "Big Walk",
+            "url": "https://en.wikipedia.org/wiki/Big_Walk"
+          },
+          {
+            "title": "Developer",
+            "company": "House House",
+            "start": null,
+            "end": null,
+            "game": "Big Walk",
+            "url": "https://bigwalk.game/credits/"
+          },
+          {
+            "title": "Developer",
+            "company": "House House",
+            "start": null,
+            "end": null,
+            "game": "Big Walk",
+            "url": "https://www.gamesradar.com/games/co-op/why-big-walk-is-called-big-walk-it-felt-perfectly-stupid/"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "path": "people/michelle-huttunen-2026-12-31.json",
+    "file": {
+      "kind": "person",
+      "slug": "michelle-huttunen",
+      "researched": "2026-12-31",
+      "by": "cursor",
+      "data": {
+        "bio": "Michelle Huttunen is art director at Coin Crew Games. She was art director on Escape Academy and on Escape Academy 2: Back 2 School. Coin Crew lists her on its leadership team as art director.",
+        "bio_url": "https://blog.playstation.com/2026/10/13/escape-academy-2-back-2-school-comes-to-ps5-on-november-5/",
+        "current": {
+          "title": "Art Director",
+          "company": "Coin Crew Games",
+          "since": null,
+          "url": "https://blog.playstation.com/2026/10/13/escape-academy-2-back-2-school-comes-to-ps5-on-november-5/"
+        },
+        "roles": [
+          {
+            "title": "Art Director",
+            "company": "Coin Crew Games",
+            "start": null,
+            "end": null,
+            "game": null,
+            "url": "https://www.coincrew.games/team"
+          },
+          {
+            "title": "Art Director",
+            "company": "Coin Crew Games",
+            "start": null,
+            "end": null,
+            "game": "Escape Academy",
+            "url": "https://www.shacknews.com/article/132057/escape-academy-art-director-interview"
+          },
+          {
+            "title": "Art Director",
+            "company": "Coin Crew Games",
+            "start": null,
+            "end": null,
+            "game": "Escape Academy 2: Back 2 School",
+            "url": "https://blog.playstation.com/2026/10/13/escape-academy-2-back-2-school-comes-to-ps5-on-november-5/"
+          },
+          {
+            "title": "Art Director",
+            "company": "Coin Crew Games",
+            "start": null,
+            "end": null,
+            "game": "Escape Academy 2: Back 2 School",
+            "url": "https://www.gamersheroes.com/gaming-news/escape-academy-2-back-2-school-launching-november-5/"
           }
         ]
       }
