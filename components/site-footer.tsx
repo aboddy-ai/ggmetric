@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PrivacyChoicesLink } from "@/components/consent-banner";
+import { STEAM_CURATOR_URL } from "@/lib/search";
 
 export function SiteFooter() {
   return (
@@ -25,6 +26,12 @@ export function SiteFooter() {
           <Link href="/feed.xml" className="text-[#5ee08a] hover:underline">
             RSS
           </Link>
+          <a href={STEAM_CURATOR_URL} target="_blank" rel="noopener" className="text-[#5ee08a] hover:underline">
+            Steam Curator
+          </a>
+          <a href="https://x.com/GGMetric" target="_blank" rel="noopener" className="text-[#5ee08a] hover:underline">
+            X
+          </a>
           <Link href="/methodology#corrections" className="text-[#5ee08a] hover:underline">
             Corrections
           </Link>
