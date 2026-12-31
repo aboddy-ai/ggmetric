@@ -110,14 +110,14 @@ export default async function HypeCheckPage({ params }: { params: Promise<{ ques
         </div>
       ) : null}
       <div className="relative mx-auto w-full max-w-3xl px-4 pt-3 pb-16 sm:px-6 sm:pt-6">
-        <nav className="text-xs text-white/60">
+        <nav className="hidden text-xs text-white/60 sm:block">
           <Link href="/hype-check" prefetch={false} className="font-semibold text-[#5ee08a] hover:underline">
             Hype Check
           </Link>{" "}
           / {game.title}
         </nav>
 
-        <div className="mt-3 sm:mt-5">
+        <div className="sm:mt-5">
           <HypeCard
             key={question}
             q={question}
