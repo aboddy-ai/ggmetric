@@ -74,6 +74,8 @@ export function HypeCard({
   const [busy, setBusy] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
   const [copied, setCopied] = useState(false);
+  // "Skip, see results": flip to the crowd's answers without casting a vote.
+  const [peeked, setPeeked] = useState(false);
   const startPath = useRef(pathname);
   // Set once you tap: a slow first tally must not land on top of your answer.
   const touched = useRef(false);
@@ -148,7 +150,7 @@ export function HypeCard({
     }
   }
 
-  const answered = state != null && (state.mine != null || !state.open);
+  const answered = peeked || (state != null && (state.mine != null || !state.open));
   const enough = (state?.total ?? 0) >= MIN_ANSWERS;
 
   const face = "col-start-1 row-start-1 rounded-2xl bg-[#14161b]/95 p-5 ring-1 ring-white/15 shadow-[0_24px_60px_rgba(0,0,0,0.55)] [backface-visibility:hidden] [-webkit-backface-visibility:hidden] sm:p-7";
@@ -199,6 +201,14 @@ export function HypeCard({
                 </m.button>
               ))}
             </div>
+            <button
+              type="button"
+              disabled={busy != null || answered}
+              onClick={() => setPeeked(true)}
+              className="mt-3 block w-full text-center text-sm font-semibold text-white/55 underline-offset-4 hover:text-white hover:underline disabled:opacity-60"
+            >
+              Skip, see results
+            </button>
             {error ? <p className="mt-3 text-center text-sm text-[var(--flop)]">{error}</p> : null}
           </div>
 
@@ -223,7 +233,9 @@ export function HypeCard({
                       {myAnswer.label}
                     </span>
                   </p>
-                ) : null}
+                ) : (
+                  <p className="mt-5 text-center text-sm text-white/65">You skipped this one. Here&apos;s how everyone else answered.</p>
+                )}
                 {enough ? (
                   <ul className="mt-4 flex flex-col gap-3">
                     {answers.map((a) => {
@@ -260,8 +272,9 @@ export function HypeCard({
                       <span className="text-white/40">/{MIN_ANSWERS}</span>
                     </p>
                     <p className="mt-1 text-sm text-white/75">
-                      You&apos;re one of the first {MIN_ANSWERS}. The crowd&apos;s split shows once {MIN_ANSWERS} people answer. Send it
-                      to someone and get it there.
+                      {myAnswer
+                        ? `You're one of the first ${MIN_ANSWERS}. The crowd's split shows once ${MIN_ANSWERS} people answer. Send it to someone and get it there.`
+                        : `The crowd's split shows once ${MIN_ANSWERS} people answer. Yours would count toward it.`}
                     </p>
                   </div>
                 )}
@@ -269,14 +282,19 @@ export function HypeCard({
                 {state.open ? (
                   <button
                     type="button"
-                    onClick={() => setState({ ...state, mine: null })}
+                    onClick={() => {
+                      setPeeked(false);
+                      setState({ ...state, mine: null });
+                    }}
                     className="mt-auto self-center pt-4 text-xs font-semibold text-white/55 hover:text-white"
                   >
-                    Change my answer
+                    {myAnswer ? "Change my answer" : "Answer it after all"}
                   </button>
                 ) : null}
               </div>
-            ) : null}
+            ) : (
+              <p className="py-10 text-center text-sm text-white/60">Loading the results…</p>
+            )}
           </div>
         </m.div>
 
@@ -301,7 +319,7 @@ export function HypeCard({
                 className="flex min-h-14 flex-1 items-center justify-center gap-2 rounded-xl bg-white/[0.06] px-4 py-3 text-base font-extrabold text-white ring-1 ring-white/20 transition hover:bg-white/10"
               >
                 {copied ? <Check className="size-5 text-[#5ee08a]" aria-hidden /> : <Link2 className="size-5" aria-hidden />}
-                {copied ? "Copied, Go Paste It" : "Copy My Answer"}
+                {copied ? "Copied, Go Paste It" : myAnswer ? "Copy My Answer" : "Copy the Link"}
               </button>
               {NETWORKS.map((network) => (
                 <a
