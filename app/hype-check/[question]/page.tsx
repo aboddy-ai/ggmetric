@@ -109,7 +109,7 @@ export default async function HypeCheckPage({ params }: { params: Promise<{ ques
           <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-[var(--background)]/45 to-[var(--background)]/90" />
         </div>
       ) : null}
-      <div className="relative mx-auto w-full max-w-3xl px-4 pt-6 pb-16 sm:px-6">
+      <div className="relative mx-auto w-full max-w-3xl px-4 pt-3 pb-16 sm:px-6 sm:pt-6">
         <nav className="text-xs text-white/60">
           <Link href="/hype-check" prefetch={false} className="font-semibold text-[#5ee08a] hover:underline">
             Hype Check
@@ -117,7 +117,7 @@ export default async function HypeCheckPage({ params }: { params: Promise<{ ques
           / {game.title}
         </nav>
 
-        <div className="mt-5">
+        <div className="mt-3 sm:mt-5">
           <HypeCard
             key={question}
             q={question}
