@@ -325,10 +325,10 @@ export function HypeCard({
               <button
                 type="button"
                 onClick={copy}
-                className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-white/[0.06] px-4 py-2.5 sm:min-h-14 sm:py-3 text-base font-extrabold text-white ring-1 ring-white/20 transition hover:bg-white/10"
+                className="flex min-h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-white/[0.06] px-3 py-2.5 whitespace-nowrap sm:min-h-14 sm:px-4 sm:py-3 text-sm sm:text-base font-extrabold text-white ring-1 ring-white/20 transition hover:bg-white/10"
               >
                 {copied ? <Check className="size-5 text-[#5ee08a]" aria-hidden /> : <Link2 className="size-5" aria-hidden />}
-                {copied ? "Copied, Go Paste It" : myAnswer ? "Copy My Answer" : "Copy the Link"}
+                {copied ? "Copied!" : myAnswer ? "Copy My Answer" : "Copy Link"}
               </button>
               {NETWORKS.map((network) => (
                 <a
