@@ -119,6 +119,7 @@ export default async function HypeCheckPage({ params }: { params: Promise<{ ques
 
         <div className="mt-5">
           <HypeCard
+            key={question}
             q={question}
             kind={kind}
             gameSlug={game.slug}
