@@ -1,5 +1,6 @@
 import { ARTICLES } from "@/content/articles";
 import { articleHref } from "@/lib/articles";
+import { GAME_ART } from "@/lib/artwork";
 import { siteOrigin } from "@/lib/search";
 import { listScoreMoves } from "@/lib/seo-queries";
 
@@ -7,6 +8,14 @@ export const dynamic = "force-dynamic";
 
 function xml(text: string): string {
   return text.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[c] as string);
+}
+
+/** Official key art for a game, as the item's image in feed readers (Flipboard, Feedly). Empty when we have none. */
+function media(slug: string | undefined): string {
+  const art = slug ? GAME_ART[slug] : undefined;
+  const url = art?.hero || art?.cover;
+  if (!url || !/^https:\/\//.test(url)) return "";
+  return `\n<media:content url="${xml(url)}" medium="image"/>`;
 }
 
 /**
@@ -30,7 +39,8 @@ export async function GET() {
 <guid isPermaLink="true">${xml(link)}</guid>
 <pubDate>${new Date(`${article.published}T12:00:00Z`).toUTCString()}</pubDate>
 <category>Article</category>
-<description>${xml(article.seoDescription ?? article.dek)}</description>
+<dc:creator>${xml(article.author)}</dc:creator>
+<description>${xml(article.seoDescription ?? article.dek)}</description>${media(article.heroGame)}
 </item>`,
       };
     });
@@ -51,7 +61,8 @@ export async function GET() {
 <guid isPermaLink="true">${xml(link)}</guid>
 <pubDate>${new Date(move.createdAt).toUTCString()}</pubDate>
 <category>Score move</category>
-<description>${xml(move.note ?? `${move.title} by ${move.studio}.`)}</description>
+<dc:creator>GGMetric</dc:creator>
+<description>${xml(move.note ?? `${move.title} by ${move.studio}.`)}</description>${media(move.slug)}
 </item>` };
     });
   const items = [...articleItems, ...moveItems]
@@ -59,7 +70,7 @@ export async function GET() {
     .map((item) => item.xml)
     .join("\n");
   const body = `<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:media="http://search.yahoo.com/mrss/">
 <channel>
 <title>GGMetric: Articles and Score Moves</title>
 <link>${origin}/articles</link>
