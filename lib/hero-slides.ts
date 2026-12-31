@@ -1,3 +1,4 @@
+import { HERO_HIDDEN_GAMES } from "@/content/hero-hidden";
 import { awardHeroIsLive } from "./awards";
 import { heroSales, liveSales, saleId, type StoreSale } from "./store-sales";
 import {
@@ -1560,6 +1561,11 @@ function crowdSplitSlides(
   return [{ slide, date: today }];
 }
 
+/** Slides about a game pulled from the rotation (content/hero-hidden.ts) never show. */
+function hiddenFromHero(slide: HeroSlide): boolean {
+  return slide.artSlug != null && HERO_HIDDEN_GAMES.has(slide.artSlug);
+}
+
 export function buildHeroSlides(
   facts: HeroFacts,
   today: string,
@@ -1577,6 +1583,7 @@ export function buildHeroSlides(
     ...gradeDaySlides(facts.games, today),
     ...crowdSplitSlides(facts.games, options.crowd ?? [], today),
   ]
+    .filter((entry) => !hiddenFromHero(entry.slide))
     .sort((a, b) => b.date.localeCompare(a.date))
     .slice(0, RARE_CAP)
     .map((entry) => entry.slide);
@@ -1603,7 +1610,7 @@ export function buildHeroSlides(
     comingUp(facts.games, today),
     countdown(facts.games, today, random),
     epicSlide(options.epic, today, random, options.epicJokes ?? []),
-  ].filter((slide): slide is HeroSlide => slide != null);
+  ].filter((slide): slide is HeroSlide => slide != null && !hiddenFromHero(slide));
   // Different mix each visit. What's happening now (launches, this month's services, fresh moves) goes ahead of
   // the evergreen picks; each group is shuffled. The same game never gets two slides.
   const TIMELY = new Set<HeroSlide["type"]>([
