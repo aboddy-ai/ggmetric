@@ -26,6 +26,7 @@ const LIME = "#b6e34a";
 const YELLOW = "#f5c451";
 const RED = "#ff6b6b";
 
+/** Answers always run best to worst: green first, then lime, yellow, red. */
 export const HYPE_ANSWERS: Record<HypeKind, HypeAnswer[]> = {
   good: [
     { key: "Hit", label: "Day One, No Question", color: GREEN, band: "Hit" },
@@ -35,19 +36,19 @@ export const HYPE_ANSWERS: Record<HypeKind, HypeAnswer[]> = {
   ],
   price: [
     { key: "full", label: "Full Price, Easy", color: GREEN },
-    { key: "sale", label: "Wait for a Sale", color: YELLOW },
-    { key: "sub", label: "Game Pass or Nothing", color: LIME },
+    { key: "sale", label: "Wait for a Sale", color: LIME },
+    { key: "sub", label: "Game Pass or Nothing", color: YELLOW },
     { key: "never", label: "Not Even Free", color: RED },
   ],
   delay: [
-    { key: "yes", label: "Bet On It", color: RED },
-    { key: "maybe", label: "Maybe", color: YELLOW },
     { key: "no", label: "It's Locked In", color: GREEN },
+    { key: "maybe", label: "Maybe", color: YELLOW },
+    { key: "yes", label: "Bet On It", color: RED },
   ],
   broken: [
-    { key: "broken", label: "Patch City", color: RED },
-    { key: "bugs", label: "A Few Bugs", color: YELLOW },
     { key: "smooth", label: "Smooth Launch", color: GREEN },
+    { key: "bugs", label: "A Few Bugs", color: YELLOW },
+    { key: "broken", label: "Patch City", color: RED },
   ],
 };
 
