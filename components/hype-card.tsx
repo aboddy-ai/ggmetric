@@ -76,6 +76,10 @@ export function HypeCard({
   const [copied, setCopied] = useState(false);
   // "Skip, see results": flip to the crowd's answers without casting a vote.
   const [peeked, setPeeked] = useState(false);
+  // True once the flip to the results has finished. The question side then stops setting the card's height, so the card
+  // shrinks to fit the results and Next Question stays on screen on a phone.
+  const [flipped, setFlipped] = useState(false);
+  const actionsRef = useRef<HTMLDivElement>(null);
   const startPath = useRef(pathname);
   // Set once you tap: a slow first tally must not land on top of your answer.
   const touched = useRef(false);
@@ -151,9 +155,24 @@ export function HypeCard({
   }
 
   const answered = peeked || (state != null && (state.mine != null || !state.open));
+  const settled = answered && flipped;
+
+  useEffect(() => {
+    if (!answered) setFlipped(false);
+  }, [answered]);
+
+  useEffect(() => {
+    if (!settled) return;
+    // If the buttons still sit below the fold (short screens), bring them up.
+    const el = actionsRef.current;
+    if (!el) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const bottom = el.getBoundingClientRect().bottom;
+    if (bottom > window.innerHeight) el.scrollIntoView({ block: "end", behavior: reduce ? "auto" : "smooth" });
+  }, [settled]);
   const enough = (state?.total ?? 0) >= MIN_ANSWERS;
 
-  const face = "col-start-1 row-start-1 rounded-2xl bg-[#14161b]/95 p-5 ring-1 ring-white/15 shadow-[0_24px_60px_rgba(0,0,0,0.55)] [backface-visibility:hidden] [-webkit-backface-visibility:hidden] sm:p-7";
+  const face = "col-start-1 row-start-1 rounded-2xl bg-[#14161b]/95 p-4 ring-1 ring-white/15 shadow-[0_24px_60px_rgba(0,0,0,0.55)] [backface-visibility:hidden] [-webkit-backface-visibility:hidden] sm:p-7";
   const coverImg = (size: string) =>
     cover ? (
       // eslint-disable-next-line @next/next/no-img-element
@@ -176,17 +195,18 @@ export function HypeCard({
         <m.div
           animate={{ rotateY: answered ? 180 : 0 }}
           transition={{ duration: 0.55, ease: [0.3, 0.9, 0.3, 1] }}
-          className="grid [transform-style:preserve-3d]"
+          onAnimationComplete={() => setFlipped(answered)}
+          className="relative grid [transform-style:preserve-3d]"
         >
           {/* Front: the question. */}
-          <div className={`${face} [transform:translateZ(1px)]`} aria-hidden={answered}>
+          <div className={`${face} [transform:translateZ(1px)] ${settled ? "invisible absolute inset-x-0 top-0" : ""}`} aria-hidden={answered}>
             <div className="flex flex-col items-center text-center">
               <p className="font-mono text-[10px] tracking-[0.22em] text-[#5ee08a] uppercase">GGMetric · Hype Check</p>
-              <div className="mt-4">{coverImg("w-36 sm:w-44")}</div>
-              <h1 className="mt-5 text-2xl leading-tight font-extrabold tracking-tight text-white text-balance sm:text-3xl">{question}</h1>
+              <div className="mt-3 sm:mt-4">{coverImg("w-28 sm:w-44")}</div>
+              <h1 className="mt-4 text-xl leading-tight font-extrabold tracking-tight text-white text-balance sm:text-3xl">{question}</h1>
               <p className="mt-1.5 text-sm text-white/65">{subline}</p>
             </div>
-            <div className="mt-5 grid grid-cols-2 gap-2.5">
+            <div className="mt-4 grid grid-cols-2 gap-2.5 sm:mt-5">
               {answers.map((a) => (
                 <m.button
                   key={a.key}
@@ -194,7 +214,7 @@ export function HypeCard({
                   disabled={busy != null || answered}
                   onClick={() => answer(a.key)}
                   whileTap={{ scale: 0.95 }}
-                  className="min-h-16 rounded-xl px-3 py-3 text-center text-base leading-tight font-extrabold transition hover:-translate-y-0.5 disabled:opacity-60 sm:text-lg"
+                  className="min-h-14 rounded-xl px-3 py-2.5 sm:min-h-16 sm:py-3 text-center text-base leading-tight font-extrabold transition hover:-translate-y-0.5 disabled:opacity-60 sm:text-lg"
                   style={{ color: a.color, background: `${a.color}14`, boxShadow: `inset 0 0 0 1.5px ${a.color}66` }}
                 >
                   {busy === a.key ? "Saving…" : a.label}
@@ -217,7 +237,7 @@ export function HypeCard({
             {state ? (
               <div className="flex h-full flex-col">
                 <div className="flex items-center gap-4">
-                  {coverImg("w-16 shrink-0 sm:w-20")}
+                  {coverImg("w-12 shrink-0 sm:w-20")}
                   <div className="min-w-0">
                     <p className="font-mono text-[10px] tracking-[0.22em] text-[#5ee08a] uppercase">
                       {state.open ? "What gamers said" : "Final answers"}
@@ -303,7 +323,8 @@ export function HypeCard({
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.35, duration: 0.3 }}
-            className="mt-4 flex flex-col gap-2.5"
+            ref={actionsRef}
+            className="mt-3 flex scroll-mb-3 flex-col gap-2.5 sm:mt-4"
           >
             <button
               type="button"
