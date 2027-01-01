@@ -58,6 +58,11 @@ async function load(slug: string) {
 export async function GET(request: Request) {
   const url = new URL(request.url);
   if (url.searchParams.get("board")) return json(await hypeBoard(await voterId()));
+  if (url.searchParams.get("mine")) {
+    const voter = await voterId();
+    const [answered, board] = await Promise.all([myHypeAnswered(voter), hypeBoard(voter)]);
+    return json({ answered, board });
+  }
   const next = url.searchParams.get("next");
   if (next) {
     const from = parseHypeSlug(next);
