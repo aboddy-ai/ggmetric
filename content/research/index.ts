@@ -3,6 +3,204 @@ import type { ResearchFile } from "../../ingest/research-files";
 
 export const RESEARCH_FILES: { path: string; file: ResearchFile }[] = [
   {
+    "path": "studios/ember-lab-2027-01-01.json",
+    "file": {
+      "kind": "studio",
+      "slug": "ember-lab",
+      "mode": "full",
+      "researched": "2027-01-01",
+      "by": "cursor",
+      "data": {
+        "summary": "Ember Lab is an independent studio founded in 2009 by brothers Mike and Josh Grier, starting in animation and digital content before shipping its debut game Kena: Bridge of Spirits in 2021. The studio later brought Kena to Xbox and Switch 2 and announced the sequel Kena: Scars of Kosmora, which was delayed from 2026 into 2027.",
+        "founded": "2009-01-01",
+        "founded_url": "https://emberlab.com/",
+        "location": "Orange, California, United States",
+        "location_url": "https://emberlab.com/",
+        "eras": [
+          {
+            "name": "Animation and Digital Content",
+            "start": "2009-01-01",
+            "end": "2016-01-01",
+            "url": "https://emberlab.com/kena/"
+          },
+          {
+            "name": "Independent Game Studio",
+            "start": "2016-01-01",
+            "end": null,
+            "url": "https://www.gamesindustry.biz/from-commercial-animation-to-indie-game-debut-success-the-story-of-ember-lab"
+          }
+        ],
+        "events": [
+          {
+            "date": "2009-01-01",
+            "precision": "year",
+            "type": "founding",
+            "headline": "Mike and Josh Grier Found Ember Lab",
+            "summary": "Brothers Mike and Josh Grier founded Ember Lab in 2009 as an animation and digital content studio.",
+            "game": null,
+            "url": "https://emberlab.com/",
+            "outlet": "Ember Lab"
+          },
+          {
+            "date": "2016-01-01",
+            "precision": "year",
+            "type": "reveal",
+            "headline": "Ember Lab Releases Majora's Mask Terrible Fate",
+            "summary": "Ember Lab released the CG short Majora's Mask - Terrible Fate, a tribute to The Legend of Zelda: Majora's Mask.",
+            "game": null,
+            "url": "https://www.gamesindustry.biz/from-commercial-animation-to-indie-game-debut-success-the-story-of-ember-lab",
+            "outlet": "GamesIndustry.biz"
+          },
+          {
+            "date": "2020-06-11",
+            "precision": "day",
+            "type": "reveal",
+            "headline": "Kena: Bridge of Spirits Announced for PlayStation 5",
+            "summary": "Ember Lab announced its first game, Kena: Bridge of Spirits, during PlayStation's Future of Gaming event.",
+            "game": "kena-bridge-of-spirits",
+            "url": "https://blog.playstation.com/2020/06/11/kena-bridge-of-the-spirits-from-indie-studio-ember-lab-announced-for-ps5/",
+            "outlet": "PlayStation Blog"
+          },
+          {
+            "date": "2020-09-11",
+            "precision": "day",
+            "type": "delay",
+            "headline": "Kena: Bridge of Spirits Delayed to Early 2021",
+            "summary": "Ember Lab delayed Kena: Bridge of Spirits from a planned 2020 holiday window to Q1 2021, citing slower development while working from home.",
+            "game": "kena-bridge-of-spirits",
+            "url": "https://www.gamespot.com/articles/kena-bridge-of-spirits-delayed-to-early-next-year/1100-6482091/",
+            "outlet": "GameSpot"
+          },
+          {
+            "date": "2020-10-02",
+            "precision": "day",
+            "type": "controversy",
+            "headline": "Former Designer Accuses Ember Lab of Underpayment",
+            "summary": "Former designer Brandon Popovich accused Ember Lab of not fully compensating him for work on Kena and of failing to honor promises of equity and a promotion; the studio said it had paid all invoices.",
+            "game": "kena-bridge-of-spirits",
+            "url": "https://www.gamesindustry.biz/designer-accuses-ember-labs-of-underpayment-unfulfilled-promises",
+            "outlet": "GamesIndustry.biz"
+          },
+          {
+            "date": "2021-02-25",
+            "precision": "day",
+            "type": "reveal",
+            "headline": "Kena: Bridge of Spirits Dated for August 24",
+            "summary": "Ember Lab announced that Kena: Bridge of Spirits would launch on August 24, 2021 for PlayStation 5, PlayStation 4, and PC.",
+            "game": "kena-bridge-of-spirits",
+            "url": "https://www.polygon.com/2021/2/25/22301851/kena-bridge-of-spirits-ps4-ps5-release-date-trailer-state-of-play/",
+            "outlet": "Polygon"
+          },
+          {
+            "date": "2021-07-28",
+            "precision": "day",
+            "type": "delay",
+            "headline": "Kena: Bridge of Spirits Delayed to September 21",
+            "summary": "Ember Lab delayed Kena: Bridge of Spirits from August 24 to September 21, 2021 to polish the game across platforms.",
+            "game": "kena-bridge-of-spirits",
+            "url": "https://www.gematsu.com/2021/07/kena-bridge-of-spirits-delayed-to-september-21",
+            "outlet": "Gematsu"
+          },
+          {
+            "date": "2021-09-21",
+            "precision": "day",
+            "type": "launch",
+            "headline": "Kena: Bridge of Spirits Launches on PlayStation and PC",
+            "summary": "Ember Lab released Kena: Bridge of Spirits for PlayStation 4 and PlayStation 5 on September 21, 2021.",
+            "game": "kena-bridge-of-spirits",
+            "url": "https://www.playstation.com/en-us/games/kena-bridge-of-spirits/",
+            "outlet": "PlayStation"
+          },
+          {
+            "date": "2022-09-27",
+            "precision": "day",
+            "type": "launch",
+            "headline": "Kena: Bridge of Spirits Launches on Steam",
+            "summary": "Kena: Bridge of Spirits launched on Steam on September 27, 2022, after a period as an Epic Games Store PC exclusive, alongside a free anniversary update.",
+            "game": "kena-bridge-of-spirits",
+            "url": "https://www.ign.com/articles/kena-bridge-of-spirits-is-getting-a-big-update-and-a-steam-version",
+            "outlet": "IGN"
+          },
+          {
+            "date": "2024-08-15",
+            "precision": "day",
+            "type": "launch",
+            "headline": "Kena: Bridge of Spirits Launches on Xbox",
+            "summary": "Kena: Bridge of Spirits launched on Xbox One and Xbox Series X/S on August 15, 2024.",
+            "game": "kena-bridge-of-spirits",
+            "url": "https://gameinformer.com/product/kena-bridge-of-spirits",
+            "outlet": "Game Informer"
+          },
+          {
+            "date": "2026-02-12",
+            "precision": "day",
+            "type": "reveal",
+            "headline": "Kena: Scars of Kosmora Announced for PS5 and PC",
+            "summary": "Ember Lab announced the sequel Kena: Scars of Kosmora for PlayStation 5 and PC, then planned for 2026.",
+            "game": null,
+            "url": "https://blog.playstation.com/2026/02/12/kena-scars-of-kosmora-announced-for-ps5-and-pc-out-2026/",
+            "outlet": "PlayStation Blog"
+          },
+          {
+            "date": "2026-03-26",
+            "precision": "day",
+            "type": "launch",
+            "headline": "Kena: Bridge of Spirits Launches on Switch 2",
+            "summary": "Ember Lab released Kena: Bridge of Spirits on Nintendo Switch 2 on March 26, 2026.",
+            "game": "kena-bridge-of-spirits",
+            "url": "https://www.nintendolife.com/news/2026/03/playstation-indie-hit-kena-bridge-of-spirits-is-headed-to-switch-2-next-week",
+            "outlet": "Nintendo Life"
+          },
+          {
+            "date": "2026-10-01",
+            "precision": "day",
+            "type": "delay",
+            "headline": "Kena: Scars of Kosmora Delayed to 2027",
+            "summary": "Ember Lab delayed Kena: Scars of Kosmora from 2026 into 2027 to polish the larger sequel.",
+            "game": null,
+            "url": "https://blog.playstation.com/2026/10/01/kena-scars-of-kosmora-launches-2027-ember-lab-shares-story-overview/",
+            "outlet": "PlayStation Blog"
+          }
+        ],
+        "people": [
+          {
+            "name": "Mike Grier",
+            "title": "Co-founder and Chief Creative Officer",
+            "start": "2009-01-01",
+            "end": null,
+            "url": "https://www.developconference.com/speakers/mike-grier"
+          },
+          {
+            "name": "Josh Grier",
+            "title": "Co-founder and Chief Operating Officer",
+            "start": "2009-01-01",
+            "end": null,
+            "url": "https://www.rpgsite.net/interview/20398-kena-bridge-of-spirits-switch-2-interview-ember-labs-physical-release"
+          },
+          {
+            "name": "Jason Gallaty",
+            "title": "Composer",
+            "start": null,
+            "end": null,
+            "url": "https://www.unrealengine.com/developer-interviews/the-magic-of-creating-kena-bridge-of-spirits"
+          },
+          {
+            "name": "Thomas Varga",
+            "title": "Game Writer",
+            "start": null,
+            "end": null,
+            "url": "https://blog.playstation.com/2026/10/01/kena-scars-of-kosmora-launches-2027-ember-lab-shares-story-overview/"
+          }
+        ],
+        "owner": null,
+        "departures": [],
+        "new_era": null,
+        "closure": null,
+        "corrections": []
+      }
+    }
+  },
+  {
     "path": "studios/ryu-ga-gotoku-studio-2026-12-23.json",
     "file": {
       "kind": "studio",
@@ -1578,6 +1776,260 @@ export const RESEARCH_FILES: { path: string; file: ResearchFile }[] = [
             "end": null,
             "game": "Escape Academy 2: Back 2 School",
             "url": "https://www.gamersheroes.com/gaming-news/escape-academy-2-back-2-school-launching-november-5/"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "path": "people/mike-mohammed-salyh-2027-01-01.json",
+    "file": {
+      "kind": "person",
+      "slug": "mike-mohammed-salyh",
+      "researched": "2027-01-01",
+      "by": "cursor",
+      "data": {
+        "bio": "Mike Mohammed Salyh is an American puzzle and game designer and co-founder of Coin Crew Games. He directed and led puzzle design on Escape Academy after earlier work as a game designer for Two Bit Circus, Disney, and Zynga. In 2026 he was still speaking for Coin Crew as co-founder ahead of Escape Academy 2: Back 2 School.",
+        "bio_url": "https://www.coincrew.games/team",
+        "nationality": "American",
+        "nationality_url": "https://www.salyh.com/francais",
+        "born_year": null,
+        "born_url": null,
+        "current": {
+          "title": "Co-Founder",
+          "company": "Coin Crew Games",
+          "since": "2019-01-01",
+          "url": "https://www.polygon.com/escape-academy-2-back-2-school-interview/"
+        },
+        "roles": [
+          {
+            "title": "Co-Founder",
+            "company": "Coin Crew Games",
+            "start": "2019-01-01",
+            "end": null,
+            "game": null,
+            "url": "https://www.salyh.com/about"
+          },
+          {
+            "title": "Co-Founder",
+            "company": "Coin Crew Games",
+            "start": null,
+            "end": null,
+            "game": null,
+            "url": "https://www.coincrew.games/team"
+          },
+          {
+            "title": "Game Designer",
+            "company": "Two Bit Circus",
+            "start": null,
+            "end": null,
+            "game": null,
+            "url": "https://www.coincrew.games/team"
+          },
+          {
+            "title": "Game Designer",
+            "company": "Disney",
+            "start": null,
+            "end": null,
+            "game": null,
+            "url": "https://www.coincrew.games/team"
+          },
+          {
+            "title": "Game Designer",
+            "company": "Zynga",
+            "start": null,
+            "end": null,
+            "game": null,
+            "url": "https://www.coincrew.games/team"
+          },
+          {
+            "title": "Game Designer and Developer",
+            "company": "Two Bit Circus",
+            "start": "2018-01-01",
+            "end": null,
+            "game": "Space Squad in Space",
+            "url": "https://www.salyh.com/"
+          },
+          {
+            "title": "Lead Game Designer",
+            "company": "Two Bit Circus",
+            "start": "2019-01-01",
+            "end": null,
+            "game": "Dr. Botcher's Minute Med School",
+            "url": "https://www.salyh.com/"
+          },
+          {
+            "title": "Game Designer and Developer",
+            "company": "Coin Crew Games",
+            "start": "2019-01-01",
+            "end": null,
+            "game": "Hot Wheels: King of the Road",
+            "url": "https://www.salyh.com/"
+          },
+          {
+            "title": "Director, Lead Puzzle Designer",
+            "company": "Coin Crew Games",
+            "start": "2022-01-01",
+            "end": null,
+            "game": "Escape Academy",
+            "url": "https://www.salyh.com/"
+          },
+          {
+            "title": "Director",
+            "company": "Coin Crew Games",
+            "start": null,
+            "end": null,
+            "game": "Escape Academy",
+            "url": "https://en.wikipedia.org/wiki/Escape_Academy"
+          },
+          {
+            "title": "Lead Puzzle Designer",
+            "company": "Coin Crew Games",
+            "start": null,
+            "end": null,
+            "game": "Escape Academy",
+            "url": "https://goombastomp.com/coin-crew-games-on-escape-academy-from-escape-rooms-to-video-games/"
+          },
+          {
+            "title": "Co-Founder",
+            "company": "Coin Crew Games",
+            "start": null,
+            "end": null,
+            "game": "Escape Academy 2: Back 2 School",
+            "url": "https://www.gematsu.com/2025/06/escape-academy-2-back-2-school-announced-for-pc"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "path": "people/mikhail-talalaev-2027-01-01.json",
+    "file": {
+      "kind": "person",
+      "slug": "mikhail-talalaev",
+      "researched": "2027-01-01",
+      "by": "cursor",
+      "data": {
+        "bio": "Mikhail Talalaev is a programmer who helped start the Volgograd game studio Kefir in 2009. A 2011 report named him as Andrey Pryakhin's partner on the studio's early work, including the social game Tyuryaga.",
+        "bio_url": "https://news.sarbc.ru/focus/materials/2011-06-24/351.html",
+        "nationality": null,
+        "nationality_url": null,
+        "born_year": null,
+        "born_url": null,
+        "current": null,
+        "roles": [
+          {
+            "title": "Programmer",
+            "company": "Kefir",
+            "start": "2009-01-01",
+            "end": null,
+            "game": null,
+            "url": "https://www.rbc.ru/magazine/2019/01/5c1ba6129a794708fef59fd0"
+          },
+          {
+            "title": "Partner",
+            "company": "Kefir",
+            "start": "2009-01-01",
+            "end": null,
+            "game": "Tyuryaga",
+            "url": "https://news.sarbc.ru/focus/materials/2011-06-24/351.html"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "path": "people/miles-jacobson-2027-01-01.json",
+    "file": {
+      "kind": "person",
+      "slug": "miles-jacobson",
+      "researched": "2027-01-01",
+      "by": "cursor",
+      "data": {
+        "bio": "Miles Jacobson is studio director of Sports Interactive, the London studio behind the Football Manager series. He joined as a tester and business adviser, became part-time managing director in 1999 and took the role full-time in 2001. He received an OBE in 2011 for services to the gaming industry.",
+        "bio_url": "https://en.wikipedia.org/wiki/Miles_Jacobson",
+        "nationality": "British",
+        "nationality_url": "https://find-and-update.company-information.service.gov.uk/officers/OPvLRXyTEWyJ1KzEdp_-4QO6QaM/appointments",
+        "born_year": 1971,
+        "born_url": "https://en.wikipedia.org/wiki/Miles_Jacobson",
+        "current": {
+          "title": "Studio Director",
+          "company": "Sports Interactive",
+          "since": null,
+          "url": "https://www.sega.co.jp/en/release/261111_1.html"
+        },
+        "roles": [
+          {
+            "title": "A&R Manager",
+            "company": "Food Records",
+            "start": null,
+            "end": null,
+            "game": null,
+            "url": "https://en.wikipedia.org/wiki/Miles_Jacobson"
+          },
+          {
+            "title": "Tester and Business Adviser",
+            "company": "Sports Interactive",
+            "start": "1994-01-01",
+            "end": null,
+            "game": "Championship Manager 2",
+            "url": "https://www.theguardian.com/technology/2015/dec/05/how-football-manager-changed-the-game"
+          },
+          {
+            "title": "Managing Director, part-time",
+            "company": "Sports Interactive",
+            "start": "1999-01-01",
+            "end": "2001-01-01",
+            "game": null,
+            "url": "https://en.wikipedia.org/wiki/Miles_Jacobson"
+          },
+          {
+            "title": "Managing Director",
+            "company": "Sports Interactive",
+            "start": "2001-01-01",
+            "end": null,
+            "game": null,
+            "url": "https://en.wikipedia.org/wiki/Miles_Jacobson"
+          },
+          {
+            "title": "Director",
+            "company": "Sports Interactive",
+            "start": "2003-09-05",
+            "end": "2006-04-03",
+            "game": null,
+            "url": "https://find-and-update.company-information.service.gov.uk/company/02950954/officers"
+          },
+          {
+            "title": "Studio Director",
+            "company": "Sports Interactive",
+            "start": null,
+            "end": null,
+            "game": null,
+            "url": "https://www.sports-interactive.com/about"
+          },
+          {
+            "title": "Studio Director",
+            "company": "Sports Interactive",
+            "start": null,
+            "end": null,
+            "game": "Football Manager 25",
+            "url": "https://www.bbc.com/news/articles/c70xd5wl00zo"
+          },
+          {
+            "title": "Studio Director",
+            "company": "Sports Interactive",
+            "start": null,
+            "end": null,
+            "game": "Football Manager 26",
+            "url": "https://www.footballmanager.com/news/return-international-management-and-review-fm26"
+          },
+          {
+            "title": "Studio Director",
+            "company": "Sports Interactive",
+            "start": null,
+            "end": null,
+            "game": "Football Manager 27",
+            "url": "https://www.sega.co.jp/en/release/261111_1.html"
           }
         ]
       }

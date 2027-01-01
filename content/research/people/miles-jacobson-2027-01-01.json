@@ -1,0 +1,94 @@
+{
+  "kind": "person",
+  "slug": "miles-jacobson",
+  "researched": "2027-01-01",
+  "by": "cursor",
+  "data": {
+    "bio": "Miles Jacobson is studio director of Sports Interactive, the London studio behind the Football Manager series. He joined as a tester and business adviser, became part-time managing director in 1999 and took the role full-time in 2001. He received an OBE in 2011 for services to the gaming industry.",
+    "bio_url": "https://en.wikipedia.org/wiki/Miles_Jacobson",
+    "nationality": "British",
+    "nationality_url": "https://find-and-update.company-information.service.gov.uk/officers/OPvLRXyTEWyJ1KzEdp_-4QO6QaM/appointments",
+    "born_year": 1971,
+    "born_url": "https://en.wikipedia.org/wiki/Miles_Jacobson",
+    "current": {
+      "title": "Studio Director",
+      "company": "Sports Interactive",
+      "since": null,
+      "url": "https://www.sega.co.jp/en/release/261111_1.html"
+    },
+    "roles": [
+      {
+        "title": "A&R Manager",
+        "company": "Food Records",
+        "start": null,
+        "end": null,
+        "game": null,
+        "url": "https://en.wikipedia.org/wiki/Miles_Jacobson"
+      },
+      {
+        "title": "Tester and Business Adviser",
+        "company": "Sports Interactive",
+        "start": "1994-01-01",
+        "end": null,
+        "game": "Championship Manager 2",
+        "url": "https://www.theguardian.com/technology/2015/dec/05/how-football-manager-changed-the-game"
+      },
+      {
+        "title": "Managing Director, part-time",
+        "company": "Sports Interactive",
+        "start": "1999-01-01",
+        "end": "2001-01-01",
+        "game": null,
+        "url": "https://en.wikipedia.org/wiki/Miles_Jacobson"
+      },
+      {
+        "title": "Managing Director",
+        "company": "Sports Interactive",
+        "start": "2001-01-01",
+        "end": null,
+        "game": null,
+        "url": "https://en.wikipedia.org/wiki/Miles_Jacobson"
+      },
+      {
+        "title": "Director",
+        "company": "Sports Interactive",
+        "start": "2003-09-05",
+        "end": "2006-04-03",
+        "game": null,
+        "url": "https://find-and-update.company-information.service.gov.uk/company/02950954/officers"
+      },
+      {
+        "title": "Studio Director",
+        "company": "Sports Interactive",
+        "start": null,
+        "end": null,
+        "game": null,
+        "url": "https://www.sports-interactive.com/about"
+      },
+      {
+        "title": "Studio Director",
+        "company": "Sports Interactive",
+        "start": null,
+        "end": null,
+        "game": "Football Manager 25",
+        "url": "https://www.bbc.com/news/articles/c70xd5wl00zo"
+      },
+      {
+        "title": "Studio Director",
+        "company": "Sports Interactive",
+        "start": null,
+        "end": null,
+        "game": "Football Manager 26",
+        "url": "https://www.footballmanager.com/news/return-international-management-and-review-fm26"
+      },
+      {
+        "title": "Studio Director",
+        "company": "Sports Interactive",
+        "start": null,
+        "end": null,
+        "game": "Football Manager 27",
+        "url": "https://www.sega.co.jp/en/release/261111_1.html"
+      }
+    ]
+  }
+}

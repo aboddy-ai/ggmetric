@@ -1,0 +1,33 @@
+{
+  "kind": "person",
+  "slug": "mikhail-talalaev",
+  "researched": "2027-01-01",
+  "by": "cursor",
+  "data": {
+    "bio": "Mikhail Talalaev is a programmer who helped start the Volgograd game studio Kefir in 2009. A 2011 report named him as Andrey Pryakhin's partner on the studio's early work, including the social game Tyuryaga.",
+    "bio_url": "https://news.sarbc.ru/focus/materials/2011-06-24/351.html",
+    "nationality": null,
+    "nationality_url": null,
+    "born_year": null,
+    "born_url": null,
+    "current": null,
+    "roles": [
+      {
+        "title": "Programmer",
+        "company": "Kefir",
+        "start": "2009-01-01",
+        "end": null,
+        "game": null,
+        "url": "https://www.rbc.ru/magazine/2019/01/5c1ba6129a794708fef59fd0"
+      },
+      {
+        "title": "Partner",
+        "company": "Kefir",
+        "start": "2009-01-01",
+        "end": null,
+        "game": "Tyuryaga",
+        "url": "https://news.sarbc.ru/focus/materials/2011-06-24/351.html"
+      }
+    ]
+  }
+}

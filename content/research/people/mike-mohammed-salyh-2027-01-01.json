@@ -1,0 +1,118 @@
+{
+  "kind": "person",
+  "slug": "mike-mohammed-salyh",
+  "researched": "2027-01-01",
+  "by": "cursor",
+  "data": {
+    "bio": "Mike Mohammed Salyh is an American puzzle and game designer and co-founder of Coin Crew Games. He directed and led puzzle design on Escape Academy after earlier work as a game designer for Two Bit Circus, Disney, and Zynga. In 2026 he was still speaking for Coin Crew as co-founder ahead of Escape Academy 2: Back 2 School.",
+    "bio_url": "https://www.coincrew.games/team",
+    "nationality": "American",
+    "nationality_url": "https://www.salyh.com/francais",
+    "born_year": null,
+    "born_url": null,
+    "current": {
+      "title": "Co-Founder",
+      "company": "Coin Crew Games",
+      "since": "2019-01-01",
+      "url": "https://www.polygon.com/escape-academy-2-back-2-school-interview/"
+    },
+    "roles": [
+      {
+        "title": "Co-Founder",
+        "company": "Coin Crew Games",
+        "start": "2019-01-01",
+        "end": null,
+        "game": null,
+        "url": "https://www.salyh.com/about"
+      },
+      {
+        "title": "Co-Founder",
+        "company": "Coin Crew Games",
+        "start": null,
+        "end": null,
+        "game": null,
+        "url": "https://www.coincrew.games/team"
+      },
+      {
+        "title": "Game Designer",
+        "company": "Two Bit Circus",
+        "start": null,
+        "end": null,
+        "game": null,
+        "url": "https://www.coincrew.games/team"
+      },
+      {
+        "title": "Game Designer",
+        "company": "Disney",
+        "start": null,
+        "end": null,
+        "game": null,
+        "url": "https://www.coincrew.games/team"
+      },
+      {
+        "title": "Game Designer",
+        "company": "Zynga",
+        "start": null,
+        "end": null,
+        "game": null,
+        "url": "https://www.coincrew.games/team"
+      },
+      {
+        "title": "Game Designer and Developer",
+        "company": "Two Bit Circus",
+        "start": "2018-01-01",
+        "end": null,
+        "game": "Space Squad in Space",
+        "url": "https://www.salyh.com/"
+      },
+      {
+        "title": "Lead Game Designer",
+        "company": "Two Bit Circus",
+        "start": "2019-01-01",
+        "end": null,
+        "game": "Dr. Botcher's Minute Med School",
+        "url": "https://www.salyh.com/"
+      },
+      {
+        "title": "Game Designer and Developer",
+        "company": "Coin Crew Games",
+        "start": "2019-01-01",
+        "end": null,
+        "game": "Hot Wheels: King of the Road",
+        "url": "https://www.salyh.com/"
+      },
+      {
+        "title": "Director, Lead Puzzle Designer",
+        "company": "Coin Crew Games",
+        "start": "2022-01-01",
+        "end": null,
+        "game": "Escape Academy",
+        "url": "https://www.salyh.com/"
+      },
+      {
+        "title": "Director",
+        "company": "Coin Crew Games",
+        "start": null,
+        "end": null,
+        "game": "Escape Academy",
+        "url": "https://en.wikipedia.org/wiki/Escape_Academy"
+      },
+      {
+        "title": "Lead Puzzle Designer",
+        "company": "Coin Crew Games",
+        "start": null,
+        "end": null,
+        "game": "Escape Academy",
+        "url": "https://goombastomp.com/coin-crew-games-on-escape-academy-from-escape-rooms-to-video-games/"
+      },
+      {
+        "title": "Co-Founder",
+        "company": "Coin Crew Games",
+        "start": null,
+        "end": null,
+        "game": "Escape Academy 2: Back 2 School",
+        "url": "https://www.gematsu.com/2025/06/escape-academy-2-back-2-school-announced-for-pc"
+      }
+    ]
+  }
+}
