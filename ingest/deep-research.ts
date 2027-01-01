@@ -237,7 +237,7 @@ export type Found = {
   summary?: string;
   founded?: string | null;
   location?: string | null;
-  eras?: { name: string; start?: string | null; end?: string | null }[];
+  eras?: { name: string; start?: string | null; end?: string | null; url?: string | null }[];
   events?: {
     date?: string | null;
     precision?: "day" | "month" | "year";
