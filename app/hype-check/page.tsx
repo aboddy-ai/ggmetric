@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { gameArt } from "@/lib/artwork";
 import { loadDbCovers } from "@/lib/db-covers";
-import { HYPE_KINDS, hypePath, hypeQuestion, hypeStage, openKinds, QUESTION_LABEL } from "@/lib/hype-check";
+import { HypeHubPanel, type HubQuestion } from "@/components/hype-hub-panel";
+import { HYPE_KINDS, hypePath, hypeQuestion, hypeSlug, hypeStage, openKinds, QUESTION_LABEL } from "@/lib/hype-check";
 import { hypeGames } from "@/lib/hype-queries";
 import { siteOrigin } from "@/lib/search";
 
@@ -20,6 +21,12 @@ const today = () => new Date().toISOString().slice(0, 10);
 export default async function HypeCheckHub() {
   await loadDbCovers();
   const games = await hypeGames(today());
+  // Every open question, in the order the hub lists them, for the "New for You" panel.
+  const questions: HubQuestion[] = games.flatMap((g) => {
+    const stage = hypeStage({ releaseDate: g.release_date, graded: g.outcome != null }, today());
+    const cover = gameArt(g.slug)?.cover ?? null;
+    return openKinds(stage).map((k) => ({ slug: hypeSlug(k, g.slug), question: hypeQuestion(k, g.title, stage), cover }));
+  });
   return (
     <main className="mx-auto w-full max-w-5xl px-4 pt-8 pb-16 sm:px-6">
       <p className="font-mono text-xs tracking-[0.18em] text-[#5ee08a] uppercase">Hype Check</p>
@@ -28,6 +35,7 @@ export default async function HypeCheckHub() {
         The most hyped games on our radar, one quick question at a time. Tap an answer, see what everyone else said,
         and keep going. Every count is a real answer.
       </p>
+      <HypeHubPanel questions={questions} />
       <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {games.map((g) => {
           const stage = hypeStage({ releaseDate: g.release_date, graded: g.outcome != null }, today());
