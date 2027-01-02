@@ -51,7 +51,7 @@ export const PURPOSE_BLURB: Record<ArticlePurpose, string> = {
 export type ArticleBlock =
   | { type: "p"; text: string }
   | { type: "h2"; text: string }
-  | { type: "list"; items: string[]; ordered?: boolean }
+  | { type: "list"; items: string[]; ordered?: boolean; start?: number }
   | { type: "quote"; text: string; who: string; url?: string }
   | {
       type: "callout";

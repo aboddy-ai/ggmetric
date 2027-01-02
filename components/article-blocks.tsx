@@ -70,7 +70,11 @@ export function ArticleBlocks({ blocks, polls, games }: { blocks: ArticleBlock[]
           case "list": {
             const Tag = block.ordered ? "ol" : "ul";
             return (
-              <Tag key={index} className={`flex flex-col gap-2 pl-6 ${block.ordered ? "list-decimal" : "list-disc"} marker:text-[#5ee08a]`}>
+              <Tag
+                key={index}
+                start={block.ordered ? block.start : undefined}
+                className={`flex flex-col gap-2 pl-6 ${block.ordered ? "list-decimal" : "list-disc"} marker:text-[#5ee08a]`}
+              >
                 {block.items.map((item) => (
                   <li key={item}>
                     <Inline text={item} />
