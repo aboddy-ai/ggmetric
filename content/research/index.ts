@@ -430,6 +430,95 @@ export const RESEARCH_FILES: { path: string; file: ResearchFile }[] = [
     }
   },
   {
+    "path": "people/jason-gallaty-2027-01-02.json",
+    "file": {
+      "kind": "person",
+      "slug": "jason-gallaty",
+      "researched": "2027-01-02",
+      "by": "cursor",
+      "data": {
+        "bio": "Jason Gallaty is a composer and sound designer who releases music as Theophany. He composed the score for Ember Lab's Kena: Bridge of Spirits with Balinese ensemble Gamelan Çudamani, and earlier released the Majora's Mask remix album Time's End.",
+        "bio_url": "https://store.steampowered.com/app/2140250/Kena_Bridge_of_Spirits_Soundtrack/",
+        "nationality": null,
+        "nationality_url": null,
+        "born_year": null,
+        "born_url": null,
+        "current": {
+          "title": "Composer",
+          "company": "Theophany",
+          "since": null,
+          "url": "https://theophany-rmx.bandcamp.com/album/kena-bridge-of-spirits-original-game-soundtrack"
+        },
+        "roles": [
+          {
+            "title": "Producer",
+            "company": "Theophany",
+            "start": "2012-12-21",
+            "end": null,
+            "game": null,
+            "url": "https://theophany-rmx.bandcamp.com/album/times-end-majoras-mask-remixed"
+          },
+          {
+            "title": "Remix artist",
+            "company": "Theophany",
+            "start": "2012-12-21",
+            "end": null,
+            "game": "The Legend of Zelda: Majora's Mask",
+            "url": "https://www.wrct.org/2013/02/13/exhale-theophany/"
+          },
+          {
+            "title": "Sound designer",
+            "company": "Night School Studio",
+            "start": null,
+            "end": null,
+            "game": "Oxenfree",
+            "url": "https://www.materiacollective.com/artist/theophany"
+          },
+          {
+            "title": "Composer",
+            "company": "Ember Lab",
+            "start": null,
+            "end": null,
+            "game": "Kena: Bridge of Spirits",
+            "url": "https://en.wikipedia.org/wiki/Kena:_Bridge_of_Spirits"
+          },
+          {
+            "title": "Composer",
+            "company": "Ember Lab",
+            "start": null,
+            "end": null,
+            "game": "Kena: Bridge of Spirits",
+            "url": "https://gameinformer.com/2020/09/17/behind-the-scenes-of-kena-bridge-of-spirits-harmonious-collaboration"
+          },
+          {
+            "title": "Composer",
+            "company": "Theophany",
+            "start": "2022-09-26",
+            "end": null,
+            "game": "Kena: Bridge of Spirits",
+            "url": "https://store.steampowered.com/app/2140250/Kena_Bridge_of_Spirits_Soundtrack/"
+          },
+          {
+            "title": "Composer",
+            "company": "Well Told Entertainment",
+            "start": null,
+            "end": null,
+            "game": "The Foglands",
+            "url": "https://www.daviddpeacock.com/"
+          },
+          {
+            "title": "Composer",
+            "company": "Theophany",
+            "start": "2026-02-25",
+            "end": null,
+            "game": null,
+            "url": "https://www.qobuz.com/us-en/label/theophany-1/download-streaming-albums/6859975"
+          }
+        ]
+      }
+    }
+  },
+  {
     "path": "people/leonard-bendel-2026-12-31.json",
     "file": {
       "kind": "person",
@@ -2030,6 +2119,203 @@ export const RESEARCH_FILES: { path: string; file: ResearchFile }[] = [
             "end": null,
             "game": "Football Manager 27",
             "url": "https://www.sega.co.jp/en/release/261111_1.html"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "path": "people/min-kim-2027-01-02.json",
+    "file": {
+      "kind": "person",
+      "slug": "min-kim",
+      "researched": "2027-01-02",
+      "by": "cursor",
+      "data": {
+        "bio": "Min Kim is a co-founder of Bonfire Studios, which he started in 2016 with Rob Pardo after serving as CEO of Nexon America. In December 2026 Bonfire said it would close the studio and shut down Arkheron after the early access launch fell short.",
+        "bio_url": "https://biz.chosun.com/en/en-it/2026/12/08/AIM67XLLKBDVRDUCFYZPEL5VV4/",
+        "nationality": null,
+        "nationality_url": null,
+        "born_year": null,
+        "born_url": null,
+        "current": null,
+        "roles": [
+          {
+            "title": "Director of Game Operations",
+            "company": "Nexon America",
+            "start": null,
+            "end": null,
+            "game": "MapleStory",
+            "url": "https://www.gamedeveloper.com/game-platforms/agdc-nexon-s-min-kim-on-the-power-of-microtransactions"
+          },
+          {
+            "title": "Senior Vice President of Live Games",
+            "company": "Nexon America",
+            "start": null,
+            "end": "2012-08-27",
+            "game": null,
+            "url": "https://gamesbeat.com/min-kim-takes-over-as-nexons-chief-executive-in-north-america/"
+          },
+          {
+            "title": "Chief Executive",
+            "company": "Nexon America",
+            "start": "2012-08-27",
+            "end": null,
+            "game": null,
+            "url": "https://gamesbeat.com/min-kim-takes-over-as-nexons-chief-executive-in-north-america/"
+          },
+          {
+            "title": "Co-founder",
+            "company": "Bonfire Studios",
+            "start": "2016-09-12",
+            "end": null,
+            "game": null,
+            "url": "https://gamesbeat.com/world-of-warcrafts-ex-lead-designer-rob-pardo-creates-bonfire-studios/"
+          },
+          {
+            "title": "Co-founder",
+            "company": "Bonfire Studios",
+            "start": "2016-09-12",
+            "end": null,
+            "game": null,
+            "url": "https://www.gamedeveloper.com/business/former-blizzard-devs-form-bonfire-studios-net-25m-in-funding"
+          },
+          {
+            "title": "Publishing and Operations",
+            "company": "Bonfire Studios",
+            "start": null,
+            "end": null,
+            "game": "Arkheron",
+            "url": "https://arkheron.com/en_US/credits/"
+          },
+          {
+            "title": "Co-founder",
+            "company": "Bonfire Studios",
+            "start": null,
+            "end": null,
+            "game": null,
+            "url": "https://www.dicesummit.org/dice_speakers/details.asp?idSpeaker=375"
+          },
+          {
+            "title": "Vice Chairman and Secretary",
+            "company": "Academy of Interactive Arts & Sciences",
+            "start": null,
+            "end": null,
+            "game": null,
+            "url": "https://projects.propublica.org/nonprofits/organizations/954606381"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "path": "people/minoru-kidooka-2027-01-02.json",
+    "file": {
+      "kind": "person",
+      "slug": "minoru-kidooka",
+      "researched": "2027-01-02",
+      "by": "cursor",
+      "data": {
+        "bio": "Minoru Kidooka is the founder, president and CEO of Arc System Works, which he established in 1988 after leaving Sega. He has led the Yokohama studio known for Guilty Gear and BlazBlue, and official company pages in 2026 still list him as representative director.",
+        "bio_url": "https://en.wikipedia.org/wiki/Arc_System_Works",
+        "nationality": null,
+        "nationality_url": null,
+        "born_year": null,
+        "born_url": null,
+        "current": {
+          "title": "President and CEO",
+          "company": "Arc System Works",
+          "since": null,
+          "url": "https://arcsystemworks.com/company/"
+        },
+        "roles": [
+          {
+            "title": "Engineer",
+            "company": "Sega",
+            "start": null,
+            "end": "1988-01-01",
+            "game": null,
+            "url": "https://ja.wikipedia.org/wiki/%E3%82%A2%E3%83%BC%E3%82%AF%E3%82%B7%E3%82%B9%E3%83%86%E3%83%A0%E3%83%AF%E3%83%BC%E3%82%AF%E3%82%B9"
+          },
+          {
+            "title": "Founder",
+            "company": "Arc System Works",
+            "start": "1988-05-12",
+            "end": null,
+            "game": null,
+            "url": "https://en.wikipedia.org/wiki/Arc_System_Works"
+          },
+          {
+            "title": "President and CEO",
+            "company": "Arc System Works",
+            "start": "1988-05-12",
+            "end": null,
+            "game": null,
+            "url": "https://en.wikipedia.org/wiki/Arc_System_Works"
+          },
+          {
+            "title": "Representative Director",
+            "company": "Arc System Works",
+            "start": null,
+            "end": null,
+            "game": null,
+            "url": "https://www.arcsystemworks.jp/official/company/whatisarc/company/"
+          },
+          {
+            "title": "Representative Director",
+            "company": "Arc System Works",
+            "start": null,
+            "end": null,
+            "game": null,
+            "url": "https://note.com/arcsystemworks/n/nfb3d413fed2d"
+          },
+          {
+            "title": "Chief Executive Officer",
+            "company": "Arc System Works America",
+            "start": null,
+            "end": null,
+            "game": null,
+            "url": "https://arcsystemworks.com/company/"
+          },
+          {
+            "title": "Executive Producer",
+            "company": "Arc System Works",
+            "start": null,
+            "end": null,
+            "game": "BlazBlue: Calamity Trigger",
+            "url": "https://blazblue.wiki/wiki/BlazBlue:_Calamity_Trigger"
+          },
+          {
+            "title": "Executive Producer",
+            "company": "Arc System Works",
+            "start": null,
+            "end": null,
+            "game": "Dragon Ball FighterZ",
+            "url": "https://www.imdb.com/title/tt7864608/fullcredits/"
+          },
+          {
+            "title": "Executive Producer",
+            "company": "Arc System Works",
+            "start": null,
+            "end": null,
+            "game": "Guilty Gear -Strive-",
+            "url": "https://www.guiltygear.com/ggst/en/credits/"
+          },
+          {
+            "title": "President and CEO",
+            "company": "Arc System Works",
+            "start": null,
+            "end": null,
+            "game": null,
+            "url": "https://www.animenewsnetwork.com/interview/2023-09-15/bringing-under-night-2-to-the-arena-a-chat-with-arc-system-works-ceo-minoru-kidooka/.201338"
+          },
+          {
+            "title": "CEO",
+            "company": "Arc System Works",
+            "start": null,
+            "end": null,
+            "game": "Marvel Tōkon: Fighting Souls",
+            "url": "https://www.cgmagonline.com/interviews/build-marvel-tokon-fighting-souls/"
           }
         ]
       }

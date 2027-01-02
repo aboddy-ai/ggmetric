@@ -1,0 +1,86 @@
+{
+  "kind": "person",
+  "slug": "jason-gallaty",
+  "researched": "2027-01-02",
+  "by": "cursor",
+  "data": {
+    "bio": "Jason Gallaty is a composer and sound designer who releases music as Theophany. He composed the score for Ember Lab's Kena: Bridge of Spirits with Balinese ensemble Gamelan Çudamani, and earlier released the Majora's Mask remix album Time's End.",
+    "bio_url": "https://store.steampowered.com/app/2140250/Kena_Bridge_of_Spirits_Soundtrack/",
+    "nationality": null,
+    "nationality_url": null,
+    "born_year": null,
+    "born_url": null,
+    "current": {
+      "title": "Composer",
+      "company": "Theophany",
+      "since": null,
+      "url": "https://theophany-rmx.bandcamp.com/album/kena-bridge-of-spirits-original-game-soundtrack"
+    },
+    "roles": [
+      {
+        "title": "Producer",
+        "company": "Theophany",
+        "start": "2012-12-21",
+        "end": null,
+        "game": null,
+        "url": "https://theophany-rmx.bandcamp.com/album/times-end-majoras-mask-remixed"
+      },
+      {
+        "title": "Remix artist",
+        "company": "Theophany",
+        "start": "2012-12-21",
+        "end": null,
+        "game": "The Legend of Zelda: Majora's Mask",
+        "url": "https://www.wrct.org/2013/02/13/exhale-theophany/"
+      },
+      {
+        "title": "Sound designer",
+        "company": "Night School Studio",
+        "start": null,
+        "end": null,
+        "game": "Oxenfree",
+        "url": "https://www.materiacollective.com/artist/theophany"
+      },
+      {
+        "title": "Composer",
+        "company": "Ember Lab",
+        "start": null,
+        "end": null,
+        "game": "Kena: Bridge of Spirits",
+        "url": "https://en.wikipedia.org/wiki/Kena:_Bridge_of_Spirits"
+      },
+      {
+        "title": "Composer",
+        "company": "Ember Lab",
+        "start": null,
+        "end": null,
+        "game": "Kena: Bridge of Spirits",
+        "url": "https://gameinformer.com/2020/09/17/behind-the-scenes-of-kena-bridge-of-spirits-harmonious-collaboration"
+      },
+      {
+        "title": "Composer",
+        "company": "Theophany",
+        "start": "2022-09-26",
+        "end": null,
+        "game": "Kena: Bridge of Spirits",
+        "url": "https://store.steampowered.com/app/2140250/Kena_Bridge_of_Spirits_Soundtrack/"
+      },
+      {
+        "title": "Composer",
+        "company": "Well Told Entertainment",
+        "start": null,
+        "end": null,
+        "game": "The Foglands",
+        "url": "https://www.daviddpeacock.com/"
+      },
+      {
+        "title": "Composer",
+        "company": "Theophany",
+        "start": "2026-02-25",
+        "end": null,
+        "game": null,
+        "url": "https://www.qobuz.com/us-en/label/theophany-1/download-streaming-albums/6859975"
+      }
+    ]
+  }
+}

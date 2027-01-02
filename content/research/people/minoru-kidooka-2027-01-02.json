@@ -1,0 +1,110 @@
+{
+  "kind": "person",
+  "slug": "minoru-kidooka",
+  "researched": "2027-01-02",
+  "by": "cursor",
+  "data": {
+    "bio": "Minoru Kidooka is the founder, president and CEO of Arc System Works, which he established in 1988 after leaving Sega. He has led the Yokohama studio known for Guilty Gear and BlazBlue, and official company pages in 2026 still list him as representative director.",
+    "bio_url": "https://en.wikipedia.org/wiki/Arc_System_Works",
+    "nationality": null,
+    "nationality_url": null,
+    "born_year": null,
+    "born_url": null,
+    "current": {
+      "title": "President and CEO",
+      "company": "Arc System Works",
+      "since": null,
+      "url": "https://arcsystemworks.com/company/"
+    },
+    "roles": [
+      {
+        "title": "Engineer",
+        "company": "Sega",
+        "start": null,
+        "end": "1988-01-01",
+        "game": null,
+        "url": "https://ja.wikipedia.org/wiki/%E3%82%A2%E3%83%BC%E3%82%AF%E3%82%B7%E3%82%B9%E3%83%86%E3%83%A0%E3%83%AF%E3%83%BC%E3%82%AF%E3%82%B9"
+      },
+      {
+        "title": "Founder",
+        "company": "Arc System Works",
+        "start": "1988-05-12",
+        "end": null,
+        "game": null,
+        "url": "https://en.wikipedia.org/wiki/Arc_System_Works"
+      },
+      {
+        "title": "President and CEO",
+        "company": "Arc System Works",
+        "start": "1988-05-12",
+        "end": null,
+        "game": null,
+        "url": "https://en.wikipedia.org/wiki/Arc_System_Works"
+      },
+      {
+        "title": "Representative Director",
+        "company": "Arc System Works",
+        "start": null,
+        "end": null,
+        "game": null,
+        "url": "https://www.arcsystemworks.jp/official/company/whatisarc/company/"
+      },
+      {
+        "title": "Representative Director",
+        "company": "Arc System Works",
+        "start": null,
+        "end": null,
+        "game": null,
+        "url": "https://note.com/arcsystemworks/n/nfb3d413fed2d"
+      },
+      {
+        "title": "Chief Executive Officer",
+        "company": "Arc System Works America",
+        "start": null,
+        "end": null,
+        "game": null,
+        "url": "https://arcsystemworks.com/company/"
+      },
+      {
+        "title": "Executive Producer",
+        "company": "Arc System Works",
+        "start": null,
+        "end": null,
+        "game": "BlazBlue: Calamity Trigger",
+        "url": "https://blazblue.wiki/wiki/BlazBlue:_Calamity_Trigger"
+      },
+      {
+        "title": "Executive Producer",
+        "company": "Arc System Works",
+        "start": null,
+        "end": null,
+        "game": "Dragon Ball FighterZ",
+        "url": "https://www.imdb.com/title/tt7864608/fullcredits/"
+      },
+      {
+        "title": "Executive Producer",
+        "company": "Arc System Works",
+        "start": null,
+        "end": null,
+        "game": "Guilty Gear -Strive-",
+        "url": "https://www.guiltygear.com/ggst/en/credits/"
+      },
+      {
+        "title": "President and CEO",
+        "company": "Arc System Works",
+        "start": null,
+        "end": null,
+        "game": null,
+        "url": "https://www.animenewsnetwork.com/interview/2023-09-15/bringing-under-night-2-to-the-arena-a-chat-with-arc-system-works-ceo-minoru-kidooka/.201338"
+      },
+      {
+        "title": "CEO",
+        "company": "Arc System Works",
+        "start": null,
+        "end": null,
+        "game": "Marvel Tōkon: Fighting Souls",
+        "url": "https://www.cgmagonline.com/interviews/build-marvel-tokon-fighting-souls/"
+      }
+    ]
+  }
+}

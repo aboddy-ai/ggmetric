@@ -1,0 +1,81 @@
+{
+  "kind": "person",
+  "slug": "min-kim",
+  "researched": "2027-01-02",
+  "by": "cursor",
+  "data": {
+    "bio": "Min Kim is a co-founder of Bonfire Studios, which he started in 2016 with Rob Pardo after serving as CEO of Nexon America. In December 2026 Bonfire said it would close the studio and shut down Arkheron after the early access launch fell short.",
+    "bio_url": "https://biz.chosun.com/en/en-it/2026/12/08/AIM67XLLKBDVRDUCFYZPEL5VV4/",
+    "nationality": null,
+    "nationality_url": null,
+    "born_year": null,
+    "born_url": null,
+    "current": null,
+    "roles": [
+      {
+        "title": "Director of Game Operations",
+        "company": "Nexon America",
+        "start": null,
+        "end": null,
+        "game": "MapleStory",
+        "url": "https://www.gamedeveloper.com/game-platforms/agdc-nexon-s-min-kim-on-the-power-of-microtransactions"
+      },
+      {
+        "title": "Senior Vice President of Live Games",
+        "company": "Nexon America",
+        "start": null,
+        "end": "2012-08-27",
+        "game": null,
+        "url": "https://gamesbeat.com/min-kim-takes-over-as-nexons-chief-executive-in-north-america/"
+      },
+      {
+        "title": "Chief Executive",
+        "company": "Nexon America",
+        "start": "2012-08-27",
+        "end": null,
+        "game": null,
+        "url": "https://gamesbeat.com/min-kim-takes-over-as-nexons-chief-executive-in-north-america/"
+      },
+      {
+        "title": "Co-founder",
+        "company": "Bonfire Studios",
+        "start": "2016-09-12",
+        "end": null,
+        "game": null,
+        "url": "https://gamesbeat.com/world-of-warcrafts-ex-lead-designer-rob-pardo-creates-bonfire-studios/"
+      },
+      {
+        "title": "Co-founder",
+        "company": "Bonfire Studios",
+        "start": "2016-09-12",
+        "end": null,
+        "game": null,
+        "url": "https://www.gamedeveloper.com/business/former-blizzard-devs-form-bonfire-studios-net-25m-in-funding"
+      },
+      {
+        "title": "Publishing and Operations",
+        "company": "Bonfire Studios",
+        "start": null,
+        "end": null,
+        "game": "Arkheron",
+        "url": "https://arkheron.com/en_US/credits/"
+      },
+      {
+        "title": "Co-founder",
+        "company": "Bonfire Studios",
+        "start": null,
+        "end": null,
+        "game": null,
+        "url": "https://www.dicesummit.org/dice_speakers/details.asp?idSpeaker=375"
+      },
+      {
+        "title": "Vice Chairman and Secretary",
+        "company": "Academy of Interactive Arts & Sciences",
+        "start": null,
+        "end": null,
+        "game": null,
+        "url": "https://projects.propublica.org/nonprofits/organizations/954606381"
+      }
+    ]
+  }
+}
