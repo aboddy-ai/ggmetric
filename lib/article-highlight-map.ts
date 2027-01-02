@@ -10,4 +10,6 @@ export const HIGHLIGHT_ARTICLES: Record<string, { slug: string; title: string }>
   "daf1b48d-f0a5-4607-9baa-7582e53c8d80": { slug: "yokoyama-female-fans-could-leave", title: "Yokoyama Said Female Fans Could Leave. Is the Backlash Fair?" },
   "ae4b9562-686d-446d-8c07-027673019d90": { slug: "all-passengers-buckle-up-breakout-bonkworks", title: "ALL PASSENGERS BUCKLE UP Hit 303,682 Players on a Free Demo. Can Bonkworks Keep Them?" },
   "6ef0b002-c3a3-4097-b008-73467fd0ead0": { slug: "all-passengers-buckle-up-breakout-bonkworks", title: "ALL PASSENGERS BUCKLE UP Hit 303,682 Players on a Free Demo. Can Bonkworks Keep Them?" },
+  "255bb141-ad4a-4288-ac55-acdc965b62be": { slug: "owlcat-dark-heresy-delay-four-weeks", title: "Owlcat Delayed Dark Heresy Four Weeks. Was That the Right Call?" },
+  "6e689ed6-2765-490a-a4d4-f0a933b4fd6b": { slug: "owlcat-dark-heresy-delay-four-weeks", title: "Owlcat Delayed Dark Heresy Four Weeks. Was That the Right Call?" },
 };

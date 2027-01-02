@@ -72,6 +72,15 @@ export const GAME_ART: Record<string, GameArtSet> = {
       "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4150720/4a7e5afcd338d786241a08a8bfb7ebeabec2ffd4/ss_4a7e5afcd338d786241a08a8bfb7ebeabec2ffd4.1920x1080.jpg",
     ],
   },
+  "warhammer-40-000-dark-heresy": {
+    cover: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3710600/d6cf6c069c62d5a393976f5bcaabd3be172ba6e4/library_600x900_2x.jpg",
+    hero: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3710600/a24ced96151ad38019615eacb6a9f0cd5d0a4be9/library_hero.jpg",
+    shots: [
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3710600/cd2229a7ff133a38176eeec7db0272ad21269d7f/ss_cd2229a7ff133a38176eeec7db0272ad21269d7f.1920x1080.jpg",
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3710600/cdccddcdb50955d35623a7ffeeb6df5a443b57d6/ss_cdccddcdb50955d35623a7ffeeb6df5a443b57d6.1920x1080.jpg",
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3710600/6e3fae5412527c1f8b94dbfe2a0d477fd982e33e/ss_6e3fae5412527c1f8b94dbfe2a0d477fd982e33e.1920x1080.jpg",
+    ],
+  },
   "brotato": {
     cover: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1942280/library_600x900_2x.jpg",
     hero: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1942280/b71bcf668c1411086681df7ad5f23930f85eecfe/library_hero.jpg",
