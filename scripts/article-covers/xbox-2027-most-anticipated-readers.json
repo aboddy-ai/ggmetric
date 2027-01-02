@@ -1,0 +1,12 @@
+{
+  "left_bar": "#107c10",
+  "right_bar": "#ebbd4f",
+  "tint": "#1d140a",
+  "lines": [
+    { "text": "XBOX 2027", "size": 110, "color": "#ffffff", "bold": true, "gap": 40 },
+    { "text": "Readers picked Fable", "size": 48, "color": "#c9c9c9", "gap": 50 },
+    { "text": "Our call: Mixed", "size": 72, "color": "#ebbd4f", "bold": true, "gap": 40 },
+    { "text": "Flop Risk 46", "size": 56, "color": "#ffffff", "bold": true, "gap": 50 },
+    { "text": "2,955 votes. 8 of 20 scored.", "size": 36, "color": "#a8a8a8" }
+  ]
+}

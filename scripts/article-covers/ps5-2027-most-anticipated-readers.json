@@ -1,0 +1,12 @@
+{
+  "left_bar": "#0070d1",
+  "right_bar": "#ebbd4f",
+  "tint": "#0a121d",
+  "lines": [
+    { "text": "PS5 2027", "size": 110, "color": "#ffffff", "bold": true, "gap": 40 },
+    { "text": "Readers picked Laufey", "size": 48, "color": "#c9c9c9", "gap": 50 },
+    { "text": "Our call: Solid", "size": 72, "color": "#ebbd4f", "bold": true, "gap": 40 },
+    { "text": "Flop Risk 38", "size": 56, "color": "#ffffff", "bold": true, "gap": 50 },
+    { "text": "9,955 votes. 9 of 20 scored.", "size": 36, "color": "#a8a8a8" }
+  ]
+}
