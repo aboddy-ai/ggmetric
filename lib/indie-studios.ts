@@ -7,6 +7,7 @@
  */
 
 export const INDIE_STUDIOS: ReadonlySet<string> = new Set([
+  "ember-lab",
   "mune-studio-limited", "fair-play-labs",
   "screen-burn",
   "fateless", "chucklefish-robotality",
