@@ -157,14 +157,22 @@ One file per studio or person. Pretty-printed JSON, 2-space indent, UTF-8, valid
    `content/research/index.ts` (the list the site reads). Fix anything it reports and run it again until it
    passes. A file that isn't in `index.ts` never reaches the site.
 2. Run `npm test` (it includes the research file checks).
-3. Only add files under `content/research/` plus the regenerated `content/research/index.ts`. Don't edit any other
+3. Run `npx tsc --noEmit -p .` and make sure it prints nothing. `index.ts` is TypeScript: a field the site's types
+   don't know about fails the whole site build, and then nothing deploys until it's fixed (this happened on
+   2027-01-01, when era `url` wasn't in the type yet). If it fails, don't push. Drop the offending field from your
+   research files, rerun the check, and say in your status which field was dropped.
+4. Only add files under `content/research/` plus the regenerated `content/research/index.ts`. Don't edit any other
    file. Don't touch scores, articles or `content/*-reviews.ts`.
-4. One commit for the run:
+5. One commit for the run:
    `Research desk: <n> studios, <n> people (<YYYY-MM-DD>)`
    with a body listing each file and its fact count, ending with:
    `Co-Authored-By: Cursor Research Desk <noreply@cursor.com>`
-5. `git pull --rebase origin main`, rerun `node scripts/check-research.mjs` (another run may have added files),
-   then `git push origin HEAD:main`. Never create a branch or pull request for research files.
+6. `git pull --rebase origin main`, rerun `node scripts/check-research.mjs` and `npx tsc --noEmit -p .` (another
+   run may have added files), then `git push origin HEAD:main`. Never create a branch or pull request for research
+   files.
+7. After pushing, wait about 5 minutes and check the commit's "Workers Builds: ggmetric" check on GitHub
+   (`https://api.github.com/repos/aboddy-ai/ggmetric/commits/<sha>/check-runs`). If it failed, say so at the top of
+   your status with the error line, so Aaron knows the site stopped deploying.
 
 ### 5. Status
 
